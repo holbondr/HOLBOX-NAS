@@ -1,0 +1,44 @@
+# Holbox NAS Home – úvodní obrazovka při startu a vypínání (Plymouth, plugin script)
+Window.SetBackgroundTopColor(0.06, 0.10, 0.20);
+Window.SetBackgroundBottomColor(0.04, 0.07, 0.13);
+
+logo.image = Image("boot-logo.png");
+logo.sprite = Sprite(logo.image);
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() * 0.42;
+logo.sprite.SetX(cx - logo.image.GetWidth() / 2);
+logo.sprite.SetY(cy - logo.image.GetHeight() / 2);
+
+# pět teček pod logem – běžící světlo
+dot = Image("dot.png");
+dim = Image("dot-dim.png");
+N = 5;
+i = 0;
+while (i < N) {
+    dots[i] = Sprite(dim);
+    dots[i].SetX(cx - (N * 24) / 2 + i * 24 + 6);
+    dots[i].SetY(cy + logo.image.GetHeight() / 2 + 40);
+    i++;
+}
+tick = 0;
+
+fun refresh() {
+    global.tick++;
+    k = Math.Int(global.tick / 10) % N;
+    j = 0;
+    while (j < N) {
+        if (j == k) dots[j].SetImage(dot); else dots[j].SetImage(dim);
+        j++;
+    }
+}
+Plymouth.SetRefreshFunction(refresh);
+
+# zpráva pod logem (plymouth display-message) – např. při prvním startu „Připravuji systém na ZFS…“; víc řádků přes \n
+msg = Sprite();
+fun show_message(text) {
+    img = Image.Text(text, 0.80, 0.87, 1.0, 1, "Sans 15", "center");   # víc řádků (\n) na střed
+    msg.SetImage(img);
+    msg.SetX(cx - img.GetWidth() / 2);
+    msg.SetY(cy + logo.image.GetHeight() / 2 + 90);
+}
+Plymouth.SetMessageFunction(show_message);

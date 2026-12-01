@@ -1,0 +1,6 @@
+# Holbox NAS – aktualizační server (Cloudflare R2, repo.holbox.cz)
+Types: deb
+URIs: https://repo.holbox.cz/
+Suites: trixie
+Components: main
+Signed-By: /usr/share/keyrings/archa-nas.gpg

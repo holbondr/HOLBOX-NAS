@@ -1,0 +1,9 @@
+[Unit]
+Description=MiniNAS – automatické snapshoty každou hodinu
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+
+[Install]
+WantedBy=timers.target

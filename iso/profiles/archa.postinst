@@ -1,0 +1,146 @@
+#!/bin/sh
+# Holbox NAS Home – dokončení instalace (běží v nainstalovaném systému na konci instalátoru)
+set -u
+log() { echo "archa.postinst: $*"; }
+# Běží z late_command (dřív, než uživatel vytáhne flashku); 14simple-cdd ho pak spustí znovu → podruhé nic
+DONE=/etc/archa-nas/instalace-dokoncena
+if [ -e "$DONE" ]; then log "už proběhlo – nic"; exit 0; fi
+
+# 1) Síť: ifupdown → systemd-networkd ve formátu, kterému rozumí Nastavení → Síť
+IFS_FILE=/etc/network/interfaces
+IFACE=$(awk '/^(auto|allow-hotplug) /{ if ($2 != "lo") { print $2; exit } }' $IFS_FILE 2>/dev/null)
+if [ -n "$IFACE" ]; then
+    F=/etc/systemd/network/10-archa-$IFACE.network
+    mkdir -p /etc/systemd/network
+    {
+        echo "# Spravuje Holbox NAS (Nastavení → Síť) – neupravovat ručně"
+        echo "[Match]"; echo "Name=$IFACE"; echo; echo "[Network]"
+        if grep -q "iface $IFACE inet static" $IFS_FILE; then
+            ADDR=$(awk '$1 == "address" { print $2; exit }' $IFS_FILE)
+            MASK=$(awk '$1 == "netmask" { print $2; exit }' $IFS_FILE)
+            case "$ADDR" in */*) ;; *) [ -n "$MASK" ] && ADDR="$ADDR/$(python3 -c "import ipaddress,sys;print(ipaddress.IPv4Network('0.0.0.0/'+sys.argv[1]).prefixlen)" "$MASK")" ;; esac
+            echo "Address=$ADDR"
+            GW=$(awk '$1 == "gateway" { print $2; exit }' $IFS_FILE); [ -n "$GW" ] && echo "Gateway=$GW"
+            DNSL=$(for d in $(awk '$1 == "dns-nameservers" { $1 = ""; print }' $IFS_FILE) $(awk '$1 == "nameserver" { print $2 }' /etc/resolv.conf 2>/dev/null); do
+                case "$d" in 127.*|::1) ;; *) echo "DNS=$d" ;; esac
+            done | awk '!seen[$0]++')
+            # bez DNS (instalátor ho nemusí předat) by NAS nic nepřeložil → brána jako DNS
+            [ -z "$DNSL" ] && [ -n "$GW" ] && DNSL="DNS=$GW"
+            [ -n "$DNSL" ] && echo "$DNSL"
+        else
+            echo "DHCP=ipv4"
+        fi
+    } > "$F"
+    chmod 644 "$F"
+    cp $IFS_FILE $IFS_FILE.archa-instalace
+    printf 'auto lo\niface lo inet loopback\n' > $IFS_FILE
+    log "síť $IFACE → $F"
+fi
+# networkd vždy – i instalace bez sítě (kabel zapojený až potom) dostane DHCP ze záložního 99-archa-fallback.network
+systemctl enable systemd-networkd.service systemd-resolved.service >/dev/null 2>&1
+
+# 1b) Jazyk webu (a průvodce prvním spuštěním) podle jazyka instalace; ve správě NASu jde dál přepnout
+LANG_SYS=$(sed -n 's/^LANG=//p' /etc/default/locale 2>/dev/null | tr -d '"')
+case "$LANG_SYS" in cs*) WEB_LANG=cs ;; *) WEB_LANG=en ;; esac
+WEB_LANG=$WEB_LANG python3 -c "import json,os;p='/etc/mininas/config.json'
+c=json.load(open(p)) if os.path.exists(p) else {}
+c['lang']=os.environ['WEB_LANG']; open(p,'w').write(json.dumps(c)); os.chmod(p,0o600)" && chown archa:archa /etc/mininas/config.json 2>/dev/null
+log "jazyk webu $WEB_LANG"
+
+# 2) Zdroje balíčků pro aktualizace (instalace proběhla z ISO bez internetu)
+sed -i 's/^deb cdrom/# deb cdrom/' /etc/apt/sources.list 2>/dev/null
+cat > /etc/apt/sources.list.d/debian.sources <<'S'
+Types: deb
+URIs: http://deb.debian.org/debian
+Suites: trixie trixie-updates
+Components: main contrib non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+
+Types: deb
+URIs: http://security.debian.org/debian-security
+Suites: trixie-security
+Components: main contrib non-free-firmware
+Signed-By: /usr/share/keyrings/debian-archive-keyring.gpg
+S
+# Offline balíčky z ISO (iSCSI, UPS) – NAS je doinstaluje i bez internetu; online má přednost novější verze.
+# Home Assistant (QEMU) na ISO není – stáhne se až při instalaci aplikace (potřebuje internet)
+if [ -f /var/lib/archa-nas/offline/Packages ]; then
+    cat > /etc/apt/sources.list.d/archa-offline.sources <<'S'
+# Holbox NAS – balíčky z instalačního ISO pro iSCSI a UPS (doinstalují se na přání i bez internetu)
+Types: deb
+URIs: file:/var/lib/archa-nas/offline
+Suites: ./
+Trusted: yes
+S
+    timeout 120 apt-get update >/dev/null 2>&1 || true    # bez internetu selžou jen vzdálené zdroje, lokální seznam se načte
+    log "offline balíčky: $(ls /var/lib/archa-nas/offline/*.deb 2>/dev/null | wc -l)"
+fi
+# Název NASu: každá instalace jiný (holbox-xxxx podle MAC) – dva NASy v jedné síti by se jinak pohádaly o jméno
+MAC=$(for n in /sys/class/net/*; do [ "${n##*/}" = lo ] || [ ! -e "$n/device" ] || cat "$n/address"; done 2>/dev/null | head -1)
+SUF=$(echo "$MAC" | tr -d ':' | tail -c 5)
+HN=$(cat /etc/hostname 2>/dev/null)
+if [ -n "$SUF" ] && { [ "$HN" = holbox ] || [ "$HN" = archanas ]; }; then
+    echo "holbox-$SUF" > /etc/hostname
+    sed -i "s/\b$HN\b/holbox-$SUF/g" /etc/hosts
+    log "název NASu holbox-$SUF"
+fi
+cat > /etc/apt/apt.conf.d/20auto-upgrades <<'S'
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+S
+
+# 3) Modul ZFS musí být sestavený pro nainstalované jádro (jinak by se pooly nepřipojily).
+#    Normálně ho už sestavil archa-zfs-build.sh (s ukazatelem průběhu); tohle je pojistka.
+rm -f /etc/dkms/no-autoinstall
+for c in /usr/src/*/dkms.conf; do                 # zdroje zaregistrované, i když se při instalaci nesestavovalo
+    [ -f "$c" ] && dkms add "${c%/dkms.conf}" >/dev/null 2>&1 || true
+done
+for k in $(ls /lib/modules); do
+    if ! ls /lib/modules/$k/updates/dkms/zfs.ko* >/dev/null 2>&1; then
+        log "sestavuji modul ZFS pro $k"
+        dkms autoinstall -k "$k" || log "POZOR: modul ZFS pro $k se nepodařilo sestavit"
+    fi
+done
+
+# 4) Uvítání na konzoli s adresou správy (\4 = IPv4 adresa NASu)
+cat > /etc/issue <<'S'
+
+  HOLBOX NAS Home  (\n)
+
+  Sprava NASu / NAS administration:  https://\4/
+
+S
+cp /etc/issue /etc/issue.net 2>/dev/null
+
+# 4b) Jen testovací automatické ISO (iso/make_test_iso.sh, parametr jádra instalátoru archa-test-sshkey=…):
+#     SSH klíč vývojového PC pro roota. Běžná instalace tento parametr nemá – nic se nestane.
+TKEY=$(tr ' ' '\n' < /proc/cmdline 2>/dev/null | sed -n 's/^archa-test-sshkey=//p' | head -1)
+if [ -n "$TKEY" ]; then
+    mkdir -p /root/.ssh && chmod 700 /root/.ssh
+    echo "$TKEY" | base64 -d >> /root/.ssh/authorized_keys 2>/dev/null && chmod 600 /root/.ssh/authorized_keys
+    log "TESTOVACÍ instalace: SSH klíč pro roota"
+    # testovací NAS se nesmí započítat do statistiky běžících NASů (holbox.cz) – hlášení vypnout hned od začátku
+    python3 -c "import json;p='/etc/mininas/config.json'
+try: c=json.load(open(p))
+except Exception: c={}
+c['stats']=False; open(p,'w').write(json.dumps(c))" && chown archa:archa /etc/mininas/config.json && chmod 600 /etc/mininas/config.json
+    log "TESTOVACÍ instalace: statistika vypnutá"
+fi
+
+# 4c) Systém na ZFS: při prvním startu ho archa-nas-zfsroot.service přestěhuje z dočasného ext4 do poolů
+#     bpool + rpool (bootenv.py convert) a restartuje se. Bez míst /archa-bpool a /archa-rpool (jiné rozdělení) nic.
+if grep -qs " /archa-rpool " /etc/fstab && grep -qs " /archa-bpool " /etc/fstab; then
+    mkdir -p /etc/archa-nas && touch /etc/archa-nas/zfsroot-pending
+    systemctl enable archa-nas-zfsroot.service >/dev/null 2>&1 || true
+    log "systém se při prvním startu přestěhuje na ZFS"
+fi
+
+# 5) GRUB: název a kratší čekání
+mkdir -p /etc/default/grub.d
+cat > /etc/default/grub.d/archa.cfg <<'S'
+GRUB_DISTRIBUTOR="Holbox NAS Home"
+GRUB_TIMEOUT=3
+S
+update-grub >/dev/null 2>&1 || true
+mkdir -p /etc/archa-nas && touch "$DONE"
+log "hotovo"

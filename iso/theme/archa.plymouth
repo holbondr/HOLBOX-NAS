@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Holbox NAS
+Description=Holbox NAS Home – úvodní obrazovka
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/archa
+ScriptFile=/usr/share/plymouth/themes/archa/archa.script

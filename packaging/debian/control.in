@@ -1,0 +1,12 @@
+Package: archa-nas
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: all
+Maintainer: Holbox NAS <repo@holbox-nas.local>
+Depends: python3, python3-flask, python3-psutil, python3-waitress, zfsutils-linux, zfs-zed, samba, smbclient, nfs-kernel-server, nginx, openssl, smartmontools, jq, python3-pil, iputils-arping, rsync, openssh-client, python3-qrcode, ca-certificates, systemd-timesyncd, mokutil, ntfs-3g, heif-thumbnailer, libheif-plugin-libde265, hdparm, hd-idle, avahi-daemon
+Replaces: enterprise-nas (<< 1.4.0)
+Breaks: enterprise-nas (<< 1.4.0)
+Description: Holbox NAS Home – webová správa domácího NAS (Debian + ZFS + Samba + NFS)
+ Vlastní domácí NAS: přehled, ZFS pooly a disky, průvodce RAIDem, File Station,
+ sdílení SMB/NFS, snapshoty a aktualizace z vlastního serveru. Postaveno na Debianu.

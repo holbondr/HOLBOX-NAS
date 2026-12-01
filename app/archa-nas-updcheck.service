@@ -1,0 +1,16 @@
+[Unit]
+Description=Holbox NAS – kontrola nových verzí (Holbox NAS i Debian, nic se neinstaluje) + obnova HTTPS certifikátu
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# běží každých pár minut: běžné „Starting/Finished“ od systemd do Logů nepatří (varování a chyby zůstanou),
+# vlastní výpisy skriptu jako notice, aby je filtr neschoval
+LogLevelMax=notice
+SyslogLevel=notice
+Type=oneshot
+# certifikát webu od CA NASu: nový při změně názvu/IP nebo 30 dní před koncem platnosti
+ExecStart=-/usr/bin/python3 /opt/mininas/tlscert.py ensure
+ExecStart=/usr/bin/python3 /opt/mininas/updcheck.py
+Nice=10
+IOSchedulingClass=idle

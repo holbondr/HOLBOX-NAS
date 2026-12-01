@@ -1,0 +1,4 @@
+# Holbox NAS: nově zapojený disk → u ověřeného USB adaptéru hned zapnout TRIM (rychlé, ještě před importem poolů),
+# pak na pozadí zjistit typ disku (HDD/SSD) a nastavit pooly.
+ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", RUN+="/usr/bin/python3 /opt/mininas/trim.py usbattr %k"
+ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", RUN+="/usr/bin/systemctl --no-block start archa-nas-trim@%k.service"

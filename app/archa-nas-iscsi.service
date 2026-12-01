@@ -1,0 +1,17 @@
+[Unit]
+Description=Holbox NAS – iSCSI disky (LIO)
+After=zfs-volumes.target zfs-mount.service network-online.target
+Wants=network-online.target zfs-volumes.target
+ConditionPathExists=/etc/mininas/iscsi.json
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=ARCHA_BOOT=1
+ExecStart=/usr/bin/python3 /opt/mininas/iscsi.py apply
+# při vypínání pustit zvoly dřív, než se odpojí pooly
+ExecStop=/usr/bin/python3 /opt/mininas/iscsi.py stop
+TimeoutStartSec=700
+
+[Install]
+WantedBy=multi-user.target

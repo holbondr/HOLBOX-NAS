@@ -1,0 +1,8 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Ondrej Holba
+# Holbox NAS – návrat na předchozí verzi z konzole NASu (když nejde web). Jen root.
+# Použití: holbox-nas-rollback          (předchozí uložená verze)
+#          holbox-nas-rollback 1.23.1   (konkrétní verze)  ·  holbox-nas-rollback list
+[ "$1" = "list" ] && exec /usr/bin/python3 /opt/mininas/updguard.py list
+exec /usr/bin/python3 /opt/mininas/updguard.py rollback "$@"

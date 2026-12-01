@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme="dark"</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holbox NAS Home</title>
+<meta name="description" content="Holbox NAS Home – a home NAS on your own computer. ZFS, file sharing, snapshots, backups, iSCSI, UPS and Home Assistant in one clear web interface.">
+<link rel="icon" href="../logo.svg?v=3" type="image/svg+xml">
+<link rel="alternate" hreflang="cs" href="../">
+<script>/* jazyk: uložená volba, jinak podle prohlížeče (čeština/slovenština → česky, ostatní → anglicky) */try{var a=document.querySelector('link[rel="alternate"][hreflang]'),l=localStorage.getItem("holbox-lang");if(a&&!l&&!/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))l=/^(cs|sk)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")?"cs":"en";if(a&&l===a.hreflang)location.replace(a.href+location.hash)}catch(e){}</script>
+<style>
+:root {
+  --bg: #0b1020; --bg2: #0f1628; --panel: #151d31; --panel2: #1b2540; --line: #263354;
+  --text: #e8edf7; --muted: #95a2bd; --accent: #3b82f6; --accent2: #60a5fa; --sky: #38bdf8;
+  --ok: #22c55e; --warn: #f59e0b; --radius: 16px; --shadow: 0 20px 60px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --panel2: #f1f5fb; --line: #dfe5f0;
+    --text: #141b2d; --muted: #5d6a85; --shadow: 0 20px 50px rgba(30,45,80,.12);
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --panel2: #f1f5fb; --line: #dfe5f0;
+  --text: #141b2d; --muted: #5d6a85; --shadow: 0 20px 50px rgba(30,45,80,.12);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent2); text-decoration: none; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 1760px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 56px); }
+
+/* hlavička */
+header { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+.nav { display: flex; align-items: center; gap: 24px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .14em; color: var(--text); font-size: 17px; }
+.brand img { width: 34px; height: 34px; }
+.brand > span:last-child { font-weight: 400; color: var(--muted); }
+.brand .hbx { display: inline-flex; align-items: center; color: var(--text); font-weight: 800; }
+.hbx .o { height: .82em; width: .7em; margin: 0 .02em; flex: none; }
+.hbx .ring { fill: none; stroke-width: 7.5; stroke: currentColor; }
+.hbx .mark, .hbx .o1 .led { fill: currentColor; }
+.hbx .o2 { color: var(--accent2); } .hbx .o2 .led { fill: var(--accent2); }
+.hbx .hub { fill: var(--bg); }
+.hbx .mark { transform-origin: 21.5px 25px; transform-box: view-box; animation: hbspin 3s linear infinite; }
+.hbx .o1 .mark { animation-duration: 4.2s; }
+.hbx .o2 .led { animation: hbact 2.6s steps(1) infinite; }
+@keyframes hbspin { to { transform: rotate(360deg); } }
+@keyframes hbact { 0%,100% { opacity: .3 } 6% { opacity: 1 } 9% { opacity: .3 } 14% { opacity: 1 } 17% { opacity: .3 } 41% { opacity: 1 } 43% { opacity: .3 } 70% { opacity: 1 } 72% { opacity: .3 } 75% { opacity: 1 } 78% { opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .hbx .mark { animation-duration: 7s; } .hbx .o1 .mark { animation-duration: 9s; } .hbx .led { animation: none; opacity: 1; } }
+.nav nav { display: flex; gap: 22px; margin-left: auto; }
+.nav nav a { color: var(--muted); font-size: 15px; }
+.nav nav a:hover { color: var(--text); }
+/* nav-fit: položky se nelámou; na užších obrazovkách menší mezery, pod 1100 px dva řádky */
+.nav nav a { white-space: nowrap; }
+.demo-pill { flex: none; margin-left: 28px; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #1a1300; background: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 4px 14px rgba(245,158,11,.3); white-space: nowrap; }
+.demo-pill:hover { filter: brightness(1.08); }
+.nav .brand { flex: none; }
+@media (max-width: 520px) { .demo-pill { margin-left: 4px; padding: 5px 10px; font-size: 11px; } .demo-pill .dp-x { display: none; } }
+@media (max-width: 520px) { .wrap.nav { gap: 10px; padding: 0 16px; } .nav .brand { gap: 8px; font-size: 15px; } .brand img { width: 30px; height: 30px; } }
+.nav nav { gap: clamp(12px, 1.5vw, 22px); }
+@media (max-width: 1440px) { .nav nav a { font-size: 14px; } }
+@media (max-width: 1520px) and (min-width: 761px) { .nav { height: auto; min-height: 64px; padding: 8px 0; } .nav nav { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; } }
+.lang { border: 1px solid var(--line); color: var(--text); border-radius: 10px; height: 38px; padding: 0 12px; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.theme { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.theme:hover { background: var(--panel2); }
+/* stejné ikony jako ve správě NASu: ve světlém režimu měsíc, v tmavém slunce */
+.theme .th-moon { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .theme .th-moon { display: block; } :root:not([data-theme="dark"]) .theme .th-sun { display: none; } }
+:root[data-theme="light"] .theme .th-moon { display: block; } :root[data-theme="light"] .theme .th-sun { display: none; }
+@media (max-width: 760px) { .nav nav { display: none; } .nav .lang { margin-left: auto; } }
+
+/* hero */
+.hero-brand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3em; font-size: clamp(34px, 7.5vw, 78px); font-weight: 800; letter-spacing: .12em; color: var(--text); line-height: 1; margin: 0 auto 8px; }
+.hero-brand img { width: 1.25em; height: 1.25em; margin-right: .12em; filter: drop-shadow(0 8px 26px rgba(37,99,235,.5)); }
+.hero-brand .hbx { display: inline-flex; align-items: center; }
+.hero-brand .nas { font-weight: 300; color: var(--muted); }
+.hero { padding: 72px 0 40px; text-align: center; background: radial-gradient(900px 420px at 50% -60px, rgba(59,130,246,.28), transparent 70%); }
+.pill { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+.pill b { color: var(--accent2); white-space: nowrap; }
+@media (max-width: 520px) { .pill { font-size: 13px; } }
+.hero h1 { font-size: clamp(34px, 5.4vw, 60px); line-height: 1.08; margin: 22px auto 16px; max-width: 900px; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--sky), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+.btn.primary { background: linear-gradient(135deg, var(--sky), var(--accent)); border-color: transparent; color: #fff; }
+.btn.soon { opacity: .75; cursor: default; }
+.btn.soon small { font-weight: 500; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--muted); }
+.shot-hero { margin: 48px auto 0; max-width: 1440px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); }
+
+/* sekce */
+section { padding: 72px 0; }
+section.alt { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sec-h { text-align: center; max-width: 760px; margin: 0 auto 44px; }
+.sec-h .kicker { color: var(--accent2); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+.sec-h h2 { font-size: clamp(28px, 3.6vw, 40px); margin: 8px 0 12px; letter-spacing: -.01em; line-height: 1.15; }
+.sec-h p { color: var(--muted); margin: 0; font-size: 17px; }
+
+/* výhody */
+.points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 860px) { .points { grid-template-columns: 1fr; } }
+.point { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.point .ico { font-size: 26px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--panel2); margin-bottom: 14px; }
+.point h3 { margin: 0 0 6px; font-size: 19px; }
+.point p { margin: 0; color: var(--muted); }
+a.point { color: inherit; transition: border-color .2s, transform .2s; } a.point:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sec-more { text-align: center; color: var(--muted); margin: 18px 0 0; } .sec-more a { font-weight: 600; }
+
+/* funkce */
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.feat { padding: 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+.feat:hover { border-color: var(--accent); transform: translateY(-2px); }
+.feat .ico { font-size: 22px; }
+.feat h3 { margin: 10px 0 6px; font-size: 17px; }
+.feat p { margin: 0; color: var(--muted); font-size: 15px; }
+.feat ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+
+/* ukázky */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 22px; }
+.tab { border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 8px 16px; border-radius: 99px; cursor: pointer; font: inherit; font-size: 14.5px; }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.viewer { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .viewer { grid-template-columns: 1fr; } }
+.viewer figure { margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: zoom-in; background: var(--panel); }
+.viewer .desc { padding: 6px 4px; }
+.viewer .desc h3 { margin: 0 0 8px; font-size: 22px; }
+.viewer .desc p { color: var(--muted); margin: 0 0 12px; }
+.viewer .desc ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.viewer .desc li { margin: 4px 0; }
+.demo { margin: 0 0 40px; }
+.demo video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #0b1220; }
+.demo p { color: var(--muted); font-size: 14px; margin: 10px 2px 0; }
+
+/* technologie, požadavky */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+.bench { margin-top: 18px; padding: 22px 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.bench h3 { margin: 0 0 4px; font-size: 19px; } .bench > p { margin: 0 0 14px; color: var(--muted); }
+.brow { display: grid; grid-template-columns: minmax(0, 15em) 1fr 5.5em; gap: 10px; align-items: center; margin: 7px 0; font-size: 14px; }
+.brow .bl { color: var(--muted); } .brow .bl b { color: var(--text); font-weight: 600; }
+.brow .bt { height: 12px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+.brow .bt i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--sky)); }
+.brow.zfs .bt i { background: linear-gradient(90deg, #16a34a, var(--ok)); } .brow.net .bt i { background: var(--warn); }
+.brow .bv { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bgrp { margin: 14px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 620px) { .brow { grid-template-columns: 1fr 4.5em; } .brow .bt { grid-column: 1 / -1; grid-row: 2; } }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.step { padding: 24px 24px 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.step .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 12px; }
+.step h3 { margin: 0 0 8px; font-size: 18px; }
+.step p, .step li { color: var(--muted); font-size: 15px; }
+.step p { margin: 0 0 8px; } .step ul { margin: 6px 0 0; padding-left: 18px; } .step li { margin: 4px 0; }
+.step b, .step code { color: var(--text); } .step code, .note code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 13.5px; }
+.note { margin-top: 18px; padding: 18px 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.note b { color: var(--text); } .note.warn { border-color: rgba(245,158,11,.55); }
+.note h3 { margin: 0 0 6px; font-size: 17px; color: var(--text); } .note ul { margin: 6px 0 0; padding-left: 18px; } .note li { margin: 4px 0; }
+.help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .help-cols { grid-template-columns: 1fr; } }
+.help-card { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.help-card h3 { margin: 0 0 10px; font-size: 21px; }
+.help-card p, .help-card li { color: var(--muted); }
+.help-card b { color: var(--text); }
+.help-card ul { padding-left: 18px; margin: 8px 0; } .help-card li { margin: 6px 0; }
+.qrs { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+.qrs figure { margin: 0; text-align: center; }
+.qrs .q { background: #fff; border-radius: 12px; padding: 8px; line-height: 0; display: inline-block; }
+.qrs img { width: 150px; height: 150px; }
+.qrs figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.help-card code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+.box { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.box h3 { margin: 0 0 12px; font-size: 19px; }
+.box ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.box li { margin: 6px 0; }
+.box li b { color: var(--text); font-weight: 600; }
+.tech { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; justify-content: center; }
+.tech span { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+
+/* stav */
+.status { display: flex; gap: 22px; align-items: center; padding: 30px; border-radius: 20px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(59,130,246,.06) 55%, var(--panel)); }
+.status .big { font-size: 44px; }
+.status h3 { margin: 0 0 6px; font-size: 22px; }
+.status p { margin: 0; color: var(--muted); }
+@media (max-width: 620px) { .status { flex-direction: column; text-align: center; } }
+
+footer { padding: 34px 0 44px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+footer a { color: inherit; text-decoration: underline; }
+footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* zvětšení obrázku */
+.lightbox { position: fixed; inset: 0; background: rgba(5,8,16,.88); display: none; place-items: center; z-index: 50; padding: 24px; cursor: zoom-out; }
+.lightbox.open { display: grid; }
+.lightbox img { max-height: 92vh; border-radius: 12px; box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="#"><img src="../logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span> <span>NAS</span></a>
+  <a class="demo-pill" href="/demo/" title="Click through the Holbox admin – nothing is saved">DEMO<span class="dp-x"> HOLBOX</span></a>
+  <nav><a href="#proc">Why Holbox</a><a href="#funkce">Features</a><a href="#ukazky">Screenshots</a><a href="#pozadavky">Requirements</a><a href="#instalace">Installation</a><a href="guide.html">Guide</a><a href="#kontakt">Support</a></nav>
+  <a class="lang" href="../" hreflang="cs" title="Čeština" onclick="try{localStorage.setItem('holbox-lang',this.hreflang)}catch(e){}">CZ</a>
+  <button class="theme" id="theme" title="Light / dark mode" aria-label="Light / dark mode"><svg class="th-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="th-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div class="hero-brand"><img src="../logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span><span class="nas">NAS</span></div>
+  <h1>A home NAS that <em>takes care of itself</em></h1>
+  <p class="lead">Holbox NAS Home turns an ordinary computer into a NAS with ZFS. File sharing, snapshots, backups, iSCSI disks, UPS and Home Assistant – all in one clear web interface, in English and Czech.</p>
+  <div class="cta"><a class="btn primary" href="#funkce">Explore features</a><a class="btn" href="#instalace">Installation guide</a><a class="btn" href="/download/holbox-nas-home-1.63.8-amd64.iso">⬇ Download ISO <small>1.63.8 · 661 MB</small></a></div>
+  <div class="shot-hero"><img src="../img/en/prehled.webp?v=__V__" alt="Holbox NAS overview – NAS status, services, pools, disks and performance" width="1440" height="1000"></div>
+</div></div>
+
+<section id="proc"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Why Holbox</span><h2>Professional technology, home simplicity</h2>
+    <p>ZFS and Debian under the hood, just like business servers. On top, an interface anyone understands.</p></div>
+  <div class="points">
+    <div class="point"><div class="ico">🛡️</div><h3>Data comes first</h3><p>ZFS checksums every byte and repairs damaged data from the other disks by itself. Snapshots protect against deletion and ransomware.</p></div>
+    <div class="point"><div class="ico">↩️</div><h3>Fearless updates</h3><p>The state of the whole system is saved before every update. If a new version does not start or does not work, the NAS rolls back by itself.</p></div>
+    <div class="point"><div class="ico">🧭</div><h3>Easy to understand</h3><p>A first-run wizard, RAID recommendations based on your disks, plain-language messages instead of technical codes, and help next to every important option.</p></div>
+  </div>
+</div></section>
+
+<section id="hlidac" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Ransomware guard</span><h2>Stops ransomware before it does damage</h2>
+    <p>When ransomware shows up on a family or office computer, it starts encrypting the files on the NAS over the network. Holbox notices, stops the attack within seconds, and you get the files back with one button.</p></div>
+  <div class="points">
+    <div class="point"><div class="ico">⚡</div><h3>Alarm within 1–2 seconds</h3><p>Every shared folder holds hidden <b>decoys</b> – files no person touches. Ransomware encrypts everything, and as soon as it touches a decoy, Holbox raises the alarm within 1–2 seconds. It also recognises ransom notes, typical extensions (.locked, .encrypted…) and a flood of overwritten files.</p></div>
+    <div class="point"><div class="ico">🛑</div><h3>Stops it and saves the data</h3><p>It instantly snapshots all folders, <b>blocks the infected computer and user</b> (everyone else keeps working) and holds the last snapshot before the attack. You get a Telegram and e-mail message, and Holbox shows a red bar.</p></div>
+    <div class="point"><div class="ico">↩️</div><h3>Files back with one button</h3><p>Holbox shows which folders and files the attack hit and <b>restores them from the snapshot before the attack</b> – encrypted copies and ransom notes are cleaned up. Ransomware cannot delete snapshots; it has no access to them over the network.</p></div>
+  </div>
+  <div class="note" style="margin-top:18px"><b>No false alarms:</b> copying and uploading photos, moving and renaming folders or tidying up never trigger it – only overwriting old files and changing extensions count. Sensitivity and folder exceptions can be set and you can test the alarm any time. The guard protects the data on the NAS – the infected computer needs cleaning.</div>
+  <div class="shot-hero" style="margin-top:28px"><img src="../img/en/hlidac.webp?v=__V__" alt="Holbox NAS ransomware guard – alarm, blocked computer and restored files" width="1440" height="857" loading="lazy"></div>
+</div></section>
+
+<section id="funkce"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Features</span><h2>Everything you expect from a NAS</h2><p>Plus a few things others are missing.</p></div>
+  <div class="features">
+    <div class="feat"><div class="ico">🧭</div><h3>First-run wizard</h3><p>After installation the NAS guides you through everything you need: language, administrator account, NAS name, storage with a RAID recommendation and your first shared folder. When reinstalling, it restores your settings from a backup.</p></div>
+    <div class="feat"><div class="ico">⛁</div><h3>ZFS pools and RAID wizard</h3><p>Mirror, RAIDZ1–3, hot spare. The wizard recommends a layout for your disks and shows how many may fail. Start with one disk, add protection later and grow the space by replacing disks with larger ones.</p></div>
+    <div class="feat"><div class="ico">🗄️</div><h3>Disks like in a pro enclosure</h3><p>Bays with colour status, activity LEDs, temperature and wear. SMART, hard-disk spin-down, TRIM for SSDs and regular tests. <b>Find disk</b> blinks its LED – you pull the right one.</p></div>
+    <div class="feat"><div class="ico">⇄</div><h3>SMB and NFS sharing</h3><p>For Windows, Mac and Linux. Users, groups, folder permissions and per-user quotas. Mac backup with Time Machine.</p></div>
+    <div class="feat"><div class="ico">🖴</div><h3>iSCSI disks for Windows</h3><p>A network disk that Windows sees as its own. Thin provisioning, one disk = one computer with a CHAP password, step-by-step guide.</p></div>
+    <div class="feat"><div class="ico">⟲</div><h3>Snapshots</h3><p>Automatically every hour and day. Restore individual files from the web or via Previous Versions in Windows.</p></div>
+    <div class="feat"><div class="ico">🗑️</div><h3>Recycle bin</h3><p>A file deleted in a shared folder is not gone right away – the NAS recycle bin shows who deleted it and when, and one click puts it back in its original place. After 30 days it is deleted automatically (adjustable); new folders have it on by default.</p></div>
+    <div class="feat"><div class="ico">🛟</div><h3>Restore – find it and bring it back</h3><p>Type part of a name and Holbox finds the file in the recycle bin, snapshots and USB backups. One button brings it back, nothing is overwritten. Also whole folders, settings or the system.</p></div>
+    <div class="feat"><div class="ico">🚨</div><h3>Ransomware guard</h3><p>Decoys, ransom notes, typical extensions and a flood of overwritten files – alarm within 1–2 seconds, the infected computer blocked, all folders snapshotted and the affected files restored with one button.</p></div>
+    <div class="feat"><div class="ico">⛨</div><h3>Backups</h3><p>To a USB disk (also NTFS for Windows), another pool, a second Holbox at your family's via Tailscale, or encrypted to Backblaze B2. Schedule, history, single-file restore and alerts when a backup fails.</p></div>
+    <div class="feat"><div class="ico">🔒</div><h3>Encrypted folders</h3><p>Tick “Encrypt” and the data on disk is encrypted – nobody reads it without the password, not even after a theft. Lock and unlock with one click, backups stay encrypted.</p></div>
+    <div class="feat"><div class="ico">▣</div><h3>File browser and manager</h3><p>Files in the browser with photo previews (HEIC from iPhones too), folders downloaded as ZIP. A two-pane manager copies and moves directly on the NAS, even between pools.</p></div>
+    <div class="feat"><div class="ico">🔎</div><h3>Search</h3><p>Type into the top bar (Ctrl+K), e.g. “static ip” or “telegram”, and Holbox opens the right page. It also finds folders, users, disks and backups – typos included.</p></div>
+    <div class="feat"><div class="ico">📊</div><h3>What takes up space</h3><p>Space usage with history charts and an Explore button for every folder: Holbox goes through all files in the background and shows which subfolders and files take up the most – and you can click your way down to them.</p></div>
+    <div class="feat"><div class="ico">📺</div><h3>Films on your TV (DLNA)</h3><p>Tick <b>For TVs (DLNA)</b> on a shared folder and its films, music and photos show up on the TV, Kodi or VLC in your home network – no apps, no setup. Read-only, nothing can be changed or deleted.</p></div>
+    <div class="feat"><div class="ico">📷</div><h3>Immich and Syncthing</h3><p><b>Immich</b> – phone photos like Google Photos, but at home. <b>Syncthing</b> – the same folders on computers and phones without a cloud. Installed in a few clicks, isolated, sees only the folders you pick.</p></div>
+    <div class="feat"><div class="ico">🏠</div><h3>Home Assistant in a few clicks</h3><p>Smart home as a virtual machine right on the NAS, with USB passthrough, snapshots and backups.</p></div>
+    <div class="feat"><div class="ico">🔔</div><h3>Alerts to your phone</h3><p>Failing disk, full pool, failed backup, power cut – to the bell, Telegram and e-mail.</p></div>
+    <div class="feat"><div class="ico">🔋</div><h3>UPS</h3><p>Eaton, APC, CyberPower and budget USB UPSes, network cards or another NAS’s UPS. Clean shutdown, power-on when power returns, sharing with other devices.</p></div>
+    <div class="feat"><div class="ico">⏻</div><h3>Scheduled power on &amp; off</h3><p>The NAS can switch itself off and on by a timetable – overnight or at weekends, to save power. Before switching off it waits for a running backup to finish. One button tests whether your board supports it, and if not, the NAS tells you what to set in the BIOS.</p></div>
+    <div class="feat"><div class="ico">⇪</div><h3>Safe updates</h3><p>One click. After an update the NAS checks by itself that everything works – and if not, it returns to the previous version. It saves the state of the whole system before every change.</p></div>
+    <div class="feat"><div class="ico">📱</div><h3>Two-factor sign-in (2FA)</h3><p>On top of the password, a 6-digit code from an app on your phone – Google Authenticator, Microsoft Authenticator, Aegis, 2FAS. Recovery codes in case you lose the phone, trusted device for 30 days.</p></div>
+    <div class="feat"><div class="ico">🔐</div><h3>Security</h3><p>Password-guessing lockout (5 attempts → 15 minutes) with an alert, HTTPS with its own certificate authority, activity log. The web interface does not run as root; root operations go through a verified helper.</p></div>
+    <div class="feat"><div class="ico">💬</div><h3>Message to the author</h3><p>An idea, bug or question straight from the NAS, no e-mail setup. The reply comes back to the NAS. Optionally with diagnostics – sensitive data is replaced and you see in advance what is sent.</p></div>
+    <div class="feat"><div class="ico">☰</div><h3>Activity log</h3><p>Who changed what in the NAS administration, when and from where – sign-ins, disks, shares, users, backups. What for: find out who changed a setting. Search, filter and CSV export.</p></div>
+    <div class="feat"><div class="ico">📜</div><h3>System logs</h3><p>Logs of all NAS services right in the web, no SSH – what for: find out what happened before an error or restart. Error filter, search, live view and an optional change log of files in shared folders.</p></div>
+  </div>
+</div></section>
+
+<section id="ukazky"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Screenshots</span><h2>This is what Holbox NAS looks like</h2><p>Real screens from a running NAS. Click an image to enlarge it.</p></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="viewer"><figure id="fig"><img id="shot" alt="" width="1440" height="1000"></figure><div class="desc" id="desc"></div></div>
+</div></section>
+
+<section id="pozadavky" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Requirements</span><h2>An ordinary computer will do</h2><p>An older PC, a mini PC or a computer with room for disks.</p></div>
+  <div class="cols">
+    <div class="box"><h3>Minimum</h3><ul>
+      <li><b>CPU:</b> 64-bit x86, 2 cores</li><li><b>Memory:</b> 2 GB RAM</li>
+      <li><b>System disk:</b> 16 GB</li><li><b>Data:</b> at least 1 disk</li><li><b>Network:</b> LAN Ethernet 100 Mb/s – 1 Gb/s recommended – installation works without internet, it is only needed for updates</li><li><b>Boot:</b> UEFI or legacy BIOS, works with Secure Boot enabled</li></ul></div>
+    <div class="box"><h3>Recommended</h3><ul>
+      <li><b>CPU:</b> 4 cores (e.g. Intel N100 or a newer Core)</li><li><b>Memory:</b> 8 GB RAM, 16 GB with Home Assistant</li>
+      <li><b>System:</b> SSD 64–128 GB</li><li><b>Data:</b> 2–5 identical NAS disks on SATA (not SMR)</li><li><b>Extras:</b> Intel network card, UPS</li></ul></div>
+  </div>
+  <p class="sec-more">What Holbox runs on every day and how fast it is: <a href="#sestava">test PC →</a></p>
+  <div class="tech"><span>Debian 13</span><span>OpenZFS</span><span>Samba</span><span>NFS</span><span>LIO iSCSI</span><span>Network UPS Tools</span><span>QEMU / KVM</span><span>Python + Flask</span></div>
+</div></section>
+
+<section id="sestava"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Test setup</span><h2>What we test Holbox on</h2><p>The real computer Holbox runs on every day – an ordinary 2012 office PC with 12 data disks, most of them over USB. Not a recommendation, just to show what even such a machine can do.</p></div>
+  <div class="cols">
+    <div class="box"><h3>Computer</h3><ul><li><b>Model:</b> Dell OptiPlex 7010 SFF</li><li><b>CPU:</b> Intel Core i5-3470, 4 cores</li><li><b>Memory:</b> 16 GB RAM</li><li><b>Network:</b> 1 Gb/s (onboard Intel)</li><li><b>System:</b> SATA SSD 250 GB (ZFS, can roll back to an earlier state)</li><li><b>Pool 1:</b> RAIDZ2 of 9× SATA SSD 480 GB (survives 2 failed disks)</li><li><b>Pool 2:</b> RAIDZ1 of 3× SATA SSD 256 GB</li></ul></div>
+    <div class="box"><h3>Controllers – where the disks are connected</h3><ul><li><b>Onboard SATA</b> (Intel 7 Series): system + 2 data disks; ports 2× 6 Gb/s and 1× 3 Gb/s</li><li><b>Onboard USB 3.0:</b> 1 data disk</li><li><b>Card A</b> – USB 3.0, 4 ports, PCIe x1 (AXAGON PCEU-43RS, Renesas uPD720201 chip): 6 disks (3 of Pool 1 + all of Pool 2)</li><li><b>Card B</b> – the same card: 3 disks of Pool 1</li><li>The USB disks sit in ordinary USB–SATA adapters with UAS; Holbox watches them just like SATA disks (SMART, temperatures, replacement).</li></ul></div>
+  </div>
+  <div class="bench"><h3>Measured pool speeds</h3><p>Reading and writing files on the pool – 8 GB of incompressible data in 4 parallel transfers, no cache. Measured 29 Nov 2026, Holbox 1.63.6.</p>
+    <div class="bgrp">Pool 1 – RAIDZ2, 9× SATA SSD 480 GB</div>
+    <div class="brow zfs"><span class="bl"><b>Read</b></span><span class="bt"><i style="width:96.9%"></i></span><span class="bv">872 MB/s</span></div>
+    <div class="brow zfs"><span class="bl"><b>Write</b></span><span class="bt"><i style="width:78.1%"></i></span><span class="bv">703 MB/s</span></div>
+    <div class="bgrp">Pool 2 – RAIDZ1, 3× SATA SSD 256 GB</div>
+    <div class="brow zfs"><span class="bl"><b>Read</b></span><span class="bt"><i style="width:42.0%"></i></span><span class="bv">378 MB/s</span></div>
+    <div class="brow zfs"><span class="bl"><b>Write</b></span><span class="bt"><i style="width:25.6%"></i></span><span class="bv">230 MB/s</span></div>
+  </div>
+  <div class="note"><b>What it means:</b> even such an old computer with most disks on USB is faster than a 1 Gb/s network (about 115 MB/s), so copying from a computer over the network runs at full speed. A single copy is slower than 4 at once (Pool 1: read 635 MB/s, write 157 MB/s) – still above network speed. Disks directly on SATA are the fastest and simplest option.</div>
+</div></section>
+
+<section id="instalace"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Installation</span><h2>From a USB stick to a finished NAS</h2><p>It takes about half an hour. You need a monitor and keyboard once for the installation – after that the NAS runs without them and you manage it from a browser.</p></div>
+  <div class="note warn"><b>⚠ The installation erases the whole system disk you select.</b> Other (data) disks are left alone – you create a pool from them later in the wizard, or attach an existing ZFS pool. Back up anything you need from the computer first.</div>
+  <div class="steps" style="margin-top:18px">
+    <div class="step"><div class="n">1</div><h3>Download the installation ISO</h3><p><a class="btn primary" href="/download/holbox-nas-home-1.63.8-amd64.iso" style="margin:2px 0 8px">⬇ Download holbox-nas-home-1.63.8-amd64.iso</a><br>Size 661 MB (Debian 13 + ZFS + Holbox). SHA256 checksum:<br><code style="word-break:break-all;font-size:12px">a1d5399a27a48054a82583f59a2dca82fd31569c3b0d8bf61fc3101abe305c58</code> (<a href="https://repo.holbox.cz/iso/SHA256SUMS">SHA256SUMS</a>)</p><p>The installation works <b>without internet</b> – everything is on the ISO.</p></div>
+    <div class="step"><div class="n">2</div><h3>Create an installation USB stick</h3><p>A stick of at least 4 GB – <b>it is completely overwritten</b>.</p><ul>
+      <li><b>Windows:</b> <a href="https://rufus.ie/">Rufus</a> – choose the stick and the ISO, Start; if it asks for the write mode, choose <b>DD image</b>.</li>
+      <li><b>Windows, Mac and Linux:</b> <a href="https://etcher.balena.io/">balenaEtcher</a> – Flash from file → select the stick → Flash.</li></ul></div>
+    <div class="step"><div class="n">3</div><h3>Prepare the computer</h3><ul>
+      <li>Connect the system disk (ideally an SSD), the data disks and a <b>network cable</b> (the NAS does not use Wi-Fi).</li>
+      <li>Allow booting from USB in the BIOS/UEFI setup.</li>
+      <li>We recommend switching <b>Secure Boot</b> off – installation and kernel updates are simpler. It also works switched on (see step 5).</li></ul></div>
+    <div class="step"><div class="n">4</div><h3>Install</h3><p>Boot the computer from the stick (the boot menu is usually on <b>F12</b>, F11, F8 or Esc) and choose <b>Install Holbox NAS Home (English)</b>.</p>
+      <p>The installer asks only a few things:</p><ul><li>language and country,</li><li>a password for the <b>root</b> user (system administrator for console work – keep it safe),</li><li>the <b>system disk</b> and a confirmation that it may be erased.</li></ul>
+      <p style="margin-top:8px">The network is set up automatically from the router; it only asks if no router is found. The installation takes about 15–30 minutes depending on the computer. The longest part is the final <b>ZFS build</b> (5–15 minutes, with a progress bar) – do not switch the computer off meanwhile.</p></div>
+    <div class="step"><div class="n">5</div><h3>Remove the stick and restart</h3><p>At the end the installer asks you to <b>remove the USB stick</b> – then click Continue. The NAS restarts, moves itself to ZFS on the first start (about a minute) and restarts once more by itself.</p>
+      <p><b>With Secure Boot on</b>, a blue screen appears once: press a key → <b>Enroll MOK</b> → Continue → Yes → password <code>holbox</code> → Reboot. The NAS shows a short on-screen guide beforehand.</p></div>
+    <div class="step"><div class="n">6</div><h3>Open the administration in a browser</h3><p>The NAS monitor shows the administration address, e.g. <code>https://192.168.1.50</code>. Open it on a computer in the same network.</p>
+      <p>The first time, the browser warns about the certificate – the NAS has its own certificate authority. Click <b>Advanced → Proceed</b>. You can remove the warning for good in <b>Settings → HTTPS certificate</b>.</p></div>
+    <div class="step"><div class="n">7</div><h3>Go through the wizard</h3><p>The first-run wizard sets up everything you need:</p><ul>
+      <li>language and the <b>administrator account</b> (name and password for the administration),</li><li>the NAS name on the network,</li>
+      <li><b>storage</b> – a pool from the data disks with a RAID recommendation based on your disks, or import of an existing pool,</li>
+      <li>the first <b>shared folder</b> and user.</li></ul><p style="margin-top:8px">At the end it shows how to connect to the folder from Windows, a Mac and a phone.</p></div>
+  </div>
+  <div class="cols" style="margin-top:18px">
+    <div class="note"><h3>After installation we recommend</h3><ul>
+      <li><b>A fixed address</b> – in Settings → Network, or an address reservation in the router.</li>
+      <li><b>Data backup</b> to a USB disk or another NAS (Backup page) – neither RAID nor snapshots replace a backup.</li>
+      <li><b>Settings backup</b> (Settings) – restores everything from one file after a reinstall.</li>
+      <li><b>Factory reset</b> (Settings → System) – returns the NAS to its post-install state; the network, NAS name and pool data stay.</li>
+      <li><b>Notifications</b> via Telegram or e-mail, so you learn about a disk failure right away.</li></ul></div>
+    <div class="note"><h3>If something does not work</h3><ul>
+      <li><b>The computer does not boot from the stick</b> – allow USB boot in the BIOS/UEFI, or write the stick again (Rufus in DD mode).</li>
+      <li><b>I cannot see the administration address</b> – look for the device <code>holbox-…</code> in your router's list of connected devices (DHCP).</li>
+      <li><b>Blue MOK screen</b> – the password is <code>holbox</code>; if you skip it, the NAS repeats the guide on the Overview.</li>
+      <li><b>The installer asks about LVM or RAID</b> – the selected disk holds an old system; confirming erases it.</li>
+      <li>More tips in the <a href="guide.html#trouble">guide</a>.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="obnova" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Guide and help</span><h2>When you need to know more</h2><p>Your data lives in pools on the data disks – independent of the system. The system disk or the whole computer can be replaced and the data stays.</p></div>
+  <div class="points">
+    <a class="point" href="guide.html#connect"><div class="ico">⇄</div><h3>Connecting and backups</h3><p>Folders on Windows, Mac, Linux and phones, users and permissions, backups following the 3-2-1 rule.</p></a>
+    <a class="point" href="guide.html#trouble"><div class="ico">🛟</div><h3>When something breaks</h3><p>A failed disk, a dead system disk or computer, deleted files, a guard alarm, a forgotten password.</p></a>
+    <a class="point" href="guide.html#faq"><div class="ico">💡</div><h3>FAQ</h3><p>Internet, disks, power outages, privacy – and how to reach your data even without Holbox.</p></a>
+  </div>
+</div></section>
+
+<section id="kontakt" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Support &amp; contact</span><h2>Bugs, ideas and supporting development</h2><p>Holbox NAS is free. Every bug report and every contribution helps.</p></div>
+  <div class="help-cols">
+    <div class="help-card"><h3>🐞 Found a bug or have an idea?</h3>
+      <ul><li><b>Fastest, straight from the NAS:</b> the <b>💬</b> button in the top bar → <b>Write to the author</b>. The reply comes back to the NAS.</li>
+        <li><b>By e-mail:</b> <a href="mailto:prodaco.servis@gmail.com">prodaco.servis@gmail.com</a></li></ul>
+      <p>Please include the <b>Holbox NAS version</b> and the <b>NAS number</b> (both shown on the NAS in the <b>ⓘ About Holbox NAS</b> window), what you did and what happened. For bugs, a download from the <b>System logs</b> page helps too.</p></div>
+    <div class="help-card"><h3>❤️ Support development</h3>
+      <p>Do you like Holbox NAS? Any contribution to further development is appreciated.</p>
+      <p><a class="btn primary" href="https://revolut.me/ondejys63" target="_blank" rel="noopener">Support via Revolut</a></p>
+      <p style="margin:10px 0 0">Bank transfer (Czech account): <code>670100-2211873652/6210</code></p>
+      <div class="qrs"><figure><a class="q" href="https://revolut.me/ondejys63" target="_blank" rel="noopener"><img src="../img/support-qr-revolut.svg" alt="QR Revolut"></a><figcaption>Revolut</figcaption></figure>
+        <figure><span class="q"><img src="../img/support-qr-cz.svg" alt="QR Platba"></span><figcaption>QR Platba – Czech banks</figcaption></figure></div></div>
+  </div>
+</div></section>
+
+<section id="stav"><div class="wrap">
+  <div class="status"><div class="big">🧪</div><div><h3>Holbox NAS is in development</h3>
+    <p>Currently version 1.63.10 – the installation ISO (1.63.8) can be downloaded and the NAS updates from the internet. Holbox is still in development: try it on a computer where you cannot lose anything and always back up your data. Source code is on the <a href="sources.html">Source code</a> page.</p></div></div>
+</div></section>
+
+<footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 or later</a>, without warranty. The Holbox NAS name and logo are not covered by the licence.</span><span><a href="guide.html">Guide</a> · <a href="#stav">Project status</a> · <a href="privacy.html">Privacy</a> · <a href="sources.html">Source code</a> · Built on Debian and OpenZFS</span></div></footer>
+
+<div class="lightbox" id="lb"><img id="lbImg" alt=""></div>
+
+<script>
+"use strict";
+const SHOTS = [
+  { id: "prehled", tab: "Overview", t: "Overview", p: "The whole NAS on one page – what needs attention, services, space, disks and live performance.",
+    l: ["“All good” summary or what to fix, with CPU, memory, network and disk charts next to it – hover for the value at that time, memory split into programs and ZFS cache", "System, kernel, ZFS and service status in one row", "Each pool with its disks by group (RAIDZ, mirror, spare), coloured by state", "Backups, snapshots, recycle bin, updates, Home Assistant, notifications"] },
+  { id: "hledani", tab: "Search", t: "Search in the top bar", p: "Type what you are looking for – e.g. “password”, “static ip” or “telegram” – and Holbox opens the right page and shows the spot. It also finds folders, users, disks and backups.", l: ["Ctrl+K from anywhere", "Works with typos", "File search goes to Restore…"] },
+  { id: "pruvodce", tab: "Wizard", t: "First-run wizard", p: "A freshly installed NAS guides you through the basic setup in six steps – no Linux knowledge needed.",
+    l: ["Language, administrator account and NAS name", "Storage: finds disks and old pools and recommends a RAID layout", "First shared folder and a summary of how to connect", "Restore settings from a backup when reinstalling"] },
+  { id: "uloziste-vm", tab: "Storage", t: "Storage & disks", p: "Every pool in one frame – its disks as drive bays, fill level, state and the last data check. Details open by themselves only when there is a problem. LEDs blink on activity like on an old PC.",
+    l: ["Click a disk = disk health (SMART), SSD wear and HDD usage against expected lifetime", "Hard disk spin-down after 10 / 30 / 60 minutes", "Disk type HDD / SSD / NVMe and automatic TRIM for SSDs (including a USB adapter test)", "Reorder bays by drag & drop and label each disk’s location", "Replace even a pulled failed disk, remove disks"] },
+  { id: "disk", tab: "Find disk", t: "Disk health and Find disk", p: "Clicking a drive bay shows the disk's SMART health – temperature, wear, power-on hours, errors and test results. The Find disk button blinks the disk's light in the case for a minute, so you pull out the right one before replacing it.", l: ["Short and long test with one click", "Regular tests run by themselves at night", "Replace the disk right from the dialog", "Blinking does not change any data"] },
+  { id: "trim", tab: "TRIM for SSDs", t: "TRIM for SSDs and disk types", p: "Holbox recognises whether a disk is an SSD, HDD or NVMe and turns on TRIM for SSDs by itself – so the disk keeps its write speed and wears less.",
+    l: ["Disk type from SMART – correct even in a USB enclosure, with a label right in the bay", "Continuous TRIM plus a full TRIM once a month", "Safe USB adapter test on an empty disk – then TRIM works over USB too", "Mechanical disks are not affected – they can be spun down instead"] },
+  { id: "slozky", tab: "Folders", t: "Folders (datasets)", p: "Every folder is its own ZFS dataset – with a quota, compression and its own snapshots. An encrypted folder has a lock – lock and unlock with one click.", l: ["Used and free space of each folder", "Quota and compression in a few clicks", "Encrypted folders: unlock with a password / lock"] },
+  { id: "sifrovani", tab: "Encryption", t: "Encrypted folders", p: "Tick “Encrypt” and the data on the disks is encrypted – nobody can read it without the password, not even if the NAS is stolen or a disk is discarded.", l: ["Folders stay unencrypted by default – only what you tick is encrypted", "Downloadable recovery sheet with the password", "Optional automatic unlocking at startup", "Backups of an encrypted folder stay encrypted"] },
+  { id: "misto", tab: "Space usage", t: "Space usage", p: "How much each folder takes and how space develops over time.", l: ["Usage history charts", "Breakdown by folders and snapshots"] },
+  { id: "prozkoumat", tab: "What takes space", t: "What takes up space", p: "An Explore button next to every folder – Holbox goes through all the files in the background and shows which subfolders and files take up the most space. Click deeper to get right to them.", l: ["Subfolders sorted by size, with file counts", "Largest files in the folder and in the whole folder", "The result is kept, scan again any time"] },
+  { id: "sdileni", tab: "Sharing", t: "Shared folders", p: "Folders for Windows (SMB) and Linux (NFS) with permissions for everyone, selected users or groups.", l: ["Connection guide for Windows and Mac", "Mac backup with Time Machine", "Quotas and compression"] },
+  { id: "dlna", tab: "To the TV (DLNA)", t: "Films on your TV (DLNA)", p: "Tick For TVs (DLNA) on a shared folder and TVs, Kodi or VLC in your home network find it by themselves – no apps, no setup.", l: ["Read-only, recycle bin and snapshots hidden", "New files appear by themselves", "Your own name on the TV"] },
+  { id: "timemachine", tab: "Time Machine", t: "Mac backup (Time Machine)", p: "Just tick “Mac backup” on a shared folder – the Mac then finds the NAS by itself in System Settings → Time Machine and backs up to it.", l: ["Optional space limit for backups", "The Mac signs in as a NAS user"] },
+  { id: "iscsi", tab: "iSCSI", t: "iSCSI disks", p: "A network disk for Windows with thin provisioning – it only uses as much pool space as the data on it.",
+    l: ["One disk = one computer + CHAP password", "Enlarge a disk while in use", "Deleted files give space back (TRIM)", "Works on a NAS without internet too"] },
+  { id: "uzivatele", tab: "Users", t: "Users and groups", p: "Sharing accounts, groups for permissions and per-user quotas.", l: ["Space used by each user", "Enable and disable accounts"] },
+  { id: "soubory", tab: "Files", t: "File Browser", p: "Files from the NAS right in the browser – from your phone too.", l: ["Photo previews incl. iPhone HEIC, video thumbnails on request", "Download a folder as ZIP", "Two-pane file manager – copy and move right on the NAS", "Backups on another disk are clearly labelled"] },
+  { id: "spravce", tab: "File manager", t: "File manager – two panes", p: "Copy and move between folders and pools right on the NAS – without going over the network, with progress in the background.", l: ["Left and right pane like Total Commander, F5–F8 keys", "Same name in the target: skip, keep both or overwrite", "Deleted items go to the recycle bin (if on), datasets and backups stay untouched"] },
+  { id: "snapshoty", tab: "Snapshots", t: "Snapshots", p: "Instant copies of folders – hourly, daily and manual.", l: ["Browse and restore files", "Previous Versions in Windows"] },
+  { id: "zalohy", tab: "Backups", t: "Backups", p: "Backups to a USB disk, another pool, another Holbox or a disk for Windows.", l: ["ZFS replication over SSH, rsync", "NTFS disk readable in Windows, with versions", "USB disk attached and detached automatically", "An interrupted first backup finishes by itself next time", "Schedule, history, alerts"] },
+  { id: "cloud", tab: "Cloud", t: "Cloud backup (Backblaze B2)", p: "Data is encrypted already in Holbox – neither Backblaze nor anyone else can read it without the password. Only changes are uploaded each day, yet every version is complete. The card shows how much the backup takes in the cloud and roughly what it costs.", l: ["Daily versions for 30 days + monthly for 12 months", "History chart and an alert above a monthly amount", "Holbox sets the bucket to the cheapest option by itself", "Recovery sheet to restore even on a new NAS"] },
+  { id: "cloud-obnova", tab: "Cloud restore", t: "Restore from the cloud", p: "Pick a version, browse the folders and put a file or a whole folder back to its original place – nothing is overwritten. Or download it to your computer, a folder as ZIP.", l: ["All stored versions by date", "Restored next to the original files, with “(restored …)” in the name", "Works even after a fire or theft – the recovery sheet is enough"] },
+  { id: "parovani", tab: "Another Holbox", t: "Backup to another Holbox", p: "Two Holboxes are paired with a one-time code – e.g. a NAS at home and another one at your family's. The picture shows at a glance what backs up where and how the last backup went.", l: ["A paired Holbox may only store backups – it cannot read anything else", "Only changes are sent, older versions are kept", "Over the home network or Tailscale, no open ports", "Received backups can be browsed and downloaded back (whole folders too)"] },
+  { id: "obnovit", tab: "Restore…", t: "Restore… – find it and bring it back", p: "One place for every restore. Type part of a name and Holbox finds the file in the recycle bin, in snapshots and on the USB backup disk – even if it was deleted – and puts it back to its original place with one button.", l: ["All versions of the file sorted by date, different versions listed separately", "Nothing is overwritten – the restored copy gets “(obnoveno …)” in its name", "Connect a detached backup disk right from the results", "Also: a whole folder to a given day, the Home Assistant disk, NAS settings, system version"] },
+  { id: "obnova", tab: "Restore from Holbox", t: "Restore from another Holbox", p: "If you lose data, open the backup from any day on the other Holbox and download files or whole folders back.", l: ["Pick a folder and a version by date", "Download a file or a whole folder as ZIP", "The backup opens read-only – nothing in it changes"] },
+  { id: "katalog", tab: "Apps", t: "Apps as tiles", p: "Installed apps at the top, the catalog below and a memory overview. Home Assistant, Immich and Syncthing in one place – each in its own compartment, they cannot reach the NAS system.", l: ["Wizard install with progress", "Always the latest release", "Nothing installed beforehand – downloaded with the app"] },
+  { id: "immich", tab: "Immich", t: "Immich – photos from phones", p: "Like Google Photos, but at home: the phone app uploads photos and videos to a NAS folder by itself. Photos already on the NAS are added read-only.", l: ["Android and iPhone", "Search by content, faces, map", "Snapshot before every update", "Getting-started guide right in Holbox"] },
+  { id: "aplikace", tab: "Apps", t: "Home Assistant", p: "Smart home as a virtual machine on the NAS – installed in a few clicks.", l: ["USB devices (Zigbee, Z-Wave)", "Disk snapshots and backups"] },
+  { id: "notifikace", tab: "Notifications", t: "Notifications", p: "Alerts via your own Telegram bot or by e-mail, with a message preview.", l: ["Bot setup wizard", "Gmail with an app password, Seznam, your own server"] },
+  { id: "ups", tab: "UPS", t: "UPS", p: "Backup power monitoring and a clean shutdown on a power cut.", l: ["USB, SNMP or the UPS server of another device (Proxmox, Synology, another Holbox)", "Shut down after N minutes or at low battery", "Share the UPS with other devices", "Works on a NAS without internet too"] },
+  { id: "aktualizace", tab: "Updates", t: "Updates", p: "New versions in one click. After an update the NAS checks that it works, otherwise it rolls back.", l: ["Automatic security updates", "Maintenance window for restarts", "Roll back Holbox NAS (no restart) or the whole system", "System states and rollback – if the start after an update fails, the NAS rolls back by itself"] },
+  { id: "historie", tab: "Activity log", t: "Activity log", p: "Who changed what, when and from where – sign-ins, pools, disks, shares, users, backups and updates.", l: ["Search and a filter for rejected actions only", "Export to CSV"] },
+  { id: "logy", tab: "System logs", t: "System logs", p: "NAS service logs right in the web interface, no SSH – plus a change log for shared folders: who created, modified, renamed or deleted a file.",
+    l: ["Severity and period filters, incl. the previous boot before a crash", "Search, live follow and download", "Old logs are deleted automatically (adjustable)"] },
+  { id: "hlidac", tab: "Ransomware guard", t: "Ransomware guard", p: "Detects an attack within 1–2 seconds, blocks the infected computer and user, snapshots all folders and restores the affected files from the snapshot before the attack.", l: ["Decoys, ransom notes, .locked / .encrypted extensions, a flood of changes", "Red bar, Telegram and e-mail", "List of affected folders and files", "Normal copying never triggers it"] },
+  { id: "kos", tab: "Recycle bin", t: "Recycle bin", p: "Files deleted from shared folders – who deleted them and when, one-click restore to the original place.",
+    l: ["A deleted folder as one row – restore the whole folder in one click", "Search and filter by folder and user", "Restore even into a deleted folder, nothing is overwritten", "Automatic deletion after 30 days"] },
+  { id: "zpravy", tab: "Messages", t: "Messages to the author", p: "Ideas, bugs or questions straight from the NAS – the author's reply comes back to the NAS.",
+    l: ["💬 button in the top bar, inbox", "Reply notification in the bell", "Deletion also from the author's database (GDPR)"] },
+  { id: "bezpecnost", tab: "Security", t: "Sign-in and security", p: "Two-factor authentication, its own HTTPS certificate and protection against password guessing.",
+    l: ["2FA with a phone app + 10 recovery codes", "Trusted device for 30 days", "Lockout and an alert after 5 wrong attempts", "Changing the password or 2FA signs out other devices", "NAS certificate authority – no browser warnings"] },
+  { id: "nastaveni", tab: "Settings", t: "Settings", p: "Three clear tabs – Network, Security and System: network with a lock-out safety net, a backup of all settings in one file and a factory reset.", l: ["Static IP with a 90 s safety net", "Restore settings after a reinstall", "Factory reset – network and pool data stay"] },
+  { id: "vzdaleny", tab: "Remote access", t: "Remote access", p: "Manage the NAS from anywhere via Tailscale – turned on with one button, signed in by link or QR code. Nothing is opened on the router.", l: ["Encrypted connection between your devices", "Can be turned off or the NAS signed out at any time"] },
+  { id: "napajeni", tab: "Power on & off", t: "Power on & off", p: "The NAS switches itself off and on by schedule – overnight or at the weekend.", l: ["Test whether the board can wake up by alarm", "Waits for a backup or update before switching off", "Missed backups and data checks run after power-on"] },
+  { id: "prehled-svetly", tab: "Light mode", t: "Light mode", p: "The whole interface in light mode too.", l: ["Switch with one button", "English and Czech"] },
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tabs = document.getElementById("tabs");
+tabs.innerHTML = SHOTS.map((s, i) => `<button class="tab" role="tab" data-i="${i}" aria-selected="${i === 0}">${esc(s.tab)}</button>`).join("");
+function show(i) {
+  const s = SHOTS[i];
+  document.getElementById("shot").src = `../img/en/${s.id}.webp?v=__V__`;
+  document.getElementById("shot").alt = s.t;
+  document.getElementById("desc").innerHTML = `<h3>${esc(s.t)}</h3><p>${esc(s.p)}</p><ul>${s.l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  tabs.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(+b.dataset.i === i)));
+}
+tabs.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) show(+b.dataset.i); });
+show(0);
+const lb = document.getElementById("lb");
+document.addEventListener("click", e => {
+  const img = e.target.closest("#fig img, .shot-hero img");
+  if (img) { document.getElementById("lbImg").src = img.src; lb.classList.add("open"); }
+  else if (e.target.closest("#lb")) lb.classList.remove("open");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+const root = document.documentElement;
+// web se otevírá vždy v tmavém vzhledu (přepnutí platí jen do dalšího načtení stránky)
+document.getElementById("theme").onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : !matchMedia("(prefers-color-scheme: light)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+};
+</script>
+<script>/* anonymní počítadlo návštěv bez cookies – viz stránka soukromí; respektuje „nesledovat“ */(function(){try{var q=location.search,K="holbox-nepocitat";if(/[?&]nepocitat\b/.test(q)){localStorage.setItem(K,"1");history.replaceState(null,"",location.pathname+location.hash);alert("Tento prohlížeč se do návštěv a stažení nepočítá.")}if(/[?&]pocitat\b/.test(q)){localStorage.removeItem(K);history.replaceState(null,"",location.pathname+location.hash)}if(localStorage.getItem(K)){document.querySelectorAll('a[href^="/download/"]').forEach(function(a){a.href+="?n"});return}if(navigator.globalPrivacyControl||navigator.doNotTrack==="1")return;var b=JSON.stringify({p:location.pathname,r:document.referrer||""}),u="/api/stats/visit";if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([b],{type:"application/json"}));else fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true});}catch(e){}})();</script>
+</body>
+</html>

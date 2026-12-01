@@ -1,0 +1,97 @@
+# Holbox NAS Home – odpovědi instalátoru. Ptá se jen na: jazyk a zemi, heslo roota,
+# systémový disk (+ potvrzení zápisu) a síť jen když nefunguje DHCP.
+d-i keyboard-configuration/xkb-keymap select us
+d-i console-setup/ask_detect boolean false
+
+d-i netcfg/choose_interface select auto
+d-i netcfg/hostname string holbox
+d-i netcfg/get_hostname string holbox
+d-i netcfg/get_domain string
+d-i netcfg/wireless_wep string
+d-i hw-detect/load_firmware boolean true
+
+# Bez internetu: všechno je na ISO (zdroje pro aktualizace dopíše archa.postinst)
+d-i apt-setup/use_mirror boolean false
+d-i apt-setup/no_mirror boolean true
+d-i apt-setup/services-select multiselect
+d-i apt-setup/contrib boolean true
+d-i apt-setup/non-free-firmware boolean true
+d-i apt-setup/cdrom/set-first boolean false
+d-i apt-setup/cdrom/set-next boolean false
+d-i apt-setup/cdrom/set-failed boolean false
+
+# Jen root (heslo zadá uživatel); správce webu se zakládá v průvodci na webu
+d-i passwd/make-user boolean false
+
+d-i clock-setup/utc boolean true
+d-i clock-setup/ntp boolean true
+
+# Systémový disk (výběr disku a potvrzení zápisu zůstávají): EFI, dočasný instalační systém (ext4)
+# a dvě místa pro ZFS – při prvním startu se systém přestěhuje do poolů bpool (zavaděč, jádra) a rpool
+# (systém) a dál běží ze ZFS se stavy systému (návrat po nepovedené aktualizaci). Viz bootenv.py.
+d-i partman-auto/init_automatically_partition select some_device
+d-i partman-auto/method string regular
+d-i partman-auto/expert_recipe string archazfs :: \
+    1 1 1 free $iflabel{ gpt } $bios_boot{ } method{ biosgrub } . \
+    538 538 1075 free $iflabel{ gpt } $reusemethod{ } method{ efi } format{ } . \
+    6500 6500 6500 ext4 $primary{ } method{ format } format{ } use_filesystem{ } filesystem{ ext4 } mountpoint{ / } . \
+    1200 1200 1200 ext4 method{ format } format{ } use_filesystem{ } filesystem{ ext4 } mountpoint{ /archa-bpool } . \
+    6000 6000 -1 ext4 method{ format } format{ } use_filesystem{ } filesystem{ ext4 } mountpoint{ /archa-rpool } .
+d-i partman-auto/choose_recipe select archazfs
+d-i partman-basicfilesystems/no_swap boolean false
+# jen testovací automatické ISO: systémový disk podle sériového čísla (archa-test-disk=…), jména sdX se při startu přehazují
+d-i partman/early_command string S=$(tr ' ' '\n' < /proc/cmdline | sed -n 's/^archa-test-disk=//p'); \
+    if [ -n "$S" ]; then for b in /sys/block/sd*; do grep -qs "$S" $b/device/vpd_pg80 && debconf-set partman-auto/disk /dev/${b##*/}; done; fi; \
+    ( while [ ! -f /target/etc/debian_version ]; do sleep 2; done; mkdir -p /target/etc/dkms; touch /target/etc/dkms/no-autoinstall ) >/dev/null 2>&1 & \
+    true
+# Modul ZFS se během instalace balíčků NEsestavuje (/etc/dkms/no-autoinstall, hlídač výše čeká na nový systém) –
+# instalátor by jinak ~10 minut stál na „Configuring linux-headers…“. Sestaví se na konci (late_command)
+# skriptem archa-zfs-build.sh s ukazatelem průběhu a textem „Sestavuji ZFS pro tento počítač – nevypínejte“.
+# LVM / RAID (md) na vybraném disku: instalátor se ZEPTÁ – skupina/pole může pokračovat na dalších (datových) discích
+d-i partman-partitioning/confirm_write_new_label boolean true
+d-i partman/choose_partition select finish
+d-i partman-efi/non_efi_system boolean true
+
+tasksel tasksel/first multiselect ssh-server
+d-i pkgsel/upgrade select none
+d-i pkgsel/run_tasksel boolean true
+popularity-contest popularity-contest/participate boolean false
+zfs-dkms zfs-dkms/note-incompatible-licenses note
+zfs-dkms zfs-dkms/stop-build-for-32bit-kernel boolean true
+zfs-dkms zfs-dkms/stop-build-for-unknown-kernel boolean true
+openssh-server openssh-server/permit-root-login boolean false
+
+d-i grub-installer/only_debian boolean true
+d-i grub-installer/with_other_os boolean true
+d-i finish-install/reboot_in_progress note
+# Na konci instalace: NEJDŘÍV dokončení Holboxu (archa.postinst z instalačního média), AŽ POTOM okno „vyjměte flashku“.
+# simple-cdd by archa.postinst spustil až v finish-install (14simple-cdd) – to už uživatel flashku vytáhl
+# (4.11.2026 čisté PC: systém zůstal na ext4 bez ZFS a bez nastavení). Značka v postinst brání druhému běhu.
+# Okno „vyjměte flashku“ až v kroku finish-install 20final-message (po 15cdrom-detect = vysunutí média): po late_command
+# (07preseed) ještě běží 08hw-detect, který doinstaluje balíčky (VM: qemu-guest-agent) a znovu připojuje CD
+# (load-install-cd) – 5.11.2026 chtěl médium zpět. Nový soubor ve finish-install.d se nespustí (seznam je načtený
+# předem), proto se existující krok 20final-message obalí: nejdřív naše okno, pak původní skript.
+d-i preseed/late_command string mkdir -p /target/usr/local/simple-cdd; \
+    cp /cdrom/simple-cdd/archa.postinst /target/usr/local/simple-cdd/ && chmod 755 /target/usr/local/simple-cdd/archa.postinst && \
+    { [ -d /cdrom/archa-offline ] && mkdir -p /target/var/lib/archa-nas && cp -r /cdrom/archa-offline /target/var/lib/archa-nas/offline || true; } && \
+    { mkdir -p /target/var/lib/archa-nas/versions && cp /cdrom/pool/*/a/archa-nas/archa-nas_*_all.deb /target/var/lib/archa-nas/versions/ 2>/dev/null; chmod 644 /target/var/lib/archa-nas/versions/*.deb 2>/dev/null; true; } && \
+    { if [ -f /cdrom/simple-cdd/archa-zfs-build.sh ]; then sh /cdrom/simple-cdd/archa-zfs-build.sh; fi; rm -f /target/etc/dkms/no-autoinstall; true; } && \
+    in-target /usr/local/simple-cdd/archa.postinst; \
+    printf '%s\n' 'Template: archa/zfs-info' 'Type: note' \
+    'Description: Holbox NAS installation is complete' \
+    ' Now remove the installation USB stick (or DVD) and press Continue.' ' .' \
+    ' The NAS restarts. On the first start it moves the system to ZFS (about a minute) and then restarts once more by itself. After that the monitor shows the address of the NAS administration (https://...).' \
+    ' .' ' Secure Boot: we recommend switching it off in the BIOS/UEFI setup - installation and kernel updates are then simpler.' \
+    ' .' ' If Secure Boot stays on, the NAS shows a short guide on the first start and restarts into a blue screen (MOK): press a key, choose Enroll MOK, Continue, Yes, enter the password holbox and choose Reboot. Without this step ZFS does not start.' \
+    'Description-cs.UTF-8: Instalace Holbox NAS je hotová' \
+    ' Teď vyjměte instalační flashku (nebo DVD) a klikněte na Pokračovat.' ' .' \
+    ' NAS se restartuje. Při prvním startu přestěhuje systém na ZFS (asi minuta) a pak se ještě jednou sám restartuje. Potom uvidíte na monitoru adresu správy NASu (https://...).' \
+    ' .' ' Secure Boot: doporučujeme ho v nastavení BIOSu/UEFI vypnout – instalace i aktualizace jádra jsou pak jednodušší.' \
+    ' .' ' Pokud Secure Boot necháte zapnutý, NAS při prvním startu ukáže krátký návod a restartuje se do modré obrazovky (MOK): stiskněte klávesu, zvolte Enroll MOK, Continue, Yes, zadejte heslo holbox a zvolte Reboot. Bez tohoto kroku se ZFS nespustí.' \
+    > /tmp/archa.templates; debconf-loadtemplate archa /tmp/archa.templates; \
+    F=/usr/lib/finish-install.d/20final-message; \
+    if [ -x $F ]; then cp $F /tmp/archa-20final-message && \
+      printf '%s\n' '#!/bin/sh' '. /usr/share/debconf/confmodule' 'db_fset archa/zfs-info seen false' \
+      'db_input critical archa/zfs-info || true' 'db_go || true' 'exec /tmp/archa-20final-message' > $F && chmod 755 $F; \
+    else . /usr/share/debconf/confmodule; db_fset archa/zfs-info seen false; db_input critical archa/zfs-info; db_go; fi; true
+d-i cdrom-detect/eject boolean true

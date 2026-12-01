@@ -1,0 +1,19 @@
+[Unit]
+Description=Holbox NAS – pojistka modulu ZFS při startu (sestaví modul nebo nastartuje funkční jádro)
+Documentation=file:///opt/mininas/kernelcheck.py
+DefaultDependencies=no
+After=systemd-remount-fs.service systemd-udev-settle.service
+Before=zfs-load-module.service zfs-import-cache.service zfs-import-scan.service
+ConditionPathExists=/opt/mininas/kernelcheck.py
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=TMPDIR=/var/tmp
+ExecStart=/usr/bin/python3 /opt/mininas/kernelcheck.py boot
+TimeoutStartSec=45min
+# pojistka nikdy nesmí zastavit start NASu
+SuccessExitStatus=0 1
+
+[Install]
+WantedBy=zfs-load-module.service zfs.target

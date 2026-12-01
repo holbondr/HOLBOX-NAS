@@ -1,0 +1,16 @@
+firmware-linux-free
+firmware-misc-nonfree
+firmware-realtek
+firmware-intel-misc
+firmware-amd-graphics
+firmware-bnx2
+firmware-bnx2x
+firmware-iwlwifi
+intel-microcode
+amd64-microcode
+grub-efi-amd64
+grub-efi-amd64-signed
+shim-signed
+grub-pc
+tasksel
+tasksel-data

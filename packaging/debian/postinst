@@ -1,0 +1,239 @@
+#!/bin/sh
+set -e
+[ "$1" = "configure" ] || exit 0
+id nas >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin nas
+getent group archa-users >/dev/null || groupadd --system archa-users
+# účet nas ve skupině uživatelů: ve složkách s kvótou (soubory patří autorovi) smí dál zapisovat
+id -nG nas | grep -qw archa-users || usermod -aG archa-users nas
+# Web běží jako neprivilegovaný „archa“, root operace dělá archa-nas-helper (od 1.9.0)
+id archa >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /var/lib/mininas --shell /usr/sbin/nologin archa
+mkdir -p /etc/mininas /var/lib/mininas /var/cache/archa-nas /etc/archa-nas /var/lib/archa-nas /var/log/archa-nas-backup
+chmod 700 /etc/mininas /etc/archa-nas
+chmod 755 /var/lib/archa-nas
+# Holbox NAS (1.50.0): název v nabídce GRUB u instalací z doby před přejmenováním – projeví se při příští aktualizaci jádra (update-grub)
+[ -f /etc/default/grub.d/archa.cfg ] && sed -i 's/^GRUB_DISTRIBUTOR="Archa NAS Home"$/GRUB_DISTRIBUTOR="Holbox NAS Home"/' /etc/default/grub.d/archa.cfg || true
+# Holbox NAS (1.52.3): datové pooly – automatické zvětšení po výměně disků za větší (nové pooly ho mají od vytvoření);
+# disky, které už větší jsou, se hned využijí (u RAIDZ/zrcadla se pool zvětší, až jsou větší všechny disky skupiny).
+# Jen pooly ve stavu ONLINE/DEGRADED – na pozastaveném poolu by příkazy zamrzly.
+zpool list -H -o name,health 2>/dev/null | while read -r p h; do
+    case "$p" in rpool|bpool) continue ;; esac
+    case "$h" in ONLINE|DEGRADED) ;; *) continue ;; esac
+    timeout 30 zpool set autoexpand=on "$p" 2>/dev/null || true
+    timeout 60 zpool status -P "$p" 2>/dev/null | awk '$1 ~ /^\/dev\// && $2 == "ONLINE" {print $1}' | while read -r d; do
+        timeout 30 zpool online -e "$p" "$d" >/dev/null 2>&1 || true
+    done
+done
+# Holbox NAS (1.52.1): stabilní ID položek GRUB (/dev/disk/by-id místo /dev/sdX, viz /etc/default/grub.d/holbox-ids.cfg) –
+# grub.cfg přegenerovat hned, pokud ještě obsahuje ID podle názvu zařízení; uložené volby přepíše 99_archa_ids
+if [ "$(stat -f -c %T / 2>/dev/null)" = zfs ] && grep -qE "gnulinux-advanced-/dev/(sd|vd|nvme|hd|xvd)" /boot/grub/grub.cfg 2>/dev/null; then
+    update-grub >/dev/null 2>&1 || true
+fi
+for f in /etc/issue /etc/issue.net; do [ -f $f ] && sed -i 's/^  ARCHA NAS Home  /  HOLBOX NAS Home  /' $f || true; done
+# Tajné věci a soubory, které zapisuje root, patří mimo složky webu (ochrana před podvržením odkazů)
+for f in tls.key tls.crt; do
+    [ -f /etc/mininas/$f ] && [ ! -f /etc/archa-nas/$f ] && cp -p /etc/mininas/$f /etc/archa-nas/$f
+done
+[ -d /etc/mininas/backup_ssh ] && [ ! -d /etc/archa-nas/backup_ssh ] && mv /etc/mininas/backup_ssh /etc/archa-nas/backup_ssh
+chown -R root:root /etc/archa-nas
+for f in backup-state.json kernel.json; do
+    [ -f /var/lib/mininas/$f ] && [ ! -f /var/lib/archa-nas/$f ] && mv /var/lib/mininas/$f /var/lib/archa-nas/$f
+done
+rm -f /var/lib/mininas/backup-state.json.lock /var/lib/mininas/events-in.jsonl.work
+[ -f /var/lib/mininas/events-in.jsonl ] && cat /var/lib/mininas/events-in.jsonl >> /var/lib/archa-nas/events-in.jsonl && rm -f /var/lib/mininas/events-in.jsonl
+[ -f /etc/nginx/sites-available/mininas ] && sed -i 's#/etc/mininas/tls#/etc/archa-nas/tls#g' /etc/nginx/sites-available/mininas
+# HTTPS: vlastní certifikační autorita NASu (ke stažení v Nastavení). Nová instalace dostane rovnou certifikát od ní;
+# starý vlastnoruční certifikát (do 1.18.7) se nemění – přepnutí spouští uživatel v Nastavení → HTTPS certifikát.
+python3 /opt/mininas/tlscert.py ensure >/dev/null 2>&1 || true
+if [ ! -f /etc/archa-nas/tls.crt ]; then        # záchrana, kdyby CA nešla vytvořit
+    SAN="DNS:$(hostname)"
+    for ip in $(hostname -I); do case "$ip" in *:*) ;; *) SAN="$SAN,IP:$ip";; esac; done
+    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$(hostname)" -addext "subjectAltName=$SAN" \
+        -keyout /etc/archa-nas/tls.key -out /etc/archa-nas/tls.crt 2>/dev/null
+    chmod 600 /etc/archa-nas/tls.key
+fi
+# nginx – web jen přes HTTPS
+if [ ! -e /etc/nginx/sites-available/mininas ]; then
+    cp /usr/share/archa-nas/nginx-mininas.conf /etc/nginx/sites-available/mininas
+fi
+if [ ! -e /etc/nginx/sites-enabled/mininas ]; then
+    ln -s /etc/nginx/sites-available/mininas /etc/nginx/sites-enabled/mininas
+    rm -f /etc/nginx/sites-enabled/default
+fi
+# Samba – sdílení generuje web do mininas.conf
+touch /etc/samba/mininas.conf
+grep -q '^include = /etc/samba/mininas.conf' /etc/samba/smb.conf || echo 'include = /etc/samba/mininas.conf' >> /etc/samba/smb.conf
+# Od 1.63.8: bez výchozích sekcí Debianu [homes], [printers], [print$] (NAS nemá domovské složky ani tiskárny) a bez tisku
+python3 - <<'PYEOF' && systemctl try-reload-or-restart smbd >/dev/null 2>&1 || true
+import os, re, sys
+p = "/etc/samba/smb.conf"
+if os.path.islink(p) or not os.path.exists(p):
+    sys.exit(1)
+old = open(p).read()
+out, skip = [], False
+for line in old.splitlines(keepends=True):
+    s = line.strip()
+    m = re.match(r"^\[([^\]]+)\]", s)
+    if m:
+        skip = m.group(1).lower() in ("homes", "printers", "print$")
+    if s.startswith("include = /etc/samba/mininas.conf"):
+        skip = False
+    if not skip:
+        out.append(line)
+new = "".join(out)
+add = [("load printers", "no"), ("printing", "bsd"), ("printcap name", "/dev/null"), ("disable spoolss", "yes")]
+for k, v in add:
+    if not re.search(r"^\s*" + re.escape(k) + r"\s*=", new, re.M):
+        new = re.sub(r"^\[global\][^\n]*\n", lambda m: m.group(0) + f"   {k} = {v}\n", new, count=1, flags=re.M)
+if new == old:
+    sys.exit(1)
+tmp = p + ".holbox-tmp"
+open(tmp, "w").write(new)
+import subprocess
+if subprocess.run(["testparm", "-s", tmp], capture_output=True).returncode != 0:      # rozbitou konfiguraci nezapsat
+    os.remove(tmp)
+    sys.exit(1)
+os.chmod(tmp, 0o644)
+os.replace(tmp, p)
+PYEOF
+# Čerstvá instalace: účet správce se zakládá v průvodci prvním spuštěním na webu (jen z domácí sítě)
+if ! grep -q admin_hash /etc/mininas/config.json 2>/dev/null; then
+    # /etc/mininas patří uživateli archa – root nesmí zapisovat přes podvržený symlink (O_NOFOLLOW)
+    python3 -c "import json,os,secrets;p='/etc/mininas/config.json'
+if os.path.islink(p): raise SystemExit(0)
+try: c=json.load(open(p))
+except Exception: c={}
+c['setup_done']=False; c.setdefault('secret',secrets.token_hex(32))
+f=os.fdopen(os.open(p,os.O_WRONLY|os.O_CREAT|os.O_TRUNC|os.O_NOFOLLOW,0o600),'w'); f.write(json.dumps(c)); f.close()" || true
+    IP=$(ip -4 -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+    echo "Holbox NAS: dokonči nastavení v prohlížeči – https://${IP:-<adresa NASu>}/"
+fi
+# Přejmenování ENTERPRISE NAS → Holbox NAS: starý zdroj apt (jinak by byl repozitář uveden dvakrát), Samba popis, stará cache
+rm -f /etc/apt/sources.list.d/enterprise-nas.sources /etc/apt/sources.list.d/enterprise-nas.sources.dpkg-*
+sed -i 's/^\(   server string = \)\(ENTERPRISE NAS\|Archa NAS\)$/\1Holbox NAS/' /etc/samba/smb.conf
+rm -rf /var/cache/enterprise-nas
+# Od 1.15.0 jediný kanál aktualizací (trixie) – NAS dřív přepnutý na testovací (trixie-testing) vrátit
+sed -i 's/^Suites: trixie-testing$/Suites: trixie/' /etc/apt/sources.list.d/archa-nas.sources 2>/dev/null || true
+# Od 1.29.2 repo na R2 – NAS s ručně upraveným zdrojem (conffile se při --force-confold nepřepíše) přepnout ze staré LANové adresy
+sed -i 's#^URIs: http://192\.168\.30\.196/\?$#URIs: https://repo.holbox.cz/#' /etc/apt/sources.list.d/archa-nas.sources 2>/dev/null || true
+sed -i 's#^URIs: https://repo\.holba-net\.cz/\?$#URIs: https://repo.holbox.cz/#' /etc/apt/sources.list.d/archa-nas.sources 2>/dev/null || true
+# Jazyk: nová instalace = angličtina (výchozí v aplikaci); stávající NAS z doby před jazyky zůstane česky
+if [ -n "${2:-}" ] && [ -f /etc/mininas/config.json ] && ! grep -q '"lang"' /etc/mininas/config.json; then
+    python3 -c "import json,os;p='/etc/mininas/config.json'
+if os.path.islink(p): raise SystemExit(0)
+c=json.load(open(p)); c['lang']='cs'
+f=os.fdopen(os.open(p,os.O_WRONLY|os.O_TRUNC|os.O_NOFOLLOW),'w'); json.dump(c,f); f.close()" || true
+fi
+# Staré ručně nasazené jednotky (před balíčkem) by přebíjely ty z balíčku
+for u in mininas.service mininas-autosnap.service mininas-autosnap.timer; do
+    [ -f /etc/systemd/system/$u ] && rm -f /etc/systemd/system/$u
+done
+# Upozornění: události ZFS (ZED) → centrum upozornění ve webu
+mkdir -p /etc/zfs/zed.d
+ln -sf /usr/lib/archa-nas/zed-archa-nas.sh /etc/zfs/zed.d/all-archa-nas.sh
+systemctl try-restart zfs-zed.service 2>/dev/null || true
+mkdir -p /var/log/archa-nas-backup
+# Data webu patří uživateli archa (jen tyto složky smí web měnit)
+chown -R archa:archa /etc/mininas /var/lib/mininas /var/cache/archa-nas
+chmod 700 /etc/mininas
+# SSH přes VSOCK (systemd 257) NAS nepotřebuje; generátor bez VSOCK zařízení jen vypisuje chyby na konzoli
+mkdir -p /etc/systemd/system-generators
+[ -e /etc/systemd/system-generators/systemd-ssh-generator ] || ln -s /dev/null /etc/systemd/system-generators/systemd-ssh-generator
+# Konzole bez chyb firmwaru (jen kritické hlášky jádra); NAS se nesmí uspat (víko notebooku, tlačítko, nečinnost)
+sysctl -q -p /usr/lib/sysctl.d/90-archa-nas-console.conf >/dev/null 2>&1 || true
+systemctl --no-reload mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target >/dev/null 2>&1 || true
+systemctl kill -s HUP systemd-logind >/dev/null 2>&1 || true
+# přesný čas (zálohy, snapshoty, okno údržby): NTP přes systemd-timesyncd
+timedatectl set-ntp true >/dev/null 2>&1 || systemctl enable --now systemd-timesyncd >/dev/null 2>&1 || true
+# každou zvlášť – jedna zamaskovaná/chybějící jednotka nesmí zabránit povolení ostatních
+for u in archa-nas-helper.service mininas.service mininas-autosnap.timer archa-nas-backup.timer archa-nas-zfsguard.service archa-nas-zfsretry.service archa-nas-bootenv.service archa-nas-maint.timer archa-nas-updcheck.timer archa-vm-snap.timer archa-nas-iscsi.service archa-power.service archa-nas-spindown.service archa-nas-trim.service archa-nas-trim-monthly.timer archa-nas-hlidac.service; do
+    systemctl --no-reload enable "$u" >/dev/null 2>&1 || true
+done
+systemctl daemon-reload
+# Deník systému na ZFS (1.42.2): /var/log = dataset rpool/var/log. Deník se při startu přepínal na disk dřív, než se
+# dataset připojil, a psal do jím překryté složky (Logy systému prázdné). Pořadí opraví drop-in u systemd-journal-flush;
+# tady deník hned přepnout do správné složky a záznamy ze skryté složky přesunout tam, kde je journalctl uvidí.
+if [ "$(findmnt -n -o FSTYPE /var/log 2>/dev/null)" = zfs ]; then
+    journalctl --relinquish-var >/dev/null 2>&1 || true          # zavřít soubory (i ten skrytý) → zápis do /run
+    RP=$(mktemp -d /run/archa-rootpeek.XXXXXX)
+    if mount --bind / "$RP" 2>/dev/null; then                  # pohled na kořen bez připojených datasetů = skrytá složka
+        for d in "$RP"/var/log/journal/*/; do
+            [ -d "$d" ] || continue
+            n=$(basename "$d"); mkdir -p "/var/log/journal/$n"
+            for f in "$d"*.journal "$d"*.journal~; do
+                [ -f "$f" ] || continue
+                b=$(basename "$f"); b=${b%.journal~}; b=${b%.journal}
+                mv -n "$f" "/var/log/journal/$n/${b}@archa-skryty-$(date +%s%N).journal" 2>/dev/null || true
+            done
+            chown -R root:systemd-journal "/var/log/journal/$n" 2>/dev/null || true
+        done
+        umount "$RP" 2>/dev/null || umount -l "$RP" 2>/dev/null || true
+    fi
+    rmdir "$RP" 2>/dev/null || true
+    journalctl --flush >/dev/null 2>&1 || true                   # zpět na disk – už do připojeného datasetu
+fi
+# Uchovávání logů (od 1.33.0): systémový deník max 3 měsíce / 1 GB, protokol změn ve sdílení ve vlastním deníku
+# archa-audit max 6 měsíců / 500 MB; při změně na stránce Logy je přepisuje pomocník (výchozí jen když chybí)
+mkdir -p /etc/systemd/journald.conf.d
+if [ ! -f /etc/systemd/journald.conf.d/archa-nas.conf ]; then
+    printf '# Holbox NAS – uchovávání systémových logů (mění stránka Logy systému)\n[Journal]\nSystemMaxUse=1G\nMaxRetentionSec=3month\n' > /etc/systemd/journald.conf.d/archa-nas.conf
+    systemctl restart systemd-journald >/dev/null 2>&1 || true
+fi
+if [ ! -f /etc/systemd/journald@archa-audit.conf ]; then
+    printf '# Holbox NAS – protokol změn ve sdílení (mění stránka Logy systému)\n[Journal]\nStorage=persistent\nSystemMaxUse=500M\nMaxRetentionSec=6month\n' > /etc/systemd/journald@archa-audit.conf
+fi
+# Samba jednou restartovat, ať začne psát protokol do vlastního deníku (připojené počítače se samy připojí znovu)
+if [ ! -f /var/lib/archa-nas/smbd-audit-ns ] && [ -f /lib/systemd/system/smbd.service.d/archa-nas-audit.conf ]; then
+    mkdir -p /var/lib/archa-nas
+    if systemctl is-active --quiet smbd; then systemctl restart smbd >/dev/null 2>&1 || true; fi
+    touch /var/lib/archa-nas/smbd-audit-ns
+fi
+udevadm control --reload-rules >/dev/null 2>&1 || true
+systemctl start archa-nas-backup.timer || true
+systemctl start archa-nas-maint.timer || true
+systemctl start archa-nas-updcheck.timer || true
+systemctl start archa-vm-snap.timer || true
+# plán zapnutí a vypnutí (od 1.37.0): služba hlídá budík při vypnutí, časovač vypnutí podle nastavení
+systemctl start archa-power.service >/dev/null 2>&1 || true
+# uspávání pevných disků (1.41.0)
+systemctl start archa-nas-spindown.service >/dev/null 2>&1 || true
+# TRIM pro SSD (1.56.0): typy disků, průběžný TRIM poolů se SSD, měsíční úplný TRIM (na pozadí – smartctl u více disků trvá)
+systemctl start archa-nas-trim-monthly.timer >/dev/null 2>&1 || true
+systemctl --no-block start archa-nas-trim.service >/dev/null 2>&1 || true
+python3 /opt/mininas/power.py apply >/dev/null 2>&1 || true
+# koš v podsložkách-datasetech (1.39.5): odkazy v .recycle + práva nových podsložek – přegenerovat hned po aktualizaci
+(cd /opt/mininas && python3 -c "import helper; helper.op_apply_shares({})") >/dev/null 2>&1 || true
+# pravidelné SMART testy a hlídání disků (smartd s konfigurací Holbox NAS; bez disků se SMART skončí bez chyby)
+systemctl restart smartmontools.service >/dev/null 2>&1 || true
+# síť: statické nastavení bez DNS (instalace z ISO 1.25.x se statickou IP) → brána jako DNS; záložní DHCP pro novou kartu
+for f in /etc/systemd/network/10-archa-*.network; do
+    [ -f "$f" ] || continue
+    if grep -q '^Address=' "$f" && ! grep -q '^DNS=' "$f"; then
+        GW=$(sed -n 's/^Gateway=//p' "$f" | head -1)
+        IF=$(sed -n 's/^Name=//p' "$f" | head -1)
+        if [ -n "$GW" ] && sed -i "/^Gateway=/a DNS=$GW" "$f"; then
+            resolvectl dns "$IF" "$GW" >/dev/null 2>&1 || true   # hned, bez restartu spojení (soubor platí od příštího startu)
+        fi
+    fi
+done
+if systemctl is-active --quiet systemd-networkd; then
+    networkctl reload >/dev/null 2>&1 || true    # nová/změněná nastavení; běžící spojení beze změny souboru zůstávají
+fi
+systemctl restart archa-nas-helper.service || true
+systemctl restart mininas.service || true
+systemctl restart archa-nas-hlidac.service >/dev/null 2>&1 || true
+# iSCSI (od 1.28.0): disky naběhnou i bez restartu (start = jen když služba ještě neběží – sezení Windows se nepřeruší)
+# jen s nainstalovaným rtslib – doinstalace by uvnitř běžícího dpkg čekala na zámek a aktualizace by se zasekla
+[ -f /etc/mininas/iscsi.json ] && [ -d /usr/lib/python3/dist-packages/rtslib_fb ] && systemctl start archa-nas-iscsi.service >/dev/null 2>&1 || true
+# UPS (od 1.27.0): zapnutá UPS → konfiguraci NUT sestavit znovu podle aktuální verze
+if command -v upsmon >/dev/null 2>&1 && grep -q '"ups"' /etc/mininas/config.json 2>/dev/null && python3 -c "import json,sys;sys.exit(0 if (json.load(open('/etc/mininas/config.json')).get('ups') or {}).get('enabled') else 1)" 2>/dev/null; then
+    ARCHA_NO_INSTALL=1 python3 /opt/mininas/ups.py apply >/dev/null 2>&1 || true
+fi
+# stav jádra hned po instalaci; chybí-li modul ZFS pro nejnovější jádro, připne se funkční jádro
+python3 /opt/mininas/kernelcheck.py post-upgrade >/dev/null 2>&1 || true
+systemctl start mininas-autosnap.timer || true
+if nginx -t >/dev/null 2>&1; then
+    systemctl reload nginx || true
+    # staré kopie TLS ve složce webu smazat, až když nginx jede s novými cestami
+    grep -q /etc/mininas/tls /etc/nginx/sites-available/mininas 2>/dev/null || rm -f /etc/mininas/tls.key /etc/mininas/tls.crt
+fi
+exit 0

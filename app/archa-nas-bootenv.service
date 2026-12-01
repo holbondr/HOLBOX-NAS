@@ -1,0 +1,12 @@
+[Unit]
+Description=Holbox NAS – stav systému po startu (/boot podle stavu, ponechání stavu po návratu)
+After=zfs-mount.service local-fs.target
+Before=archa-nas-zfsretry.service
+ConditionPathExists=/opt/mininas/bootenv.py
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/mininas/bootenv.py boot
+
+[Install]
+WantedBy=multi-user.target

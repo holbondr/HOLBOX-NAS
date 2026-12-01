@@ -1,0 +1,10 @@
+[Unit]
+Description=Holbox NAS – úplný TRIM poolů se SSD jednou za měsíc (zmeškaný doběhne po zapnutí)
+
+[Timer]
+OnCalendar=*-*-01 03:30
+Persistent=true
+RandomizedDelaySec=20min
+
+[Install]
+WantedBy=timers.target

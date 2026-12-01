@@ -1,0 +1,9 @@
+[Unit]
+Description=Holbox NAS – noční snapshot disků virtuálních strojů (7 dní)
+
+[Timer]
+OnCalendar=*-*-* 03:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

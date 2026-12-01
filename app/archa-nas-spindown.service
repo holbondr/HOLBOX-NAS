@@ -1,0 +1,13 @@
+[Unit]
+Description=Holbox NAS – uspávání pevných disků (HDD)
+After=local-fs.target systemd-udev-settle.service
+ConditionPathExists=/opt/mininas/spindown.py
+
+[Service]
+Type=oneshot
+LogLevelMax=notice
+SyslogLevel=notice
+ExecStart=/usr/bin/python3 /opt/mininas/spindown.py apply
+
+[Install]
+WantedBy=multi-user.target

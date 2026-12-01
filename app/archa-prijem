@@ -1,0 +1,118 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Ondrej Holba
+"""Holbox NAS – příjem záloh ze spárovaného Holboxu (vynucený příkaz SSH).
+
+Spárovaný Holbox se přihlásí klíčem, který má v /root/.ssh/authorized_keys volby
+`restrict,command="/usr/lib/archa-nas/archa-prijem <složka>"` – sshd pak místo jejího příkazu
+spustí tenhle skript a ten povolí jen příkazy, které potřebuje záloha typu „jiný NAS se ZFS“
+(backup.py), a jen uvnitř přidělené složky <složka> (např. POOL1/holbox-zalohy/holbox).
+Všechno ostatní odmítne – spárovaný Holbox nemůže číst ani měnit nic jiného na tomto NASu.
+"""
+import os
+import re
+import shlex
+import subprocess
+import sys
+
+DS = r"[A-Za-z0-9][A-Za-z0-9_.:-]*(?:/[A-Za-z0-9][A-Za-z0-9_.:-]*)*"
+DS_RE = re.compile(rf"^{DS}\Z")
+SNAP_RE = re.compile(rf"^({DS})@([A-Za-z0-9][A-Za-z0-9_.:-]*)\Z")
+JOB_RE = re.compile(r"^archa-nas:job=[A-Za-z0-9_-]{1,40}\Z")
+VIEW_BASE = "/run/archa-nas/zalohy-prohlizeni"     # jako v helper.py (pair_view)
+TEST = "zfs version 2>/dev/null | head -1 || true; command -v rsync >/dev/null && echo RSYNC-OK; echo SPOJENI-OK"
+
+
+def deny(msg):
+    print(f"Holbox NAS: {msg}", file=sys.stderr)
+    sys.exit(1)
+
+
+SEEN = "/var/lib/archa-nas/pairs-in-seen.json"     # odkud zálohy naposledy přišly (web ukáže Tailscale / LAN)
+
+
+def seen_from(root):
+    ip = (os.environ.get("SSH_CONNECTION") or "").split(" ")[0]
+    if not re.match(r"^[0-9A-Fa-f:.]{2,45}\Z", ip):
+        return
+    try:
+        import json
+        import time
+        try:
+            d = json.load(open(SEEN))
+            d = d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            d = {}
+        d[root] = {"ip": ip, "t": int(time.time())}
+        with open(SEEN + ".tmp", "w") as f:
+            json.dump(d, f)
+        os.chmod(SEEN + ".tmp", 0o644)
+        os.replace(SEEN + ".tmp", SEEN)
+    except OSError:
+        pass
+
+
+def main():
+    if len(sys.argv) != 2 or not DS_RE.match(sys.argv[1]) or "/" not in sys.argv[1]:
+        deny("chybné nastavení párování")
+    root = sys.argv[1]
+    cmd = os.environ.get("SSH_ORIGINAL_COMMAND", "")
+
+    def inside(ds, allow_root=True):
+        return bool(DS_RE.match(ds)) and (ds == root and allow_root or ds.startswith(root + "/"))
+
+    if cmd == TEST:                                    # „Otestovat spojení“ v nastavení zálohy
+        p = subprocess.run(["zfs", "version"], capture_output=True, text=True)
+        print((p.stdout.splitlines() or ["zfs-?"])[0])
+        print("SPOJENI-OK")
+        return 0
+    try:
+        a = shlex.split(cmd)
+    except ValueError:
+        deny("neplatný příkaz")
+    ok = vol = False
+    if a[:1] == ["zfs"]:
+        r = a[1:]
+        if r[:-1] in (["list", "-H", "-o", "name", "-t", "snapshot", "-d", "1", "-s", "creation"], ["list", "-H", "-o", "name"],
+                      ["list", "-H", "-o", "name,archa-nas:job", "-r", "-t", "filesystem,volume,snapshot"]) and len(r) > 1:
+            ok = inside(r[-1])
+        elif r[:2] == ["create", "-p"] and len(r) == 3:
+            ok = inside(r[2])
+        elif r[:2] == ["destroy", "-r"] and len(r) == 3:
+            ok = inside(r[2], allow_root=False)       # celou přidělenou složku smazat nejde, jen zálohy v ní
+        elif r[:1] == ["rename"] and len(r) == 3:
+            # odložení starých verzí vedle (zdroj byl vrácen ke staršímu snapshotu) – jen uvnitř přidělené složky
+            ok = inside(r[1], allow_root=False) and inside(r[2], allow_root=False) \
+                and r[1].rsplit("/", 1)[0] == r[2].rsplit("/", 1)[0] and "@" not in r[1] + r[2]
+        elif r[:1] == ["destroy"] and len(r) == 2:
+            m = SNAP_RE.match(r[1])
+            ok = bool(m) and inside(m.group(1))
+        elif r[:3] == ["recv", "-u", "-F"]:
+            rest = r[3:]
+            if rest[:2] == ["-o", "volmode=none"]:     # disk virtuálního stroje (zvol) – canmount u něj neexistuje
+                vol, rest = True, rest[2:]
+            if len(rest) == 5 and rest[0] == "-o" and rest[1] == "readonly=on" and rest[2] == "-o" and JOB_RE.match(rest[3]):
+                ok = inside(rest[4], allow_root=False)
+            elif len(rest) == 1:
+                ok = inside(rest[0], allow_root=False)
+    if not ok:
+        deny("tento příkaz spárovaný Holbox nesmí – povolené jsou jen zálohy do složky " + root)
+    if a[1] in ("destroy", "rename"):
+        # verze, kterou má správce tohoto NASu zrovna otevřenou v „Procházet a obnovit“, by smazání zablokovala → odpojit
+        tgt = (a[2] if a[1] == "rename" else a[-1]).split("@")[0]
+        for line in reversed(open("/proc/self/mounts").read().splitlines()):
+            f = line.split()
+            if len(f) > 2 and f[2] == "zfs" and f[1].startswith(VIEW_BASE + "/") and (f[0].split("@")[0] + "/").startswith(tgt + "/"):
+                subprocess.run(["umount", f[1]], capture_output=True)
+    if a[1] == "recv":
+        seen_from(root)
+        # Přijatá data se nikdy nepřipojí: přípojné místo a sdílení z proudu se ignorují (jinak by podstrčená
+        # složka s mountpoint=/etc překryla po restartu systém) a canmount=off platí i pro vnořené složky.
+        rest = a[6:] if vol else a[4:]
+        a = a[:4] + ["-x", "mountpoint", "-x", "sharenfs", "-x", "sharesmb"] \
+            + (["-o", "volmode=none"] if vol else ["-o", "canmount=off"]) + rest
+    os.execvp("zfs", a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,155 @@
+<div class="doc-hero"><div class="wrap">
+  <span class="kicker">Návod</span><h1>Jak na Holbox NAS</h1>
+  <p>Od prvního připojení přes zálohy po výměnu disku. Krátce, krok za krokem. Instalace z flashky je popsaná na <a href="./#instalace">hlavní stránce</a>.</p>
+</div></div>
+
+<div class="wrap doc">
+<aside class="toc"><b>Obsah</b>
+  <a href="#prvni-kroky">První kroky</a>
+  <a href="#pripojeni">Připojení ke složkám</a>
+  <a href="#uzivatele">Uživatelé a práva</a>
+  <a href="#zalohy">Zálohy</a>
+  <a href="#disk">Výměna disku</a>
+  <a href="#aktualizace">Aktualizace</a>
+  <a href="#zvenku">Přístup mimo domov</a>
+  <a href="#vm">Virtuální stroj</a>
+  <a href="#problem">Když se něco pokazí</a>
+  <a href="#zachrana">Data bez Holboxu</a>
+  <a href="#faq">Časté otázky</a>
+  <a href="#omezeni">Známá omezení</a>
+</aside>
+<main>
+
+<h2 id="prvni-kroky">První kroky po instalaci</h2>
+<p>Po průvodci prvním spuštěním je NAS připravený. Těchto pět věcí doporučujeme udělat hned:</p>
+<ol>
+  <li><b>Pevná adresa</b> – <i>Nastavení → Síť</i>, nebo rezervace adresy v routeru. Adresa se pak nezmění a připojené disky v počítačích fungují dál.</li>
+  <li><b>Upozornění</b> – <i>Upozornění</i>: Telegram nebo e-mail. O vadném disku nebo neúspěšné záloze se dozvíš hned.</li>
+  <li><b>Záloha dat</b> – <i>Zálohování</i>: na USB disk, druhý Holbox nebo do cloudu (viz <a href="#zalohy">Zálohy</a>).</li>
+  <li><b>Záloha nastavení</b> – <i>Nastavení → Záloha nastavení → Stáhnout zálohu nastavení</i>. Soubor si ulož mimo NAS – po přeinstalaci vrátí uživatele, složky i úlohy.</li>
+  <li><b>HTTPS bez varování</b> – <i>Nastavení → HTTPS certifikát</i>: stáhni certifikát NASu a nainstaluj ho do počítače podle návodu na stránce.</li>
+</ol>
+
+<h2 id="pripojeni">Připojení ke sdíleným složkám</h2>
+<p>Místo <code>holbox</code> použij název svého NASu nebo jeho adresu (např. <code>192.168.1.50</code>). Jméno a heslo je uživatel z&nbsp;<i>Uživatelé</i>, ne účet správce.</p>
+<div class="grid2">
+  <div class="card"><h3>Windows</h3><ol>
+    <li>Průzkumník → <b>Tento počítač → Připojit síťovou jednotku</b>.</li>
+    <li>Složka: <code>\\holbox\Fotky</code>, zaškrtni <b>Připojit znovu při přihlášení</b>.</li>
+    <li>Zadej jméno a heslo uživatele NASu a zaškrtni <b>Zapamatovat</b>.</li></ol>
+    <p class="small">Starší verze souborů: pravé tlačítko na složce → <b>Vlastnosti → Předchozí verze</b> (ze snapshotů).</p></div>
+  <div class="card"><h3>Mac</h3><ol>
+    <li>Finder → <b>Otevřít → Připojit k serveru…</b> (⌘K).</li>
+    <li>Adresa: <code>smb://holbox.local/Fotky</code></li>
+    <li>Zadej jméno a heslo, volitelně ulož do klíčenky.</li></ol>
+    <p class="small">Time Machine: u sdílené složky zapni <b>Záloha Macu (Time Machine)</b> a v Macu ji vyber v <i>Nastavení → Time Machine</i>.</p></div>
+  <div class="card"><h3>Linux</h3><ul>
+    <li>Správce souborů (Dolphin, Nautilus): adresa <code>smb://holbox.local/Fotky</code>.</li>
+    <li>NFS: u sdílení povol počítač a připoj <code>mount -t nfs holbox.local:/pool/Fotky /mnt/fotky</code> (cesta = umístění složky na NASu).</li></ul></div>
+  <div class="card"><h3>Telefon</h3><ul>
+    <li><b>iPhone, iPad:</b> aplikace Soubory → ⋯ → <b>Připojit k serveru</b> → <code>smb://192.168.1.50</code>.</li>
+    <li><b>Android:</b> správce souborů s podporou SMB (např. Material Files nebo CX File Explorer) → nové síťové umístění SMB.</li>
+    <li>Fotky z mobilu automaticky: aplikace <b>Immich</b> (<i>Aplikace</i>).</li></ul></div>
+</div>
+<p class="small">Televize a přehrávače: u sdílené složky zaškrtni <b>Pro televize (DLNA)</b> – filmy a hudbu najde televize, Kodi nebo VLC sama.</p>
+
+<h2 id="uzivatele">Uživatelé a práva</h2>
+<ul>
+  <li><b>Uživatelé</b> – každý člen rodiny nebo počítač má vlastní jméno a heslo. Volitelně <b>kvóta</b> (kolik místa smí zabrat).</li>
+  <li><b>Sdílené složky</b> – u každé složky vybereš, kdo smí číst a kdo zapisovat. Skupiny ušetří klikání u více lidí.</li>
+  <li><b>Koš</b> – nech zapnutý: co někdo smaže přes síť, vrátíš 30 dní zpátky (<i>Koš</i>).</li>
+  <li><b>Šifrovaná složka</b> – pro citlivé dokumenty. Bez hesla ji nikdo nepřečte; <b>zapomenuté heslo = ztracená data</b>, vytiskni si záchranný list.</li>
+</ul>
+
+<h2 id="zalohy">Zálohy – ať o data nepřijdeš</h2>
+<p>RAID chrání před vadným diskem, snapshoty před smazáním a ransomwarem. Před požárem, krádeží nebo chybou celého NASu chrání jen <b>záloha na jiném místě</b>. Osvědčené pravidlo <b>3-2-1</b>: 3 kopie dat, na 2 různých zařízeních, 1 mimo dům.</p>
+<div class="grid3">
+  <div class="card"><h3>USB disk</h3><p>Nejjednodušší. <i>Zálohování → USB disk → Připravit pro zálohy…</i>, vyber složky a plán. NAS disk připojí, zálohuje a odpojí – pak ho můžeš vytáhnout a uložit jinde.</p></div>
+  <div class="card"><h3>Druhý Holbox</h3><p>Třeba u rodičů. <i>Zálohování → Jiný Holbox</i>: na obou NASech průvodce, spojení jednorázovým kódem, přes internet bezpečně přes Tailscale bez otevírání portů.</p></div>
+  <div class="card"><h3>Cloud Backblaze B2</h3><p>Data se šifrují už v NASu, nahrávají se jen změny. Holbox ukáže odhad ceny. <b>Záchranný list</b> s heslem vytiskni – bez něj zálohu neobnoví nikdo.</p></div>
+</div>
+<p><b>Vyzkoušej obnovu</b> aspoň jednou: <i>Zálohování → Procházet a obnovit…</i> a vrať si jeden soubor. Záloha, ze které nejde obnovit, není záloha.</p>
+
+<h2 id="disk">Výměna disku</h2>
+<ol>
+  <li>NAS pošle upozornění a disk v <i>Úložiště a disky</i> svítí červeně (nebo žlutě, když jen stárne).</li>
+  <li>Tlačítkem <b>Najdi disk</b> rozblikáš jeho kontrolku – vytáhneš ten správný. Pomůže i pozice a sériové číslo u disku.</li>
+  <li>Nový disk musí být <b>stejně velký nebo větší</b>. Zapoj ho (do stejné šachty, nebo k volnému portu).</li>
+  <li>U vadného disku klikni <b>Vyměnit…</b>, vyber nový disk a potvrď. ZFS data doplní sám (u velkých disků i několik hodin); NAS mezitím normálně funguje.</li>
+</ol>
+<p class="small">Pool z jednoho disku nemá ochranu – při poruše pomůže jen záloha. Druhý disk jde kdykoli přidat a udělat z poolu zrcadlo.</p>
+
+<h2 id="aktualizace">Aktualizace</h2>
+<ul>
+  <li><i>Aktualizace → Zkontrolovat → Aktualizovat</i>. Holbox i Debian v jednom kroku, před každou změnou se uloží stav systému.</li>
+  <li>Po aktualizaci NAS sám ověří, že vše funguje. Když ne, <b>vrátí se na předchozí verzi</b> bez zásahu.</li>
+  <li>Ručně zpět: <i>Aktualizace → Návrat verze Holbox NAS</i> nebo <i>Návrat celého systému</i>.</li>
+  <li>Co je nového: tlačítko <b>Změny</b> na stránce Aktualizace.</li>
+</ul>
+
+<h2 id="zvenku">Přístup mimo domov</h2>
+<p>Správu ani složky <b>nevystavuj do internetu</b> přesměrováním portů v routeru. Bezpečná cesta je <b>Tailscale</b> (soukromá síť zdarma pro domácnost): <i>Nastavení → Síť → Vzdálený přístup</i>, přihlas NAS ke svému účtu Tailscale a stejnou aplikaci nainstaluj do mobilu nebo notebooku. NAS pak uvidíš odkudkoli, jako bys byl doma.</p>
+
+<h2 id="vm">Holbox ve virtuálním stroji</h2>
+<p>Holbox běží i jako virtuální stroj – vyzkoušený je na <b>Proxmoxu</b> a <b>VMware ESXi 8</b>. Sám pozná, že běží ve VM: disky označí jako virtuální (bez SMART a uspávání), doinstaluje agenta hypervizoru (VMware Tools, QEMU agent) a zapínání nechá na hypervizoru.</p>
+<ul>
+  <li><b>Systém:</b> virtuální disk aspoň 16 GB, firmware UEFI.</li>
+  <li><b>Data:</b> stačí jeden virtuální disk na chráněném úložišti hypervizoru. ZFS chybu v datech vždy odhalí, opravu ale zajistí až ochrana úložiště pod ním. Víc virtuálních disků na stejném úložišti ochranu nezvýší.</li>
+  <li><b>Paměť</b> rezervuj celou (ZFS ji používá jako cache), aspoň 4 GB.</li>
+  <li><b>Zvětšení disku:</b> po zvětšení virtuálního disku nabídne Úložiště tlačítko <i>Využít teď</i>.</li>
+  <li><b>Snapshoty a zálohy celé VM</b> jsou bezpečné – ZFS je na disku vždy konzistentní. Snapshoty po záloze maž.</li>
+  <li><b>Plán zapnutí a vypnutí</b> a <b>UPS</b> nastav v hypervizoru, ne v Holboxu.</li>
+</ul>
+<details><summary>VMware ESXi – doporučené nastavení</summary><ul>
+  <li>Typ hosta <i>Debian 12 64-bit</i> (nebo novější), firmware EFI.</li>
+  <li>Řadič disků <i>VMware Paravirtual</i>, síťová karta <i>VMXNET 3</i>.</li>
+  <li>V <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> přidej <code>disk.EnableUUID = TRUE</code>. Disky pak mají sériové číslo a pooly se po restartu připojí samy. Bez něj Holbox v Úložišti upozorní.</li>
+  <li>U <i>Thin</i> disků hlídej zaplnění datastoru – když dojde místo, ESXi virtuální stroj pozastaví.</li>
+</ul></details>
+
+<h2 id="problem">Když se něco pokazí</h2>
+<p class="warnbox"><b>Udělej si předem:</b> zálohu dat, <b>soubor se zálohou nastavení</b> a u šifrovaných složek a cloudové zálohy <b>záchranný list s heslem</b>. Ulož je mimo NAS.</p>
+<div class="faq">
+<details><summary>💽 Odešel datový disk</summary><p>Pool s ochranou (zrcadlo, RAIDZ) běží dál. Postup viz <a href="#disk">Výměna disku</a>. Pool bez ochrany obnov ze zálohy.</p></details>
+<details><summary>🖥️ Odešel systémový disk</summary><p>Data na datových discích zůstala. Vyměň systémový disk a nainstaluj Holbox z ISO – při výběru disku vyber ten nový (datové disky instalátor nemaže). V průvodci zvol <b>Obnovit nastavení ze zálohy…</b> a pool naimportuj (nebo později v <i>Úložiště a disky</i> – nalezený pool → Importovat…).</p></details>
+<details><summary>🧰 Odešel celý počítač</summary><p>Přendej datové disky do jiného počítače (na pořadí a portech nezáleží) a postupuj jako u systémového disku. Se zapnutým Secure Bootem se jednou objeví modrá obrazovka MOK – heslo <code>holbox</code>.</p></details>
+<details><summary>🗑️ Smazané nebo přepsané soubory</summary><p>Nejrychleji <i>Obnovit…</i> v menu: napiš část jména a Holbox soubor najde v koši, snapshotech i zálohách a vrátí ho na původní místo – nic se nepřepíše. Ve Windows také <b>Předchozí verze</b>.</p></details>
+<details><summary>🚨 Poplach hlídače ransomwaru</summary><p>Odpoj napadený počítač ze sítě a vyčisti ho. Na NASu otevři <i>Hlídač ransomwaru</i>: ukáže zasažené složky a tlačítkem je vrátí ze snapshotu před útokem. Počítač a uživatel zůstanou zablokovaní, dokud neklikneš na <b>Odblokovat a ukončit poplach</b>.</p></details>
+<details><summary>⬆️ Po aktualizaci něco nefunguje</summary><p>NAS se při selhání vrací sám. Jinak <i>Aktualizace → Návrat verze</i>. Když nejde otevřít ani web: na konzoli NASu (monitor a klávesnice, přihlášení <b>root</b>) příkaz <code>holbox-nas-rollback</code>.</p></details>
+<details><summary>🔑 Zapomenuté heslo správce</summary><p>Na konzoli NASu jako root: <code>holbox-nas-factory-reset</code>. Nastavení se vrátí na výchozí, <b>data v poolech zůstanou</b> a průvodce je nabídne k importu; pak obnov nastavení ze zálohy. Ztracený mobil s 2FA: <code>holbox-nas-2fa-off</code> vypne jen dvoufázové ověření.</p></details>
+<details><summary>🔎 NAS nejde najít v síti</summary><p>Na monitoru NASu je po startu vidět jeho adresa. Jinak ho najdi v routeru v seznamu připojených zařízení (<code>holbox</code>). Zkontroluj kabel – Wi-Fi NAS nepoužívá.</p></details>
+<details><summary>🪟 Windows se nepřipojí ke složce</summary><p>Zadej adresu přes IP (<code>\\192.168.1.50\Fotky</code>). Použij uživatele z <i>Uživatelé</i>, ne účet správce. Když Windows nabízí jiné uložené heslo: Ovládací panely → Správce přihlašovacích údajů → smaž záznam NASu. Holbox nepovoluje zastaralý protokol SMB1 – velmi staré zařízení se nepřipojí.</p></details>
+<details><summary>🐢 Kopírování je pomalé</summary><p>Síť 1 Gb/s zvládne asi 110 MB/s. Pomalejší bývá Wi-Fi v počítači, síť jen 100 Mb/s (starý kabel nebo switch) nebo disky SMR. Hodně malých souborů je vždy pomalejší než jeden velký.</p></details>
+</div>
+
+<h2 id="zachrana">Data bez Holboxu</h2>
+<p>Holbox nepoužívá žádný vlastní formát. Pool je obyčejný <b>OpenZFS</b> – přečte ho jakýkoli Linux se ZFS (třeba Ubuntu z flashky s balíčkem <code>zfsutils-linux</code>):</p>
+<pre>sudo zpool import                      # ukáže nalezené pooly
+sudo zpool import -o readonly=on -R /mnt pool
+ls /mnt/pool                           # tvoje složky</pre>
+<p class="small">Šifrovanou složku odemkneš příkazem <code>sudo zfs load-key pool/Složka</code> (heslo ze záchranného listu) a <code>sudo zfs mount pool/Složka</code>. Záloha na NTFS disk je čitelná přímo ve Windows, záloha v cloudu programem <code>restic</code> s heslem ze záchranného listu.</p>
+
+<h2 id="faq">Časté otázky</h2>
+<div class="faq">
+<details><summary>Je Holbox zdarma?</summary><p>Ano, je to svobodný software (GPL v3). Vývoj můžeš podpořit dobrovolným příspěvkem.</p></details>
+<details><summary>Potřebuje NAS internet?</summary><p>Jen na aktualizace, cloudovou zálohu a vzdálený přístup. Instalace i běžný provoz fungují bez internetu.</p></details>
+<details><summary>Jaké disky koupit?</summary><p>Ideálně stejné disky určené do NASu (CMR, ne SMR), na SATA. Pro systém stačí malé SSD. Funguje i USB, ale SATA je spolehlivější a rychlejší.</p></details>
+<details><summary>Můžu později přidat disky?</summary><p>Ano: z jednoho disku uděláš zrcadlo, vytvoříš další pool, nebo pool zvětšíš postupnou výměnou disků za větší – průvodce ukáže, kolik místa přibude.</p></details>
+<details><summary>Co když vypadne proud?</summary><p>ZFS se po výpadku nepoškodí, nanejvýš chybí poslední vteřiny zápisu. S UPS se NAS včas a řádně vypne a po návratu proudu zase zapne.</p></details>
+<details><summary>Vidí autor moje data?</summary><p>Ne. NAS jen čtyřikrát denně anonymně ohlásí, že běží a jakou má verzi – bez osobních údajů a souborů. Vypneš to v <i>Nastavení → Anonymní statistika</i>. Podrobnosti v <a href="soukromi.html">Ochraně soukromí</a>.</p></details>
+<details><summary>Kolik spotřebuje proudu?</summary><p>Podle počítače a počtu disků – mini PC se SSD bere méně než starší skříň s pevnými disky. Ušetříš uspáváním pevných disků a plánem <i>Zapnutí a vypnutí</i> (třeba přes noc).</p></details>
+</div>
+
+<h2 id="omezeni">Známá omezení</h2>
+<ul>
+  <li><b>Wi-Fi</b> NAS nepoužívá – jen síťový kabel.</li>
+  <li><b>SMB1</b> je vypnuté z bezpečnostních důvodů – velmi stará zařízení (staré televize, tiskárny se skenováním do složky) se nepřipojí. Televizím pomůže DLNA.</li>
+  <li><b>Tiskový server</b> Holbox neobsahuje – dnešní tiskárny tisknou po síti přímo.</li>
+  <li><b>Secure Boot</b>: s ním je potřeba jednou potvrdit klíč na modré obrazovce MOK (heslo <code>holbox</code>).</li>
+  <li><b>Kvóty</b> uživatelů se projeví s malým zpožděním – ZFS je přepočítává průběžně.</li>
+  <li><b>Home Assistant</b> potřebuje procesor s virtualizací (VT-x/AMD-V zapnuté v BIOSu), <b>Immich</b> aspoň 4 GB volné paměti.</li>
+  <li>Holbox je <b>ve vývoji</b> a zkoušený hlavně na jednom skutečném počítači a virtuálních strojích (Proxmox, VMware ESXi). Zkoušej ho tam, kde o nic nepřijdeš, a zálohuj.</li>
+</ul>
+<p class="small">Nenašel jsi odpověď? Napiš z NASu tlačítkem <b>💬</b> v horní liště, nebo na <a href="./#kontakt">kontakt</a>.</p>
+</main>
+</div>

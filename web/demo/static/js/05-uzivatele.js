@@ -1,0 +1,356 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Ondrej Holba
+"use strict";
+// Holbox NAS – web: Uživatelé, Snapshoty, Aktualizace. Soubory js/01–10 se načítají v pořadí (index.html), sdílejí globální rozsah.
+// ------------------------------------------------------------ Uživatelé
+// kvóta v bajtech → text do pole (100G, 1.5T); 0 = prázdné (bez omezení)
+// pole kvóty: číslo + jednotka (MB / GB / TB) – dřív volný text „100G“, kde nebylo jasné, co napsat
+function quotaField(bytesNow, attrs) {
+  let num = "", unit = "G";
+  if (bytesNow) {
+    for (const [u, f] of [["T", 4], ["G", 3], ["M", 2]]) { const v = bytesNow / 1000 ** f; if (v >= 1 || u === "M") { num = String(Math.round(v * 100) / 100); unit = u; break; } }
+  }
+  return `<span class="q-field" ${attrs}><input type="number" class="q-num" min="0" step="any" inputmode="decimal" value="${num}" placeholder="bez omezení">
+    <select class="q-unit">${[["M", "MB"], ["G", "GB"], ["T", "TB"]].map(([u, l]) => `<option value="${u}" ${u === unit ? "selected" : ""}>${l}</option>`).join("")}</select></span>`;
+}
+const quotaVal = el => { const n = el.querySelector(".q-num").value.trim().replace(",", "."); return n && +n > 0 ? n + el.querySelector(".q-unit").value : ""; };
+pages.users = async () => {
+  const d = await api("/api/users");
+  const qds = d.quota_datasets || [];
+  const accTxt = u => u.shares.length ? u.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}" title="${s.access === "rw" ? "čtení i zápis" : "jen čtení"}${s.via ? " – přes skupinu " + esc(s.via) : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}${s.via ? " " + ic("users", "sm") : ""}</span>`).join(" ") : `<span class="muted">žádná sdílení</span>`;
+  const spaceTxt = u => {
+    const rows = qds.filter(q => u.quota[q.dataset] && (u.quota[q.dataset].quota || u.quota[q.dataset].used));
+    if (!rows.length) return `<span class="muted">–</span>`;
+    return rows.map(q => { const x = u.quota[q.dataset], pct = x.quota ? Math.min(100, Math.round(100 * x.used / x.quota)) : 0;
+      return `<div class="uq"><span class="uq-l"><b>${esc(q.label)}</b> ${bytes(x.used)}${x.quota ? ` / ${bytes(x.quota)}` : ` <span class="muted">· bez omezení</span>`}</span>
+        ${x.quota ? `<span class="bar ${pct >= 95 ? "bad" : pct >= 80 ? "warn" : ""}"><span style="width:${Math.max(pct, 2)}%"></span></span>` : ""}</div>`; }).join("");
+  };
+  const conv = qds.filter(q => q.owner === "running");
+  main().innerHTML = `<div class="row"><div><h1>Uživatelé</h1><p class="sub">Účty pro připojení ke sdíleným složkám (SMB), skupiny, oprávnění a kvóty</p></div><span class="spacer"></span>
+      <button class="btn" id="gNew">+ Nová skupina</button><button class="btn primary" id="uNew">+ Nový uživatel</button></div>
+    ${conv.length ? `<div class="notice">Převádím práva ve složce <b data-noi18n>${conv.map(q => esc(q.label)).join(", ")}</b> pro kvóty na uživatele – u velké složky to může trvat několik minut. Sdílení mezitím funguje.</div>` : ""}
+    <div class="card"><div class="table-wrap"><table><thead><tr><th>Uživatel</th><th>Skupiny</th><th>Stav</th><th>Přístup ke sdíleným složkám</th><th>Místo (kvóta)</th><th></th></tr></thead><tbody>
+    ${d.users.map(u => `<tr><td><b>${esc(u.name)}</b><div class="muted">${esc(u.desc || "")}</div></td>
+      <td>${u.groups.length ? u.groups.map(g => `<span class="badge info" data-noi18n>${ic("users","sm")}${esc(g)}</span>`).join(" ") : `<span class="muted">–</span>`}</td>
+      <td>${!u.has_password && u.builtin && d.users.length > 1 ? `<span class="badge" title="Výchozí účet bez hesla – připojuj se účty ostatních uživatelů">nepoužívá se</span>` : !u.has_password ? `<span class="badge warn">bez hesla</span>` : u.disabled ? `<span class="badge bad">zakázaný</span>` : `<span class="badge ok">aktivní</span>`}</td>
+      <td>${accTxt(u)}</td><td class="uq-cell">${spaceTxt(u)}</td>
+      <td class="actions"><button class="btn sm" data-u-edit="${esc(u.name)}">Upravit</button>
+        ${u.has_password ? `<button class="btn sm" data-u-en="${esc(u.name)}" data-en="${u.disabled ? 1 : 0}">${u.disabled ? "Povolit" : "Zakázat"}</button>` : ""}
+        ${u.builtin ? "" : `<button class="btn sm danger" data-u-del="${esc(u.name)}">Smazat</button>`}</td></tr>`).join("")}
+    </tbody></table></div></div>
+    <div class="card block"><div class="card-head"><h2>Skupiny</h2><span class="muted">${d.groups.length ? d.groups.length + " skupin" + (d.groups.length === 1 ? "a" : d.groups.length < 5 ? "y" : "") : ""}</span></div>
+      ${d.groups.length ? `<div class="table-wrap"><table><thead><tr><th>Skupina</th><th>Členové</th><th>Přístup ke sdíleným složkám</th><th></th></tr></thead><tbody>
+      ${d.groups.map(g => `<tr><td>${ic("users","sm")}<b data-noi18n>${esc(g.name)}</b><div class="muted">${esc(g.desc || "")}</div></td>
+        <td>${g.members.length ? g.members.map(m => `<span class="badge" data-noi18n>${esc(m)}</span>`).join(" ") : `<span class="muted">bez členů</span>`}</td>
+        <td>${g.shares.length ? g.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}</span>`).join(" ") : `<span class="muted">zatím žádná – nastav u sdílené složky</span>`}</td>
+        <td class="actions"><button class="btn sm" data-g-edit="${esc(g.name)}">Upravit</button><button class="btn sm danger" data-g-del="${esc(g.name)}">Smazat</button></td></tr>`).join("")}
+      </tbody></table></div>` : `<div class="muted">${emptyArt("users", "Zatím žádné skupiny. Skupina (např. <b>Rodiče</b>, <b>Děti</b>) spojí víc uživatelů – u sdílené složky pak nastavíš oprávnění jednou pro celou skupinu a nový člen ho dostane automaticky.")}</div>`}</div>
+    <details class="card block help" open><summary><h2 style="display:inline">Jak fungují uživatelé, skupiny a kvóty</h2></summary><div class="help-grid">
+      <div><h3>Přihlášení</h3><p>Ve Windows / Macu / telefonu se ke sdílené složce přihlásíš jménem a heslem uživatele z této stránky. Účet <b>nas</b> je výchozí a nejde smazat.</p></div>
+      <div><h3>Oprávnění</h3><p>Do kterých složek uživatel smí, nastavíš přímo u něj (Upravit → Přístup ke sdíleným složkám), nebo u každé sdílené složky (Sdílené složky → Upravit) zvolíš <b>všichni uživatelé</b> nebo <b>jen vybraní</b> – uživatelé i skupiny – s právem <b>jen čtení</b> / <b>čtení i zápis</b>. Veřejná složka je bez hesla pro všechny.</p></div>
+      <div><h3>Skupiny</h3><p>Skupina = více uživatelů najednou. Oprávnění skupiny platí všem členům; má-li člověk přístup sám i přes skupinu, platí <b>vyšší</b>. Nového člena stačí zařadit do skupiny.</p></div>
+      <div><h3>Kvóty na uživatele</h3><p>U uživatele (Upravit) nastavíš, kolik smí zabrat v každé sdílené složce, např. <code>100 GB</code>. Počítá se podle toho, <b>kdo soubor nahrál</b>. Po první kvótě ve složce budou nové soubory patřit svému autorovi (ostatní k nim mají přístup dál); co tam bylo dřív, se počítá účtu <b>nas</b>. Kdo kvótu vyčerpá, dalšímu zápisu Windows hlásí „málo místa na disku“; poslední soubor, který začal pod limitem, ji může mírně přesáhnout.</p></div>
+      <div><h3>Kvóta složky</h3><p>Omezení celé složky pro všechny dohromady se nastavuje na stránce <b>Složky</b>.</p></div>
+      <div><h3>Zakázání</h3><p>Zakázaný uživatel se nepřihlásí, ale jeho nastavení zůstane – hodí se např. pro návštěvu.</p></div></div></details>`;
+  $("#uNew").onclick = () => userDialog(null, d);
+  $("#gNew").onclick = () => groupDialog(null, d);
+  $$("[data-u-edit]").forEach(b => b.onclick = () => userDialog(d.users.find(u => u.name === b.dataset.uEdit), d));
+  $$("[data-g-edit]").forEach(b => b.onclick = () => groupDialog(d.groups.find(g => g.name === b.dataset.gEdit), d));
+  $$("[data-u-en]").forEach(b => b.onclick = () => act(() => api(`/api/users/${b.dataset.uEn}/enable`, { method: "POST", body: { enabled: b.dataset.en === "1" } }), b.dataset.en === "1" ? "Uživatel povolen" : "Uživatel zakázán"));
+  $$("[data-u-del]").forEach(b => b.onclick = () => confirmBox("Smazat uživatele " + b.dataset.uDel, "Uživatel se už nepřihlásí, zmizí ze skupin a z oprávnění sdílených složek a jeho kvóty se zruší. <b>Soubory zůstanou.</b>", "Smazat",
+    () => api("/api/users", { method: "DELETE", body: { name: b.dataset.uDel } })));
+  $$("[data-g-del]").forEach(b => b.onclick = () => confirmBox("Smazat skupinu " + b.dataset.gDel, "Členové přijdou o oprávnění, která měli <b>jen přes tuto skupinu</b>. Uživatelé ani soubory se nemažou.", "Smazat",
+    () => api("/api/groups", { method: "DELETE", body: { name: b.dataset.gDel } })));
+};
+function userDialog(u, d) {
+  const gs = d?.groups || [], qds = d?.quota_datasets || [], shs = d?.shares || [];
+  // přístup ke sdíleným složkám: „všichni uživatelé“ = čtení i zápis; jinak vlastní nastavení uživatele
+  const accOf = sh => sh.mode === "all" ? "rw" : (u ? sh.users[u.name] || "" : "");
+  const viaGroup = sh => u && (u.shares.find(x => x.share === sh.name) || {}).via;
+  const box = modal(`<h2>${u ? "Upravit uživatele " + esc(u.name) : "Nový uživatel"}</h2><div class="form-grid">
+    ${u ? "" : `<label class="full">Přihlašovací jméno<input id="uName" maxlength="32" placeholder="např. petr" autocomplete="off"></label>`}
+    <label class="full">Popis (nepovinné)<input id="uDesc" value="${esc(u?.desc || "")}" maxlength="60" placeholder="např. Petr – počítač v pracovně" ${u?.builtin ? "disabled" : ""}></label>
+    <label>${u ? "Nové heslo (prázdné = beze změny)" : "Heslo (min. 6 znaků)"}<input type="password" id="uPw1" autocomplete="new-password"></label>
+    <label>Heslo znovu<input type="password" id="uPw2" autocomplete="new-password"></label>
+    ${gs.length ? `<div class="full u-sec"><span class="muted">Skupiny</span><div class="u-groups">${gs.map(g => `<label class="check"><input type="checkbox" data-ug="${esc(g.name)}" ${u && u.groups.includes(g.name) ? "checked" : ""}> ${ic("users","sm")}<span data-noi18n>${esc(g.name)}</span></label>`).join("")}</div></div>` : ""}
+    ${shs.length && !u?.builtin ? `<div class="full u-sec"><span class="muted">Přístup ke sdíleným složkám</span>
+      <table class="acc-tbl"><tbody>${shs.map(sh => `<tr><td><b data-noi18n>${esc(sh.name)}</b>${viaGroup(sh) ? `<div class="muted acc-mem">${LANG === "en" ? "also via group" : "také přes skupinu"} <span data-noi18n>${esc(viaGroup(sh))}</span></div>` : ""}</td>
+        <td><select data-uacc="${esc(sh.name)}" data-was="${accOf(sh)}"><option value="">bez přístupu</option><option value="ro" ${accOf(sh) === "ro" ? "selected" : ""}>jen čtení</option><option value="rw" ${accOf(sh) === "rw" ? "selected" : ""} ${sh.readonly ? "disabled" : ""}>čtení i zápis</option></select></td></tr>`).join("")}</tbody></table></div>` : ""}
+    ${qds.length ? `<div class="full u-sec"><span class="muted">Kvóta ve sdílených složkách <small>(kolik smí uživatel v dané složce zabrat; prázdné = bez omezení)</small></span>
+      <table class="acc-tbl"><tbody>${qds.map(q => { const x = (u?.quota || {})[q.dataset] || { used: 0, quota: 0 };
+        return `<tr><td><b>${esc(q.label)}</b>${u ? `<div class="muted acc-mem">využito ${bytes(x.used)}</div>` : ""}</td>
+          <td>${quotaField(x.quota, `data-uq="${esc(q.dataset)}"`)}</td></tr>`; }).join("")}</tbody></table></div>`
+      : `<p class="full muted" style="margin:0">Kvóty na uživatele půjdou nastavit, až bude nějaká složka sdílená přes SMB s heslem.</p>`}</div>
+    <div class="err" id="uErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="uOk">Uložit</button></div>`, true);
+  box.querySelector("[data-x]").onclick = closeModal;
+  $("#uOk").onclick = async () => {
+    if ($("#uPw1").value !== $("#uPw2").value) return $("#uErr").textContent = "Hesla se neshodují";
+    const groups = $$("[data-ug]", box).filter(c => c.checked).map(c => c.dataset.ug);
+    const quotas = {}; $$("[data-uq]", box).forEach(el => { quotas[el.dataset.uq] = quotaVal(el); });
+    const access = {}; $$("[data-uacc]", box).forEach(el => { if (el.value !== el.dataset.was) access[el.dataset.uacc] = el.value; });
+    $("#uOk").disabled = true;
+    try { await api("/api/users", { method: "POST", body: { edit: !!u, name: u ? u.name : $("#uName").value, desc: $("#uDesc").value, password: $("#uPw1").value, groups, quotas, access } });
+      closeModal(); toast(u ? "Uloženo" : "Uživatel vytvořen"); render(); }
+    catch (e) { $("#uErr").textContent = e.message; $("#uOk").disabled = false; }
+  };
+}
+function groupDialog(g, d) {
+  const box = modal(`<h2>${g ? "Upravit skupinu" : "Nová skupina"}</h2><div class="form-grid">
+    <label class="full">Název skupiny<input id="gName" value="${esc(g?.name || "")}" maxlength="32" placeholder="např. Rodiče"></label>
+    <label class="full">Popis (nepovinné)<input id="gDesc" value="${esc(g?.desc || "")}" maxlength="60"></label>
+    <div class="full u-sec"><span class="muted">Členové</span><div class="u-groups">${d.users.map(u => `<label class="check"><input type="checkbox" data-gm="${esc(u.name)}" ${g && g.members.includes(u.name) ? "checked" : ""}> <span data-noi18n>${esc(u.name)}</span>${u.desc ? ` <span class="muted">${esc(u.desc)}</span>` : ""}</label>`).join("")}</div></div>
+    <p class="full muted" style="margin:0">Oprávnění skupiny ke složkám nastavíš v <b>Sdílené složky → Upravit → Jen vybraní</b>.</p></div>
+    <div class="err" id="gErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="gOk">Uložit</button></div>`);
+  box.querySelector("[data-x]").onclick = closeModal;
+  $("#gName").focus();
+  $("#gOk").onclick = async () => {
+    const members = $$("[data-gm]", box).filter(c => c.checked).map(c => c.dataset.gm);
+    try { await api("/api/groups", { method: "POST", body: { orig: g ? g.name : undefined, name: $("#gName").value, desc: $("#gDesc").value, members } });
+      closeModal(); toast(g ? "Skupina uložena" : "Skupina vytvořena"); render(); }
+    catch (e) { $("#gErr").textContent = e.message; }
+  };
+}
+
+// ------------------------------------------------------------ Snapshoty
+const typeCz = { rucni: ["ruční", "info"], hodinovy: ["hodinový", ""], denni: ["denní", "ok"], zaloha: ["záloha", "info"], hlidac: ["hlídač – poplach", "bad"], jiny: ["jiný", ""] };
+pages.snapshots = async () => {
+  const s = await api("/api/snapshots");
+  const sel = `<select id="snapDs">${s.datasets.map(d => `<option value="${esc(d)}">${esc(DL(d))}</option>`).join("")}</select>`;
+  main().innerHTML = `
+    <div class="row"><div><h1>Snapshoty</h1><p class="sub">Okamžité „fotky“ složek – zabírají jen místo změněných dat</p></div><span class="spacer"></span>
+      ${s.datasets.length ? `<div class="row">${sel}<button class="btn primary" id="snapNow" style="white-space:nowrap">+ Snapshot teď</button></div>` : ""}</div>
+    <div class="card"><div class="card-head"><h2>Najít soubor ve snapshotech</h2><a class="muted" href="#obnova">${LANG === "en" ? "Also in the recycle bin and backups →" : "I v koši a zálohách →"}</a></div><div id="snapFind"></div></div>
+    <div class="card"><div class="card-head"><h2>Automatické snapshoty</h2><span class="muted">kontrola každou hodinu</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Složka</th><th class="num">Hodinové – ponechat</th><th class="num">Denní – ponechat</th><th></th></tr></thead><tbody>
+      ${s.datasets.filter(d => d.includes("/") || s.policies[d] || !s.datasets.some(x => x.startsWith(d + "/"))).map(d => { const p = s.policies[d] || {}; return `<tr><td>${esc(DL(d))}</td>
+        <td class="num"><input type="number" min="0" max="168" style="width:90px" data-h="${esc(d)}" value="${p.hourly || 0}"></td>
+        <td class="num"><input type="number" min="0" max="365" style="width:90px" data-d="${esc(d)}" value="${p.daily || 0}"></td>
+        <td class="actions"><button class="btn sm" data-pol="${esc(d)}">Uložit</button></td></tr>`; }).join("") || `<tr><td colspan="4" class="empty">Žádné složky.</td></tr>`}
+      </tbody></table></div><p class="muted">0 = vypnuto. Např. 24 hodinových + 14 denních = poslední den po hodinách a dva týdny po dnech.</p></div>
+    <div class="card block"><div class="card-head"><h2>Seznam snapshotů</h2><span class="muted">${s.snapshots.length} celkem</span></div>
+      <div class="table-wrap"><table><thead><tr><th>Složka</th><th>Snapshot</th><th>Typ</th><th>Vytvořen</th><th class="num">Zabírá</th><th></th></tr></thead><tbody>
+      ${s.snapshots.map(x => `<tr><td>${esc(DL(x.dataset))}</td><td class="muted">${esc(x.snap)}</td><td><span class="badge ${typeCz[x.type][1]}">${typeCz[x.type][0]}</span></td>
+        <td>${dt(x.created)}</td><td class="num">${bytes(x.used)}</td>
+        <td class="actions"><button class="btn sm" data-browse="${esc(x.name)}">Procházet a obnovit…</button><button class="btn sm" data-rb="${esc(x.name)}">Vrátit celou složku…</button><button class="btn sm danger" data-del="${esc(x.name)}">Smazat</button></td></tr>`).join("")
+      || `<tr><td colspan="6" class="empty">${emptyArt("history", "Zatím žádné snapshoty.")}</td></tr>`}
+      </tbody></table></div></div>
+    ${LANG === "en" ? HELP_SNAPS_EN : HELP_SNAPS}`;
+  findBox($("#snapFind"), { datasets: s.datasets, src: ["snap"] });
+  $("#snapNow")?.addEventListener("click", () => act(() => api("/api/snapshots", { method: "POST", body: { dataset: $("#snapDs").value } }), "Snapshot vytvořen"));
+  $$("[data-pol]").forEach(b => b.onclick = () => { const d = b.dataset.pol;
+    act(() => api("/api/snapshots/policy", { method: "POST", body: { dataset: d, hourly: $(`[data-h="${CSS.escape(d)}"]`).value, daily: $(`[data-d="${CSS.escape(d)}"]`).value } }), "Nastavení uloženo"); });
+  $$("[data-del]").forEach(b => b.onclick = () => confirmBox("Smazat snapshot", esc(b.dataset.del), "Smazat", () => api("/api/snapshots", { method: "DELETE", body: { name: b.dataset.del } })));
+  $$("[data-rb]").forEach(b => b.onclick = () => confirmBox("Vrátit složku do stavu snapshotu",
+    `Celá složka <b>${esc(b.dataset.rb.split("@")[0])}</b> se vrátí do stavu <b>${esc(b.dataset.rb.split("@")[1])}</b>. Všechny pozdější změny a <b>novější snapshoty se smažou</b>.`, "Vrátit",
+    () => api("/api/snapshots/rollback", { method: "POST", body: { name: b.dataset.rb } })));
+  $$("[data-browse]").forEach(b => b.onclick = () => browse(b.dataset.browse, ""));
+};
+async function browse(name, path) {
+  let r;
+  try { r = await api(`/api/snapshots/browse?name=${encodeURIComponent(name)}&path=${encodeURIComponent(path)}`); }
+  catch (e) { return toast(e.message, true); }
+  const parts = r.path ? r.path.split("/") : [];
+  const crumbs = [`<a data-go="">${esc(name.split("@")[1])}</a>`].concat(parts.map((p, i) => `/ <a data-go="${esc(parts.slice(0, i + 1).join("/"))}">${esc(p)}</a>`)).join(" ");
+  const box = modal(`<h2>Obsah snapshotu</h2><div class="crumbs">${crumbs}</div>
+    <div class="table-wrap"><table><tbody>
+    ${r.items.map(it => { const p = (r.path ? r.path + "/" : "") + it.name; return `<tr><td>${it.dir ? `🗀 <a data-go="${esc(p)}">${esc(it.name)}</a>` : "🗎 " + esc(it.name)}</td>
+      <td class="num muted">${it.dir ? "" : bytes(it.size)}</td><td class="muted">${dt(it.mtime)}</td>
+      <td class="actions"><button class="btn sm" data-restore="${esc(p)}">Obnovit</button></td></tr>`; }).join("") || `<tr><td class="empty">Prázdná složka</td></tr>`}
+    </tbody></table></div><p class="muted">Obnovený soubor se vrátí na původní místo. Když tam už je, uloží se jako kopie „(obnoveno …)“.</p>
+    <div class="modal-actions"><button class="btn" data-x>Zavřít</button></div>`, true);
+  box.querySelector("[data-x]").onclick = closeModal;
+  $$("[data-go]", box).forEach(a => a.onclick = () => browse(name, a.dataset.go));
+  $$("[data-restore]", box).forEach(b => b.onclick = async () => {
+    try { const x = await api("/api/snapshots/restore", { method: "POST", body: { name, path: b.dataset.restore } }); toast("Obnoveno: " + x.restored); }
+    catch (e) { toast(e.message, true); }
+  });
+}
+
+
+// ------------------------------------------------------------ Aktualizace
+// changelog: „# “ první řádek = název souboru (pryč), další „# “ = kapitola (měsíc / milník), „## “ = verze, „- “ a „  - “ = body
+const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/^## (.*)$/gm, "<h3>$1</h3>")
+  .replace(/^# (.*)$/gm, (m, x, off) => off === 0 ? "" : `<h2 class="cl-ch">${x}</h2>`)
+  .replace(/^ {2,}- (.*)$/gm, '<li class="sub">$1</li>').replace(/^- (.*)$/gm, "<li>$1</li>").replace(/(<li.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`).replace(/\n{2,}/g, "\n");
+let updPoll = null;
+// Dlaždice-záložky (jako v Nastavení): [klíč, ikona, název (cs), název (en), popisek]; vybraná se pamatuje v localStorage
+function tilesHtml(store, tabs) {
+  let cur = tabs[0][0];
+  try { const v = localStorage.getItem(store); if (tabs.some(t => t[0] === v)) cur = v; } catch { }
+  return `<div class="set-tabs" data-store="${store}">${tabs.map(([k, ico, t, en, sub]) => `<button class="set-tab ${k === cur ? "sel" : ""}" data-stab="${k}"><span class="set-ico">${ico}</span><span><b data-noi18n>${LANG === "en" ? en : t}</b><small>${sub}</small></span></button>`).join("")}</div>`;
+}
+function bindTiles(store) {
+  const show = k => {
+    $$(".set-tab").forEach(b => b.classList.toggle("sel", b.dataset.stab === k));
+    $$(".set-pane").forEach(p => p.classList.toggle("hidden", p.dataset.pane !== k));
+    try { localStorage.setItem(store, k); } catch { }
+  };
+  $$(".set-tab").forEach(b => b.onclick = () => show(b.dataset.stab));
+  const sel = $(".set-tab.sel"); if (sel) show(sel.dataset.stab);
+}
+function updTiles(u, rb, g, ss) {
+  const EN_D = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], CZ_D = ["Po", "Út", "St", "Čt", "Pá", "So", "Ne"];
+  const days = (u.maint.days || []).length === 7 ? (LANG === "en" ? "daily" : "denně") : (u.maint.days || []).map(i => (LANG === "en" ? EN_D : CZ_D)[i]).join(", ");
+  const tabs = [["maint", "🔁", "Automatický restart", "Automatic restart",
+      u.maint.enabled ? `okno údržby · <span data-noi18n>${esc(days)} ${esc(u.maint.time)}</span>` : "okno údržby · vypnuto"]];
+  if (rb) tabs.push(["rb", "↩️", "Návrat verze Holbox NAS", "Roll back Holbox NAS",
+      `jen program, bez restartu · ${czN(rb.versions.length, "uložená verze", "uložené verze", "uložených verzí")}`]);
+  if (ss) tabs.push(["ss", "🗂️", "Návrat celého systému", "Roll back whole system",
+      ss.zfs ? `Debian + Holbox + nastavení, s restartem · ${czN(ss.states.length, "stav", "stavy", "stavů")}` : "jen u systému na ZFS"]);
+  return `<h3 class="ov-sec">Údržba a návrat</h3>
+    <p class="muted upd-help">Když se po aktualizaci něco pokazí: <b>Návrat verze Holbox NAS</b> vrátí jen program správy NASu (rychlé, bez restartu) –
+      použij, když je chyba v Holboxu. <b>Návrat celého systému</b> vrátí i Debian, jádro a nastavení do uloženého stavu (NAS se restartuje) – použij,
+      když se rozbilo něco v systému. Data v poolech nevrací ani jeden.</p>` + tilesHtml("archa.updTab", tabs);
+}
+pages.update = async quiet => {
+  const u = await api("/api/update");
+  $("#updDot").classList.toggle("hidden", !u.update);
+  if (quiet && $("#updLog")) {
+    $("#updLog").textContent = u.log || "";
+    $("#updLog").scrollTop = 1e9;
+    if (!u.running) { clearInterval(updPoll); updPoll = null; waitRestart(); }
+    return;
+  }
+  const rb = await api("/api/update/rollback").catch(unlessStale(null));
+  const ss = await api("/api/system/states").catch(unlessStale(null));
+  const stWhen = n => { const m = /^stav-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)/.exec(n); return m ? `${+m[3]}.${+m[2]}.${m[1]} ${m[4]}:${m[5]}` : n; };
+  const g = rb && rb.guard && rb.guard.to && rb.guard.result !== "beze změny" ? rb.guard : null;
+  const gBadge = !g ? "" : g.result === "ok" ? `<span class="badge ok">poslední aktualizace ověřena</span>` : g.result === "vráceno" ? `<span class="badge warn">poslední aktualizace vrácena</span>`
+    : g.result === "ruční návrat" ? `<span class="badge info">vráceno ručně</span>` : `<span class="badge bad">návrat selhal</span>`;
+  const status = !u.managed ? `<span class="badge warn">ruční instalace (ne z balíčku)</span>`
+    : u.update ? `<span class="badge info">je dostupná verze ${esc(u.candidate)}</span>` : `<span class="badge ok">máš nejnovější verzi</span>`;
+  main().innerHTML = `
+    <h1>Aktualizace</h1><p class="sub">Nové verze Holbox NAS z vlastního aktualizačního serveru a aktualizace systému Debian</p>
+    <div class="grid upd-grid3">
+      <div class="card"><div class="card-head"><h2>Holbox NAS</h2>${status}</div>
+        <dl class="kv"><dt>Běžící verze</dt><dd><b>${esc(u.running_version)}</b></dd>
+        <dt>Nainstalovaný balíček</dt><dd>${esc(u.installed || "–")}</dd>
+        <dt>Dostupná verze</dt><dd>${esc(u.candidate || "–")}</dd>
+        <dt>Aktualizační server</dt><dd>${!u.repo_set ? `<span class="badge warn">nenastaven</span>` : u.repo_ok ? `<span class="badge ok" title="Aktualizační server odpovídá">DOSTUPNÝ</span>` : `<span class="badge bad" title="Aktualizační server teď neodpovídá – je NAS připojený k internetu?">NEDOSTUPNÝ</span>`}</dd>
+        <dt>${tr("Poslední kontrola", "Last checked")}</dt><dd>${u.last_check ? dt(u.last_check) : "–"}</dd></dl>
+        <div class="row block"><button class="btn" id="updCheck">Zkontrolovat aktualizace</button>
+        <button class="btn primary" id="updGo" ${u.update && !u.running ? "" : "disabled"}>Aktualizovat na ${esc(u.candidate || "")}</button></div></div>
+      <div class="card"><div class="card-head"><h2>Systém Debian</h2>${u.os_updates.length ? `<span class="badge warn">${u.os_updates.length} aktualizací</span>` : `<span class="badge ok">aktuální</span>`}</div>
+        <p class="muted">${u.os_updates.length ? "Čekající balíčky: " + esc(u.os_updates.slice(0, 12).join(", ")) + (u.os_updates.length > 12 ? " …" : "") : "Všechny balíčky systému jsou aktuální."}</p>
+        ${(() => { const n = u.os_updates.length + (u.update ? 1 : 0);   // zelená = vše aktuální, oranžová = čekají aktualizace
+          return n ? `<button class="btn upd-pending upd-big" id="updAll" data-noi18n ${u.running ? "disabled" : ""} title="${tr("Aktualizovat vše – systém Debian i Holbox NAS", "Update everything – the Debian system and Holbox NAS")}"><span class="upd-big-t">${tr("AKTUALIZOVAT", "UPDATE")}</span><span class="upd-big-s">SYS+NAS</span></button>`
+            : `<button class="btn upd-ok" id="updAll" disabled>✓ Vše aktuální</button>`; })()}
+        <p class="muted" style="font-size:12.5px">${u.maint && u.maint.enabled ? "Bezpečnostní aktualizace se instalují samy každé ráno, restart po novém jádře proběhne v okně údržby." : "Bezpečnostní aktualizace se instalují samy každé ráno. Po aktualizaci jádra je potřeba restart (tlačítko ⏻)."}</p></div>
+    <div class="card"><div class="card-head"><h2>Jádro a ZFS</h2>${!u.kernel ? `<span class="badge">zatím nekontrolováno</span>` : u.kernel.blocked ? `<span class="badge bad">NErestartovat</span>`
+          : u.kernel.pinned ? `<span class="badge warn">funkční jádro připnuto</span>` : u.kernel.reboot_needed ? `<span class="badge info">čeká na restart</span>` : `<span class="badge ok">OK</span>`}</div>
+        ${u.kernel ? `<dl class="kv"><dt>Běžící jádro</dt><dd>${esc(u.kernel.running)}</dd><dt>Nejnovější nainstalované</dt><dd>${esc(u.kernel.newest)}</dd>
+          <dt>Modul ZFS pro nejnovější</dt><dd>${u.kernel.newest_zfs ? `<span class="badge ok">sestavený</span>` : `<span class="badge bad">CHYBÍ</span>`}</dd>
+          ${u.kernel.boot_kernel ? `<dt>Při startu se použije</dt><dd>${esc(u.kernel.boot_kernel)}</dd>` : ""}
+          <dt>Zkontrolováno</dt><dd>${dt(u.kernel.checked)}</dd></dl>
+          ${u.kernel.blocked ? `<div class="notice bad" style="margin-top:10px">Žádné jádro nemá modul ZFS – po restartu by se <b>nepřipojily pooly</b>. Restart je proto zablokovaný. Zkus modul sestavit znovu; když to nepomůže, „Aktualizovat vše“ (doinstaluje hlavičky jádra).
+              <div style="margin-top:8px">${u.rebuilding ? `<b>Modul se právě sestavuje…</b>` : `<button class="btn sm primary" id="kRebuild">Zkusit znovu sestavit modul ZFS</button>`}</div></div>`
+            : u.kernel.pinned ? `<div class="notice" style="margin-top:10px">Nové jádro zatím nemá modul ZFS, proto NAS dál startuje <b>funkční jádro</b> – pooly i data fungují a restart je bezpečný. Sestavení se zkusí znovu po další aktualizaci a při každém startu; po úspěchu se NAS na nové jádro přepne sám.
+              <div style="margin-top:8px">${u.rebuilding ? `<b>Modul se právě sestavuje…</b>` : `<button class="btn sm" id="kRebuild">Zkusit sestavit modul ZFS teď</button>`}</div></div>`
+            : u.kernel.reboot_needed ? `<p class="muted" style="margin-top:10px">${u.kernel.next_kernel ? "Nové jádro je připravené i s modulem ZFS." : "Systémové aktualizace čekají na restart."} ${u.maint.enabled ? `Restart proběhne automaticky v okně údržby (${esc(maintText(u.maint))}), nebo hned:` : "Restart je bezpečný, až se to hodí:"}</p><button class="btn sm" id="kReboot">Restartovat NAS…</button>` : ""}
+          ${(u.kernel.bad || []).length ? `<p class="muted" style="margin-top:8px">Jádro, které se nepodařilo spustit (už se nezkouší): <span data-noi18n>${esc(u.kernel.bad.join(", "))}</span></p>` : ""}`
+          : `<p class="muted">Kontroluje se automaticky po každé instalaci balíčků (i automatických bezpečnostních aktualizací).</p>`}</div>
+    </div>
+    ${updTiles(u, rb, g, ss)}
+    <div class="set-pane" data-pane="maint">
+    <div class="card"><div class="card-head"><h2>Automatický restart (okno údržby)</h2><span class="badge ${u.maint.enabled ? "ok" : ""}">${u.maint.enabled ? "ZAPNUTO" : "VYPNUTO"}</span></div>
+      <p class="muted">Bezpečnostní aktualizace systému se instalují samy každé ráno. Nové jádro ale začne platit až po restartu – ten NAS udělá sám v okně údržby. Restartuje jen když je to potřeba a bezpečné: modul ZFS je připravený, pooly jsou v pořádku, neběží kontrola dat, záloha ani aktualizace a nikdo nemá otevřené soubory. Nové jádro se nejdřív jen vyzkouší – když by nenaběhlo, NAS se sám vrátí k předchozímu.</p>
+      <label class="check"><input type="checkbox" id="mOn" ${u.maint.enabled ? "checked" : ""}> Restartovat automaticky v okně údržby</label>
+      <div class="maint-opts ${u.maint.enabled ? "" : "dim"}"><div class="row" style="flex-wrap:wrap;gap:6px;margin:10px 0">${DOW.map((d, i) => `<label class="check day"><input type="checkbox" data-mday="${i}" ${u.maint.days.includes(i) ? "checked" : ""}> ${d}</label>`).join("")}</div>
+        <label style="max-width:160px">Čas začátku<input type="time" id="mTime" value="${esc(u.maint.time)}"></label>
+        <p class="muted" style="font-size:12.5px">Okno trvá 3 hodiny – když na začátku něco běží, NAS počká. Nejvýš jeden automatický restart za den.</p></div>
+      ${u.maint_last ? `<p class="muted" style="font-size:12.5px">Naposledy (${dt(u.maint_last.t)}): ${esc(u.maint_last.msg)}</p>` : ""}
+      <button class="btn primary" id="mSave">Uložit</button></div>
+    </div>
+    <div class="set-pane" data-pane="rb">
+    ${rb ? `<div class="card"><div class="card-head"><h2>Návrat verze Holbox NAS</h2>${gBadge}</div>
+      <p class="muted" style="margin-top:0">Před každou aktualizací Holbox NAS si NAS uloží běžící verzi a zálohu nastavení. Když nová verze po instalaci nenaběhne, <b>sám se vrátí</b> na předchozí a dá vědět do zvonečku. Data v poolech se nikdy nevracejí.</p>
+      ${g ? `<p style="font-size:13px">Poslední změna (${dt(g.t)}): <b data-noi18n>${esc(g.frm)} → ${esc(g.to)}</b> – ${g.result === "ok" ? "nová verze naběhla správně ✓" : g.result === "vráceno" ? `nová verze nenaběhla (${esc(g.why || "")}), vrácena předchozí` : g.result === "ruční návrat" ? "ruční návrat" : `nepovedlo se (${esc(g.why || "")})`}</p>` : ""}
+      <div class="grid upd-grid">
+        <div><h3 class="rb-h">Uložené verze</h3>${rb.versions.length ? `<table class="rb-tbl"><tbody>${rb.versions.map(v => `<tr><td><b data-noi18n>${esc(v.version)}</b>${v.version === rb.installed ? ` <span class="badge ok">běží</span>` : ""}<div class="muted">${dt(v.saved)}</div></td>
+          <td class="actions">${v.version === rb.installed ? "" : `<button class="btn sm" data-rbv="${esc(v.version)}" ${u.running ? "disabled" : ""}>Vrátit na tuto verzi</button>`}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted">Zatím žádná – první se uloží při příští aktualizaci.</p>`}</div>
+        <div><h3 class="rb-h">Zálohy nastavení před aktualizací</h3>${rb.backups.length ? `<table class="rb-tbl"><tbody>${rb.backups.map(b => `<tr><td><span data-noi18n>${esc(b.name.replace(/^pred-aktualizaci-/, "").replace(/\.tar\.gz$/, ""))}</span><div class="muted">${dt(b.t)} · ${bytes(b.size)}</div></td>
+          <td class="actions"><a class="btn sm" href="/api/update/backups/${encodeURIComponent(b.name)}" download>Stáhnout</a></td></tr>`).join("")}</tbody></table>
+          <p class="muted" style="font-size:12.5px">Obnovíš ji v <b>Nastavení → Obnovit nastavení ze zálohy…</b>.</p>` : `<p class="muted">Zatím žádná – vznikne automaticky před příští aktualizací.</p>`}</div>
+      </div>
+      <p class="muted" style="font-size:12.5px;margin-bottom:0">Nejde-li web vůbec otevřít: na konzoli NASu (monitor + klávesnice, přihlášení root) příkaz <code>holbox-nas-rollback</code>. Jádro a ZFS hlídá zkušební start nového jádra.</p></div>` : ""}
+    </div>
+    <div class="set-pane" data-pane="ss">
+    ${ss ? `<div class="card"><div class="card-head"><h2>Návrat celého systému (stavy systému)</h2>${ss.zfs ? `<span class="badge ok">systém na ZFS</span>` : `<span class="badge">systém na ext4</span>`}</div>
+      ${ss.zfs ? `<p class="muted" style="margin-top:0">Před každou instalací balíčků (Holbox NAS i Debian, i automatické bezpečnostní aktualizace) si NAS uloží <b>stav celého systému</b> – zabere jen změněná data. Když po aktualizaci systém nenaběhne, další start použije předchozí stav a NAS v něm zůstane. Ručně se můžeš vrátit tady, nebo při startu v nabídce <b>Holbox NAS – předchozí stavy systému</b>. Data v poolech se nikdy nevracejí.</p>
+        ${ss.states.length ? `<table class="rb-tbl"><tbody>${ss.states.map(x => `<tr><td><b data-noi18n>${esc(stWhen(x.name))}</b> <span class="muted" data-noi18n>– ${esc(LANG === "en" ? String(x.popis).replace(/^před aktualizací/, "before update").replace(/^před instalací balíčků$/, "before package installation").replace(/^ručně$/, "manual") : x.popis)}</span><div class="muted">zabírá ${bytes(x.used)}</div></td>
+          <td class="actions">${x.boot ? `<button class="btn sm" data-ssret="${esc(x.name)}" ${u.running ? "disabled" : ""}>Vrátit systém do tohoto stavu…</button>` : ""}</td></tr>`).join("")}</tbody></table>`
+          : `<p class="muted">Zatím žádný stav – první vznikne s příští aktualizací.</p>`}
+        <button class="btn sm" id="ssNew" style="margin-top:10px">+ Uložit stav teď</button>`
+      : `<p class="muted" style="margin:0">Tento NAS má systém na ext4 – návrat chrání jen program Holbox NAS (karta Návrat zpět). Stavy celého systému budou po instalaci z nového ISO (systém na ZFS).</p>`}</div>` : ""}
+    </div>
+    <div class="grid upd-grid block upd-bottom">
+    <div class="card upd-con"><div class="card-head"><h2>${u.running ? tr("Průběh aktualizace", "Update progress") : tr("Průběh poslední aktualizace", "Progress of the last update")}</h2>${u.running ? `<span class="badge info">probíhá…</span>` : ""}</div><pre class="log" id="updLog">${esc(u.log || "Zatím neproběhla žádná aktualizace.")}</pre></div>
+    <div class="card changelog upd-news"><div class="upd-news-in"><h2>Co je nového</h2>${u.changelog ? md(u.changelog) : `<p class="muted">Changelog není dostupný.</p>`}</div></div>
+    </div>`;
+  bindTiles("archa.updTab");
+  $("#ssNew")?.addEventListener("click", () => act(() => api("/api/system/states", { method: "POST", body: { action: "snapshot", popis: "ručně" } }), "Stav systému uložen"));
+  $$("[data-ssret]").forEach(b => b.onclick = () => confirmBox("Vrátit systém do stavu " + stWhen(b.dataset.ssret),
+    `NAS se <b>restartuje</b> do stavu systému z <b>${esc(stWhen(b.dataset.ssret))}</b> a v něm zůstane – vrátí se Debian, program Holbox NAS i nastavení. Pozdější stavy systému se smažou. <b>Data v poolech se nemění.</b> Restart trvá asi minutu.`, "Vrátit a restartovat",
+    () => api("/api/system/states", { method: "POST", body: { action: "return", name: b.dataset.ssret } })));
+  $$("[data-rbv]").forEach(b => b.onclick = () => confirmBox("Vrátit Holbox NAS na verzi " + b.dataset.rbv,
+    `Program Holbox NAS se vrátí na verzi <b>${esc(b.dataset.rbv)}</b>. Data v poolech ani nastavení se nemění (před návratem se nastavení ještě zálohuje). Web se na chvíli odpojí a sám se znovu načte. Novější verzi pak můžeš kdykoli znovu nainstalovat.`, "Vrátit",
+    async () => { await api("/api/update/rollback", { method: "POST", body: { version: b.dataset.rbv } }); startPoll(); }));
+  $("#updLog").scrollTop = 1e9;
+  $("#kRebuild")?.addEventListener("click", () => act(() => api("/api/kernel/rebuild", { method: "POST", body: {} }), "Sestavuji modul ZFS – výsledek uvidíš ve zvonečku"));
+  $("#kReboot")?.addEventListener("click", powerDialog);
+  $("#mSave")?.addEventListener("click", async () => {
+    const days = $$("[data-mday]").filter(c => c.checked).map(c => +c.dataset.mday);
+    try { await api("/api/maint", { method: "POST", body: { enabled: $("#mOn").checked, days, time: $("#mTime").value } }); toast("Okno údržby uloženo"); render(); }
+    catch (e) { toast(e.message, true); }
+  });
+  $("#mOn")?.addEventListener("change", () => $(".maint-opts").classList.toggle("dim", !$("#mOn").checked));
+  $("#updCheck").onclick = async () => { $("#updCheck").disabled = true; $("#updCheck").textContent = "Kontroluji…";
+    try { await api("/api/update/check", { method: "POST", body: {} }); toast("Zkontrolováno"); } catch (e) { toast(e.message, true); } render(); };
+  const start = all => confirmBox(all ? "Aktualizovat vše" : "Aktualizovat Holbox NAS",
+    `${all ? "Nainstalují se všechny čekající aktualizace systému i NASu." : `Nainstaluje se verze <b>${esc(u.candidate)}</b>.`} Web se během aktualizace na chvíli odpojí a sám se znovu načte.`, "Aktualizovat",
+    async () => { await api("/api/update/install", { method: "POST", body: { all } }); $("#updLog")?.scrollIntoView({ behavior: "smooth", block: "center" }); startPoll(); });
+  $("#updGo").onclick = () => start(false);
+  $("#updAll").onclick = () => start(true);
+  if (u.running) startPoll();
+};
+function startPoll() {
+  clearInterval(updPoll);
+  updPoll = setInterval(() => { if (page === "update") render(true); else { clearInterval(updPoll); updPoll = null; } }, 1500);
+}
+async function waitRestart() {
+  // Po aktualizaci se web restartuje – počkat, až zase odpoví, a pokud běží jiná verze než
+  // ta, se kterou se stránka načetla, stránku automaticky obnovit.
+  for (let i = 0; i < 60; i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    try {
+      const me = await fetch("/api/me", { cache: "no-store" }).then(r => r.json());
+      if (me.version && me.version !== PAGE_VERSION) { reloadForNewVersion(me.version); return; }
+      if (i > 3) break;
+    } catch { }
+  }
+  // stejná verze (např. jen aktualizace Debianu) – i tak stránku po dokončení obnovit
+  toast("Aktualizace dokončena – obnovuji stránku…");
+  setTimeout(() => location.reload(), 1500);
+}
+function reloadForNewVersion(v) {
+  toast("Aktualizováno na verzi " + v + " – obnovuji stránku…");
+  setTimeout(() => location.reload(), 1500);
+}
+// Stavová pilulka v hlavičce i na stránkách, které pooly samy nenačítají (jinak by zůstala na „…“)
+function refreshHealth() { if (!$("#app").classList.contains("hidden") && !["overview", "storage", "space"].includes(page)) api("/api/usage").then(u => setHealth(u.pools)).catch(() => { }); }
+// Hlídání nové verze i mimo stránku Aktualizace (např. aktualizace z jiného okna)
+async function versionCheck() {
+  if (!PAGE_VERSION || document.hidden) return;
+  refreshHealth();
+  try { const me = await fetch("/api/me", { cache: "no-store" }).then(r => r.json()); setSkew(me.now); if (me.version && me.version !== PAGE_VERSION) reloadForNewVersion(me.version); setBell(me.unread); setFb(me.fb_unread); hlSet(me.hlidac); } catch { }
+}
+setInterval(versionCheck, 20000);
+function hlSet(a) {                      // poplach hlídače: pruh nahoře + červená tečka u položky menu
+  const k = a ? a.t + "|" + a.test : "";
+  $('#side a[data-page="hlidac"]')?.classList.toggle("hl-alarm", !!a);
+  if (k === (HL_ALARM ? HL_ALARM.t + "|" + HL_ALARM.test : "")) return;
+  HL_ALARM = a || null; annDraw();
+}
+// karta na pozadí se neptá – po návratu na ni hned ověřit verzi (jinak by až 20 s běžel starý kód stránky)
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { versionCheck(); if (typeof annLoad === "function" && PAGE_VERSION) annLoad(); } });

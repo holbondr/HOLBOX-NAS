@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme="dark"</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Návod – Holbox NAS</title>
+<meta name="description" content="Návod k Holbox NAS: připojení ke složkám, zálohy, výměna disku, aktualizace, co dělat při poruše, časté otázky.">
+<link rel="icon" href="logo.svg?v=3" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="en/guide.html">
+<script>/* jazyk: uložená volba, jinak podle prohlížeče (čeština/slovenština → česky, ostatní → anglicky) */try{var a=document.querySelector('link[rel="alternate"][hreflang]'),l=localStorage.getItem("holbox-lang");if(a&&!l&&!/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))l=/^(cs|sk)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")?"cs":"en";if(a&&l===a.hreflang)location.replace(a.href+location.hash)}catch(e){}</script>
+<style>
+:root {
+  --bg: #0b1020; --bg2: #0f1628; --panel: #151d31; --panel2: #1b2540; --line: #263354;
+  --text: #e8edf7; --muted: #95a2bd; --accent: #3b82f6; --accent2: #60a5fa; --sky: #38bdf8;
+  --ok: #22c55e; --warn: #f59e0b; --radius: 16px; --shadow: 0 20px 60px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --panel2: #f1f5fb; --line: #dfe5f0;
+    --text: #141b2d; --muted: #5d6a85; --shadow: 0 20px 50px rgba(30,45,80,.12);
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --panel2: #f1f5fb; --line: #dfe5f0;
+  --text: #141b2d; --muted: #5d6a85; --shadow: 0 20px 50px rgba(30,45,80,.12);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent2); text-decoration: none; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 1760px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 56px); }
+
+/* hlavička */
+header { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+.nav { display: flex; align-items: center; gap: 24px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .14em; color: var(--text); font-size: 17px; }
+.brand img { width: 34px; height: 34px; }
+.brand > span:last-child { font-weight: 400; color: var(--muted); }
+.brand .hbx { display: inline-flex; align-items: center; color: var(--text); font-weight: 800; }
+.hbx .o { height: .82em; width: .7em; margin: 0 .02em; flex: none; }
+.hbx .ring { fill: none; stroke-width: 7.5; stroke: currentColor; }
+.hbx .mark, .hbx .o1 .led { fill: currentColor; }
+.hbx .o2 { color: var(--accent2); } .hbx .o2 .led { fill: var(--accent2); }
+.hbx .hub { fill: var(--bg); }
+.hbx .mark { transform-origin: 21.5px 25px; transform-box: view-box; animation: hbspin 3s linear infinite; }
+.hbx .o1 .mark { animation-duration: 4.2s; }
+.hbx .o2 .led { animation: hbact 2.6s steps(1) infinite; }
+@keyframes hbspin { to { transform: rotate(360deg); } }
+@keyframes hbact { 0%,100% { opacity: .3 } 6% { opacity: 1 } 9% { opacity: .3 } 14% { opacity: 1 } 17% { opacity: .3 } 41% { opacity: 1 } 43% { opacity: .3 } 70% { opacity: 1 } 72% { opacity: .3 } 75% { opacity: 1 } 78% { opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .hbx .mark { animation-duration: 7s; } .hbx .o1 .mark { animation-duration: 9s; } .hbx .led { animation: none; opacity: 1; } }
+.nav nav { display: flex; gap: 22px; margin-left: auto; }
+.nav nav a { color: var(--muted); font-size: 15px; }
+.nav nav a:hover { color: var(--text); }
+/* nav-fit: položky se nelámou; na užších obrazovkách menší mezery, pod 1100 px dva řádky */
+.nav nav a { white-space: nowrap; }
+.demo-pill { flex: none; margin-left: 28px; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #1a1300; background: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 4px 14px rgba(245,158,11,.3); white-space: nowrap; }
+.demo-pill:hover { filter: brightness(1.08); }
+.nav .brand { flex: none; }
+@media (max-width: 520px) { .demo-pill { margin-left: 4px; padding: 5px 10px; font-size: 11px; } .demo-pill .dp-x { display: none; } }
+@media (max-width: 520px) { .wrap.nav { gap: 10px; padding: 0 16px; } .nav .brand { gap: 8px; font-size: 15px; } .brand img { width: 30px; height: 30px; } }
+.nav nav { gap: clamp(12px, 1.5vw, 22px); }
+@media (max-width: 1440px) { .nav nav a { font-size: 14px; } }
+@media (max-width: 1520px) and (min-width: 761px) { .nav { height: auto; min-height: 64px; padding: 8px 0; } .nav nav { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; } }
+.lang { border: 1px solid var(--line); color: var(--text); border-radius: 10px; height: 38px; padding: 0 12px; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.theme { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.theme:hover { background: var(--panel2); }
+/* stejné ikony jako ve správě NASu: ve světlém režimu měsíc, v tmavém slunce */
+.theme .th-moon { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .theme .th-moon { display: block; } :root:not([data-theme="dark"]) .theme .th-sun { display: none; } }
+:root[data-theme="light"] .theme .th-moon { display: block; } :root[data-theme="light"] .theme .th-sun { display: none; }
+@media (max-width: 760px) { .nav nav { display: none; } .nav .lang { margin-left: auto; } }
+
+/* hero */
+.hero-brand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3em; font-size: clamp(34px, 7.5vw, 78px); font-weight: 800; letter-spacing: .12em; color: var(--text); line-height: 1; margin: 0 auto 8px; }
+.hero-brand img { width: 1.25em; height: 1.25em; margin-right: .12em; filter: drop-shadow(0 8px 26px rgba(37,99,235,.5)); }
+.hero-brand .hbx { display: inline-flex; align-items: center; }
+.hero-brand .nas { font-weight: 300; color: var(--muted); }
+.hero { padding: 72px 0 40px; text-align: center; background: radial-gradient(900px 420px at 50% -60px, rgba(59,130,246,.28), transparent 70%); }
+.pill { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+.pill b { color: var(--accent2); white-space: nowrap; }
+@media (max-width: 520px) { .pill { font-size: 13px; } }
+.hero h1 { font-size: clamp(34px, 5.4vw, 60px); line-height: 1.08; margin: 22px auto 16px; max-width: 900px; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--sky), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+.btn.primary { background: linear-gradient(135deg, var(--sky), var(--accent)); border-color: transparent; color: #fff; }
+.btn.soon { opacity: .75; cursor: default; }
+.btn.soon small { font-weight: 500; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--muted); }
+.shot-hero { margin: 48px auto 0; max-width: 1440px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); }
+
+/* sekce */
+section { padding: 72px 0; }
+section.alt { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sec-h { text-align: center; max-width: 760px; margin: 0 auto 44px; }
+.sec-h .kicker { color: var(--accent2); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+.sec-h h2 { font-size: clamp(28px, 3.6vw, 40px); margin: 8px 0 12px; letter-spacing: -.01em; line-height: 1.15; }
+.sec-h p { color: var(--muted); margin: 0; font-size: 17px; }
+
+/* výhody */
+.points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 860px) { .points { grid-template-columns: 1fr; } }
+.point { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.point .ico { font-size: 26px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--panel2); margin-bottom: 14px; }
+.point h3 { margin: 0 0 6px; font-size: 19px; }
+.point p { margin: 0; color: var(--muted); }
+a.point { color: inherit; transition: border-color .2s, transform .2s; } a.point:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sec-more { text-align: center; color: var(--muted); margin: 18px 0 0; } .sec-more a { font-weight: 600; }
+
+/* funkce */
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.feat { padding: 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+.feat:hover { border-color: var(--accent); transform: translateY(-2px); }
+.feat .ico { font-size: 22px; }
+.feat h3 { margin: 10px 0 6px; font-size: 17px; }
+.feat p { margin: 0; color: var(--muted); font-size: 15px; }
+.feat ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+
+/* ukázky */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 22px; }
+.tab { border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 8px 16px; border-radius: 99px; cursor: pointer; font: inherit; font-size: 14.5px; }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.viewer { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .viewer { grid-template-columns: 1fr; } }
+.viewer figure { margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: zoom-in; background: var(--panel); }
+.viewer .desc { padding: 6px 4px; }
+.viewer .desc h3 { margin: 0 0 8px; font-size: 22px; }
+.viewer .desc p { color: var(--muted); margin: 0 0 12px; }
+.viewer .desc ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.viewer .desc li { margin: 4px 0; }
+.demo { margin: 0 0 40px; }
+.demo video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #0b1220; }
+.demo p { color: var(--muted); font-size: 14px; margin: 10px 2px 0; }
+
+/* technologie, požadavky */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+.bench { margin-top: 18px; padding: 22px 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.bench h3 { margin: 0 0 4px; font-size: 19px; } .bench > p { margin: 0 0 14px; color: var(--muted); }
+.brow { display: grid; grid-template-columns: minmax(0, 15em) 1fr 5.5em; gap: 10px; align-items: center; margin: 7px 0; font-size: 14px; }
+.brow .bl { color: var(--muted); } .brow .bl b { color: var(--text); font-weight: 600; }
+.brow .bt { height: 12px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+.brow .bt i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--sky)); }
+.brow.zfs .bt i { background: linear-gradient(90deg, #16a34a, var(--ok)); } .brow.net .bt i { background: var(--warn); }
+.brow .bv { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bgrp { margin: 14px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 620px) { .brow { grid-template-columns: 1fr 4.5em; } .brow .bt { grid-column: 1 / -1; grid-row: 2; } }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.step { padding: 24px 24px 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.step .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 12px; }
+.step h3 { margin: 0 0 8px; font-size: 18px; }
+.step p, .step li { color: var(--muted); font-size: 15px; }
+.step p { margin: 0 0 8px; } .step ul { margin: 6px 0 0; padding-left: 18px; } .step li { margin: 4px 0; }
+.step b, .step code { color: var(--text); } .step code, .note code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 13.5px; }
+.note { margin-top: 18px; padding: 18px 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.note b { color: var(--text); } .note.warn { border-color: rgba(245,158,11,.55); }
+.note h3 { margin: 0 0 6px; font-size: 17px; color: var(--text); } .note ul { margin: 6px 0 0; padding-left: 18px; } .note li { margin: 4px 0; }
+.help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .help-cols { grid-template-columns: 1fr; } }
+.help-card { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.help-card h3 { margin: 0 0 10px; font-size: 21px; }
+.help-card p, .help-card li { color: var(--muted); }
+.help-card b { color: var(--text); }
+.help-card ul { padding-left: 18px; margin: 8px 0; } .help-card li { margin: 6px 0; }
+.qrs { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+.qrs figure { margin: 0; text-align: center; }
+.qrs .q { background: #fff; border-radius: 12px; padding: 8px; line-height: 0; display: inline-block; }
+.qrs img { width: 150px; height: 150px; }
+.qrs figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.help-card code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+.box { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.box h3 { margin: 0 0 12px; font-size: 19px; }
+.box ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.box li { margin: 6px 0; }
+.box li b { color: var(--text); font-weight: 600; }
+.tech { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; justify-content: center; }
+.tech span { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+
+/* stav */
+.status { display: flex; gap: 22px; align-items: center; padding: 30px; border-radius: 20px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(59,130,246,.06) 55%, var(--panel)); }
+.status .big { font-size: 44px; }
+.status h3 { margin: 0 0 6px; font-size: 22px; }
+.status p { margin: 0; color: var(--muted); }
+@media (max-width: 620px) { .status { flex-direction: column; text-align: center; } }
+
+footer { padding: 34px 0 44px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+footer a { color: inherit; text-decoration: underline; }
+footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* zvětšení obrázku */
+.lightbox { position: fixed; inset: 0; background: rgba(5,8,16,.88); display: none; place-items: center; z-index: 50; padding: 24px; cursor: zoom-out; }
+.lightbox.open { display: grid; }
+.lightbox img { max-height: 92vh; border-radius: 12px; box-shadow: var(--shadow); }
+
+/* návod */
+.doc-hero { padding: 56px 0 28px; background: radial-gradient(900px 380px at 50% -80px, rgba(59,130,246,.22), transparent 70%); }
+.doc-hero .kicker { color: var(--accent2); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+.doc-hero h1 { font-size: clamp(30px, 4.4vw, 46px); margin: 6px 0 10px; letter-spacing: -.01em; }
+.doc-hero p { color: var(--muted); max-width: 760px; margin: 0; font-size: 17px; }
+.doc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; padding-bottom: 72px; }
+.doc main { max-width: 900px; min-width: 0; }
+.toc { position: sticky; top: 84px; align-self: start; display: flex; flex-direction: column; gap: 2px; padding: 18px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); font-size: 14.5px; }
+.toc b { margin-bottom: 6px; } .toc a { color: var(--muted); padding: 4px 0; } .toc a:hover { color: var(--text); }
+@media (max-width: 900px) { .doc { grid-template-columns: 1fr; gap: 20px; } .toc { position: static; flex-direction: row; flex-wrap: wrap; gap: 6px 14px; } .toc b { width: 100%; margin: 0; } }
+.doc h2 { font-size: 26px; margin: 44px 0 12px; scroll-margin-top: 84px; letter-spacing: -.01em; } .doc main > h2:first-child { margin-top: 8px; }
+.doc p, .doc li { color: var(--muted); } .doc b, .doc i { color: var(--text); } .doc i { font-style: normal; font-weight: 600; }
+.doc ol, .doc ul { padding-left: 22px; } .doc li { margin: 6px 0; }
+.doc code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 14px; color: var(--text); word-break: break-word; }
+.doc pre { background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; overflow-x: auto; font-size: 14px; color: var(--text); }
+.doc .small { font-size: 14.5px; }
+.grid2, .grid3 { display: grid; gap: 14px; margin: 14px 0; } .grid2 { grid-template-columns: 1fr 1fr; } .grid3 { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+.card { padding: 18px 20px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.card h3 { margin: 0 0 6px; font-size: 17px; } .card p { margin: 0 0 6px; } .card ol, .card ul { margin: 0; padding-left: 20px; }
+.warnbox { padding: 14px 18px; border-radius: var(--radius); background: var(--panel); border: 1px solid rgba(245,158,11,.55); }
+.faq details { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); margin: 8px 0; }
+.faq summary { cursor: pointer; padding: 12px 16px; font-weight: 600; color: var(--text); list-style: none; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: "+"; float: right; color: var(--muted); font-weight: 400; } .faq details[open] summary::after { content: "–"; }
+.faq details p { margin: 0; padding: 0 16px 14px; }
+.nav nav a.on { color: var(--text); font-weight: 600; }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="./"><img src="logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span> <span>NAS</span></a>
+  <a class="demo-pill" href="/demo/" title="Proklikej si správu Holboxu – nic se neukládá">DEMO<span class="dp-x"> HOLBOX</span></a>
+  <nav><a href="./#proc">Proč Holbox</a><a href="./#funkce">Funkce</a><a href="./#ukazky">Ukázky</a><a href="./#pozadavky">Požadavky</a><a href="./#instalace">Instalace</a><a class="on" href="navod.html">Návod</a><a href="./#kontakt">Podpora</a></nav>
+  <a class="lang" href="en/guide.html" hreflang="en" title="English" onclick="try{localStorage.setItem('holbox-lang',this.hreflang)}catch(e){}">EN</a>
+  <button class="theme" id="theme" title="Světlý / tmavý režim" aria-label="Světlý / tmavý režim"><svg class="th-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="th-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+
+<div class="doc-hero"><div class="wrap">
+  <span class="kicker">Návod</span><h1>Jak na Holbox NAS</h1>
+  <p>Od prvního připojení přes zálohy po výměnu disku. Krátce, krok za krokem. Instalace z flashky je popsaná na <a href="./#instalace">hlavní stránce</a>.</p>
+</div></div>
+
+<div class="wrap doc">
+<aside class="toc"><b>Obsah</b>
+  <a href="#prvni-kroky">První kroky</a>
+  <a href="#pripojeni">Připojení ke složkám</a>
+  <a href="#uzivatele">Uživatelé a práva</a>
+  <a href="#zalohy">Zálohy</a>
+  <a href="#disk">Výměna disku</a>
+  <a href="#aktualizace">Aktualizace</a>
+  <a href="#zvenku">Přístup mimo domov</a>
+  <a href="#vm">Virtuální stroj</a>
+  <a href="#problem">Když se něco pokazí</a>
+  <a href="#zachrana">Data bez Holboxu</a>
+  <a href="#faq">Časté otázky</a>
+  <a href="#omezeni">Známá omezení</a>
+</aside>
+<main>
+
+<h2 id="prvni-kroky">První kroky po instalaci</h2>
+<p>Po průvodci prvním spuštěním je NAS připravený. Těchto pět věcí doporučujeme udělat hned:</p>
+<ol>
+  <li><b>Pevná adresa</b> – <i>Nastavení → Síť</i>, nebo rezervace adresy v routeru. Adresa se pak nezmění a připojené disky v počítačích fungují dál.</li>
+  <li><b>Upozornění</b> – <i>Upozornění</i>: Telegram nebo e-mail. O vadném disku nebo neúspěšné záloze se dozvíš hned.</li>
+  <li><b>Záloha dat</b> – <i>Zálohování</i>: na USB disk, druhý Holbox nebo do cloudu (viz <a href="#zalohy">Zálohy</a>).</li>
+  <li><b>Záloha nastavení</b> – <i>Nastavení → Záloha nastavení → Stáhnout zálohu nastavení</i>. Soubor si ulož mimo NAS – po přeinstalaci vrátí uživatele, složky i úlohy.</li>
+  <li><b>HTTPS bez varování</b> – <i>Nastavení → HTTPS certifikát</i>: stáhni certifikát NASu a nainstaluj ho do počítače podle návodu na stránce.</li>
+</ol>
+
+<h2 id="pripojeni">Připojení ke sdíleným složkám</h2>
+<p>Místo <code>holbox</code> použij název svého NASu nebo jeho adresu (např. <code>192.168.1.50</code>). Jméno a heslo je uživatel z&nbsp;<i>Uživatelé</i>, ne účet správce.</p>
+<div class="grid2">
+  <div class="card"><h3>Windows</h3><ol>
+    <li>Průzkumník → <b>Tento počítač → Připojit síťovou jednotku</b>.</li>
+    <li>Složka: <code>\\holbox\Fotky</code>, zaškrtni <b>Připojit znovu při přihlášení</b>.</li>
+    <li>Zadej jméno a heslo uživatele NASu a zaškrtni <b>Zapamatovat</b>.</li></ol>
+    <p class="small">Starší verze souborů: pravé tlačítko na složce → <b>Vlastnosti → Předchozí verze</b> (ze snapshotů).</p></div>
+  <div class="card"><h3>Mac</h3><ol>
+    <li>Finder → <b>Otevřít → Připojit k serveru…</b> (⌘K).</li>
+    <li>Adresa: <code>smb://holbox.local/Fotky</code></li>
+    <li>Zadej jméno a heslo, volitelně ulož do klíčenky.</li></ol>
+    <p class="small">Time Machine: u sdílené složky zapni <b>Záloha Macu (Time Machine)</b> a v Macu ji vyber v <i>Nastavení → Time Machine</i>.</p></div>
+  <div class="card"><h3>Linux</h3><ul>
+    <li>Správce souborů (Dolphin, Nautilus): adresa <code>smb://holbox.local/Fotky</code>.</li>
+    <li>NFS: u sdílení povol počítač a připoj <code>mount -t nfs holbox.local:/pool/Fotky /mnt/fotky</code> (cesta = umístění složky na NASu).</li></ul></div>
+  <div class="card"><h3>Telefon</h3><ul>
+    <li><b>iPhone, iPad:</b> aplikace Soubory → ⋯ → <b>Připojit k serveru</b> → <code>smb://192.168.1.50</code>.</li>
+    <li><b>Android:</b> správce souborů s podporou SMB (např. Material Files nebo CX File Explorer) → nové síťové umístění SMB.</li>
+    <li>Fotky z mobilu automaticky: aplikace <b>Immich</b> (<i>Aplikace</i>).</li></ul></div>
+</div>
+<p class="small">Televize a přehrávače: u sdílené složky zaškrtni <b>Pro televize (DLNA)</b> – filmy a hudbu najde televize, Kodi nebo VLC sama.</p>
+
+<h2 id="uzivatele">Uživatelé a práva</h2>
+<ul>
+  <li><b>Uživatelé</b> – každý člen rodiny nebo počítač má vlastní jméno a heslo. Volitelně <b>kvóta</b> (kolik místa smí zabrat).</li>
+  <li><b>Sdílené složky</b> – u každé složky vybereš, kdo smí číst a kdo zapisovat. Skupiny ušetří klikání u více lidí.</li>
+  <li><b>Koš</b> – nech zapnutý: co někdo smaže přes síť, vrátíš 30 dní zpátky (<i>Koš</i>).</li>
+  <li><b>Šifrovaná složka</b> – pro citlivé dokumenty. Bez hesla ji nikdo nepřečte; <b>zapomenuté heslo = ztracená data</b>, vytiskni si záchranný list.</li>
+</ul>
+
+<h2 id="zalohy">Zálohy – ať o data nepřijdeš</h2>
+<p>RAID chrání před vadným diskem, snapshoty před smazáním a ransomwarem. Před požárem, krádeží nebo chybou celého NASu chrání jen <b>záloha na jiném místě</b>. Osvědčené pravidlo <b>3-2-1</b>: 3 kopie dat, na 2 různých zařízeních, 1 mimo dům.</p>
+<div class="grid3">
+  <div class="card"><h3>USB disk</h3><p>Nejjednodušší. <i>Zálohování → USB disk → Připravit pro zálohy…</i>, vyber složky a plán. NAS disk připojí, zálohuje a odpojí – pak ho můžeš vytáhnout a uložit jinde.</p></div>
+  <div class="card"><h3>Druhý Holbox</h3><p>Třeba u rodičů. <i>Zálohování → Jiný Holbox</i>: na obou NASech průvodce, spojení jednorázovým kódem, přes internet bezpečně přes Tailscale bez otevírání portů.</p></div>
+  <div class="card"><h3>Cloud Backblaze B2</h3><p>Data se šifrují už v NASu, nahrávají se jen změny. Holbox ukáže odhad ceny. <b>Záchranný list</b> s heslem vytiskni – bez něj zálohu neobnoví nikdo.</p></div>
+</div>
+<p><b>Vyzkoušej obnovu</b> aspoň jednou: <i>Zálohování → Procházet a obnovit…</i> a vrať si jeden soubor. Záloha, ze které nejde obnovit, není záloha.</p>
+
+<h2 id="disk">Výměna disku</h2>
+<ol>
+  <li>NAS pošle upozornění a disk v <i>Úložiště a disky</i> svítí červeně (nebo žlutě, když jen stárne).</li>
+  <li>Tlačítkem <b>Najdi disk</b> rozblikáš jeho kontrolku – vytáhneš ten správný. Pomůže i pozice a sériové číslo u disku.</li>
+  <li>Nový disk musí být <b>stejně velký nebo větší</b>. Zapoj ho (do stejné šachty, nebo k volnému portu).</li>
+  <li>U vadného disku klikni <b>Vyměnit…</b>, vyber nový disk a potvrď. ZFS data doplní sám (u velkých disků i několik hodin); NAS mezitím normálně funguje.</li>
+</ol>
+<p class="small">Pool z jednoho disku nemá ochranu – při poruše pomůže jen záloha. Druhý disk jde kdykoli přidat a udělat z poolu zrcadlo.</p>
+
+<h2 id="aktualizace">Aktualizace</h2>
+<ul>
+  <li><i>Aktualizace → Zkontrolovat → Aktualizovat</i>. Holbox i Debian v jednom kroku, před každou změnou se uloží stav systému.</li>
+  <li>Po aktualizaci NAS sám ověří, že vše funguje. Když ne, <b>vrátí se na předchozí verzi</b> bez zásahu.</li>
+  <li>Ručně zpět: <i>Aktualizace → Návrat verze Holbox NAS</i> nebo <i>Návrat celého systému</i>.</li>
+  <li>Co je nového: tlačítko <b>Změny</b> na stránce Aktualizace.</li>
+</ul>
+
+<h2 id="zvenku">Přístup mimo domov</h2>
+<p>Správu ani složky <b>nevystavuj do internetu</b> přesměrováním portů v routeru. Bezpečná cesta je <b>Tailscale</b> (soukromá síť zdarma pro domácnost): <i>Nastavení → Síť → Vzdálený přístup</i>, přihlas NAS ke svému účtu Tailscale a stejnou aplikaci nainstaluj do mobilu nebo notebooku. NAS pak uvidíš odkudkoli, jako bys byl doma.</p>
+
+<h2 id="vm">Holbox ve virtuálním stroji</h2>
+<p>Holbox běží i jako virtuální stroj – vyzkoušený je na <b>Proxmoxu</b> a <b>VMware ESXi 8</b>. Sám pozná, že běží ve VM: disky označí jako virtuální (bez SMART a uspávání), doinstaluje agenta hypervizoru (VMware Tools, QEMU agent) a zapínání nechá na hypervizoru.</p>
+<ul>
+  <li><b>Systém:</b> virtuální disk aspoň 16 GB, firmware UEFI.</li>
+  <li><b>Data:</b> stačí jeden virtuální disk na chráněném úložišti hypervizoru. ZFS chybu v datech vždy odhalí, opravu ale zajistí až ochrana úložiště pod ním. Víc virtuálních disků na stejném úložišti ochranu nezvýší.</li>
+  <li><b>Paměť</b> rezervuj celou (ZFS ji používá jako cache), aspoň 4 GB.</li>
+  <li><b>Zvětšení disku:</b> po zvětšení virtuálního disku nabídne Úložiště tlačítko <i>Využít teď</i>.</li>
+  <li><b>Snapshoty a zálohy celé VM</b> jsou bezpečné – ZFS je na disku vždy konzistentní. Snapshoty po záloze maž.</li>
+  <li><b>Plán zapnutí a vypnutí</b> a <b>UPS</b> nastav v hypervizoru, ne v Holboxu.</li>
+</ul>
+<details><summary>VMware ESXi – doporučené nastavení</summary><ul>
+  <li>Typ hosta <i>Debian 12 64-bit</i> (nebo novější), firmware EFI.</li>
+  <li>Řadič disků <i>VMware Paravirtual</i>, síťová karta <i>VMXNET 3</i>.</li>
+  <li>V <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> přidej <code>disk.EnableUUID = TRUE</code>. Disky pak mají sériové číslo a pooly se po restartu připojí samy. Bez něj Holbox v Úložišti upozorní.</li>
+  <li>U <i>Thin</i> disků hlídej zaplnění datastoru – když dojde místo, ESXi virtuální stroj pozastaví.</li>
+</ul></details>
+
+<h2 id="problem">Když se něco pokazí</h2>
+<p class="warnbox"><b>Udělej si předem:</b> zálohu dat, <b>soubor se zálohou nastavení</b> a u šifrovaných složek a cloudové zálohy <b>záchranný list s heslem</b>. Ulož je mimo NAS.</p>
+<div class="faq">
+<details><summary>💽 Odešel datový disk</summary><p>Pool s ochranou (zrcadlo, RAIDZ) běží dál. Postup viz <a href="#disk">Výměna disku</a>. Pool bez ochrany obnov ze zálohy.</p></details>
+<details><summary>🖥️ Odešel systémový disk</summary><p>Data na datových discích zůstala. Vyměň systémový disk a nainstaluj Holbox z ISO – při výběru disku vyber ten nový (datové disky instalátor nemaže). V průvodci zvol <b>Obnovit nastavení ze zálohy…</b> a pool naimportuj (nebo později v <i>Úložiště a disky</i> – nalezený pool → Importovat…).</p></details>
+<details><summary>🧰 Odešel celý počítač</summary><p>Přendej datové disky do jiného počítače (na pořadí a portech nezáleží) a postupuj jako u systémového disku. Se zapnutým Secure Bootem se jednou objeví modrá obrazovka MOK – heslo <code>holbox</code>.</p></details>
+<details><summary>🗑️ Smazané nebo přepsané soubory</summary><p>Nejrychleji <i>Obnovit…</i> v menu: napiš část jména a Holbox soubor najde v koši, snapshotech i zálohách a vrátí ho na původní místo – nic se nepřepíše. Ve Windows také <b>Předchozí verze</b>.</p></details>
+<details><summary>🚨 Poplach hlídače ransomwaru</summary><p>Odpoj napadený počítač ze sítě a vyčisti ho. Na NASu otevři <i>Hlídač ransomwaru</i>: ukáže zasažené složky a tlačítkem je vrátí ze snapshotu před útokem. Počítač a uživatel zůstanou zablokovaní, dokud neklikneš na <b>Odblokovat a ukončit poplach</b>.</p></details>
+<details><summary>⬆️ Po aktualizaci něco nefunguje</summary><p>NAS se při selhání vrací sám. Jinak <i>Aktualizace → Návrat verze</i>. Když nejde otevřít ani web: na konzoli NASu (monitor a klávesnice, přihlášení <b>root</b>) příkaz <code>holbox-nas-rollback</code>.</p></details>
+<details><summary>🔑 Zapomenuté heslo správce</summary><p>Na konzoli NASu jako root: <code>holbox-nas-factory-reset</code>. Nastavení se vrátí na výchozí, <b>data v poolech zůstanou</b> a průvodce je nabídne k importu; pak obnov nastavení ze zálohy. Ztracený mobil s 2FA: <code>holbox-nas-2fa-off</code> vypne jen dvoufázové ověření.</p></details>
+<details><summary>🔎 NAS nejde najít v síti</summary><p>Na monitoru NASu je po startu vidět jeho adresa. Jinak ho najdi v routeru v seznamu připojených zařízení (<code>holbox</code>). Zkontroluj kabel – Wi-Fi NAS nepoužívá.</p></details>
+<details><summary>🪟 Windows se nepřipojí ke složce</summary><p>Zadej adresu přes IP (<code>\\192.168.1.50\Fotky</code>). Použij uživatele z <i>Uživatelé</i>, ne účet správce. Když Windows nabízí jiné uložené heslo: Ovládací panely → Správce přihlašovacích údajů → smaž záznam NASu. Holbox nepovoluje zastaralý protokol SMB1 – velmi staré zařízení se nepřipojí.</p></details>
+<details><summary>🐢 Kopírování je pomalé</summary><p>Síť 1 Gb/s zvládne asi 110 MB/s. Pomalejší bývá Wi-Fi v počítači, síť jen 100 Mb/s (starý kabel nebo switch) nebo disky SMR. Hodně malých souborů je vždy pomalejší než jeden velký.</p></details>
+</div>
+
+<h2 id="zachrana">Data bez Holboxu</h2>
+<p>Holbox nepoužívá žádný vlastní formát. Pool je obyčejný <b>OpenZFS</b> – přečte ho jakýkoli Linux se ZFS (třeba Ubuntu z flashky s balíčkem <code>zfsutils-linux</code>):</p>
+<pre>sudo zpool import                      # ukáže nalezené pooly
+sudo zpool import -o readonly=on -R /mnt pool
+ls /mnt/pool                           # tvoje složky</pre>
+<p class="small">Šifrovanou složku odemkneš příkazem <code>sudo zfs load-key pool/Složka</code> (heslo ze záchranného listu) a <code>sudo zfs mount pool/Složka</code>. Záloha na NTFS disk je čitelná přímo ve Windows, záloha v cloudu programem <code>restic</code> s heslem ze záchranného listu.</p>
+
+<h2 id="faq">Časté otázky</h2>
+<div class="faq">
+<details><summary>Je Holbox zdarma?</summary><p>Ano, je to svobodný software (GPL v3). Vývoj můžeš podpořit dobrovolným příspěvkem.</p></details>
+<details><summary>Potřebuje NAS internet?</summary><p>Jen na aktualizace, cloudovou zálohu a vzdálený přístup. Instalace i běžný provoz fungují bez internetu.</p></details>
+<details><summary>Jaké disky koupit?</summary><p>Ideálně stejné disky určené do NASu (CMR, ne SMR), na SATA. Pro systém stačí malé SSD. Funguje i USB, ale SATA je spolehlivější a rychlejší.</p></details>
+<details><summary>Můžu později přidat disky?</summary><p>Ano: z jednoho disku uděláš zrcadlo, vytvoříš další pool, nebo pool zvětšíš postupnou výměnou disků za větší – průvodce ukáže, kolik místa přibude.</p></details>
+<details><summary>Co když vypadne proud?</summary><p>ZFS se po výpadku nepoškodí, nanejvýš chybí poslední vteřiny zápisu. S UPS se NAS včas a řádně vypne a po návratu proudu zase zapne.</p></details>
+<details><summary>Vidí autor moje data?</summary><p>Ne. NAS jen čtyřikrát denně anonymně ohlásí, že běží a jakou má verzi – bez osobních údajů a souborů. Vypneš to v <i>Nastavení → Anonymní statistika</i>. Podrobnosti v <a href="soukromi.html">Ochraně soukromí</a>.</p></details>
+<details><summary>Kolik spotřebuje proudu?</summary><p>Podle počítače a počtu disků – mini PC se SSD bere méně než starší skříň s pevnými disky. Ušetříš uspáváním pevných disků a plánem <i>Zapnutí a vypnutí</i> (třeba přes noc).</p></details>
+</div>
+
+<h2 id="omezeni">Známá omezení</h2>
+<ul>
+  <li><b>Wi-Fi</b> NAS nepoužívá – jen síťový kabel.</li>
+  <li><b>SMB1</b> je vypnuté z bezpečnostních důvodů – velmi stará zařízení (staré televize, tiskárny se skenováním do složky) se nepřipojí. Televizím pomůže DLNA.</li>
+  <li><b>Tiskový server</b> Holbox neobsahuje – dnešní tiskárny tisknou po síti přímo.</li>
+  <li><b>Secure Boot</b>: s ním je potřeba jednou potvrdit klíč na modré obrazovce MOK (heslo <code>holbox</code>).</li>
+  <li><b>Kvóty</b> uživatelů se projeví s malým zpožděním – ZFS je přepočítává průběžně.</li>
+  <li><b>Home Assistant</b> potřebuje procesor s virtualizací (VT-x/AMD-V zapnuté v BIOSu), <b>Immich</b> aspoň 4 GB volné paměti.</li>
+  <li>Holbox je <b>ve vývoji</b> a zkoušený hlavně na jednom skutečném počítači a virtuálních strojích (Proxmox, VMware ESXi). Zkoušej ho tam, kde o nic nepřijdeš, a zálohuj.</li>
+</ul>
+<p class="small">Nenašel jsi odpověď? Napiš z NASu tlačítkem <b>💬</b> v horní liště, nebo na <a href="./#kontakt">kontakt</a>.</p>
+</main>
+</div>
+
+<footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home je svobodný software pod licencí <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 nebo novější</a>, bez záruky. Název a logo Holbox NAS licence nezahrnuje.</span><span><a href="navod.html">Návod</a> · <a href="./#stav">Stav projektu</a> · <a href="soukromi.html">Ochrana soukromí</a> · <a href="zdroje.html">Zdrojové kódy</a> · Postaveno na Debianu a OpenZFS</span></div></footer>
+<script>/* světlý/tmavý režim – jako na hlavní stránce (platí do dalšího načtení) */
+document.getElementById("theme").onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==="dark":!matchMedia("(prefers-color-scheme: light)").matches;r.dataset.theme=d?"light":"dark"};</script>
+<script>/* anonymní počítadlo návštěv bez cookies – viz stránka soukromí; respektuje „nesledovat“ */(function(){try{var q=location.search,K="holbox-nepocitat";if(/[?&]nepocitat\b/.test(q)){localStorage.setItem(K,"1");history.replaceState(null,"",location.pathname+location.hash);alert("Tento prohlížeč se do návštěv a stažení nepočítá.")}if(/[?&]pocitat\b/.test(q)){localStorage.removeItem(K);history.replaceState(null,"",location.pathname+location.hash)}if(localStorage.getItem(K)){document.querySelectorAll('a[href^="/download/"]').forEach(function(a){a.href+="?n"});return}if(navigator.globalPrivacyControl||navigator.doNotTrack==="1")return;var b=JSON.stringify({p:location.pathname,r:document.referrer||""}),u="/api/stats/visit";if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([b],{type:"application/json"}));else fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true});}catch(e){}})();</script>
+</body>
+</html>

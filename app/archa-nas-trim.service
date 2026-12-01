@@ -1,0 +1,13 @@
+[Unit]
+Description=Holbox NAS – TRIM pro SSD (typy disků, průběžný TRIM poolů, USB adaptéry)
+After=local-fs.target systemd-udev-settle.service zfs-import.target
+ConditionPathExists=/opt/mininas/trim.py
+
+[Service]
+Type=oneshot
+LogLevelMax=notice
+SyslogLevel=notice
+ExecStart=/usr/bin/python3 /opt/mininas/trim.py apply
+
+[Install]
+WantedBy=multi-user.target

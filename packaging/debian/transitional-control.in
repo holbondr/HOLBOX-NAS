@@ -1,0 +1,9 @@
+Package: enterprise-nas
+Version: @VERSION@
+Section: oldlibs
+Priority: optional
+Architecture: all
+Maintainer: Holbox NAS <repo@holbox-nas.local>
+Depends: archa-nas (>= @VERSION@)
+Description: přechodový balíček – ENTERPRISE NAS se přejmenoval na Holbox NAS
+ Jen převede instalaci na nový balíček archa-nas. Lze bezpečně odebrat.

@@ -1,0 +1,19 @@
+[Unit]
+Description=Holbox NAS – virtuální stroj %i
+After=network-online.target zfs-mount.service zfs-volumes.target
+Wants=network-online.target
+# po 5 neúspěšných startech za 10 min to systemd vzdá (stav „chyba“ na stránce Aplikace)
+StartLimitIntervalSec=600
+StartLimitBurst=5
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/mininas/vm.py run %i
+ExecStop=/usr/bin/python3 /opt/mininas/vm.py stop %i
+ExecStopPost=/usr/bin/python3 /opt/mininas/vm.py poststop %i
+TimeoutStopSec=150
+Restart=on-failure
+RestartSec=15
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,20 @@
+# Interní poznámky a záznamy (hesla, IP, historie práce) – zůstávají jen lokálně
+README_INTERNI.md
+ZAZNAM_*.md
+PLAN_ZVEREJNENI.md
+REVIZE_*.md
+UX_TEST_*.md
+NAVRH_*.md
+
+# Výstupy sestavení a velká / pracovní data
+dist/
+youtube/
+zalohy-notebook/
+testdisky-192/
+navrhy-vzhledu-*/
+iso/branding/navrhy-loga-*
+web/zdroje/
+
+# Python
+__pycache__/
+*.pyc

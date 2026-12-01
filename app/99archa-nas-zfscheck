@@ -1,0 +1,4 @@
+// Holbox NAS: po každé instalaci balíčků (i unattended-upgrades) zkontrolovat modul ZFS pro nejnovější jádro
+DPkg::Post-Invoke { "if [ -f /opt/mininas/kernelcheck.py ]; then /usr/bin/python3 /opt/mininas/kernelcheck.py post-upgrade || true; fi"; };
+// Holbox NAS: systém na ZFS – před instalací balíčků stav systému pro návrat (bootenv.py; nejvýš 1× za 10 min)
+DPkg::Pre-Invoke { "if [ -f /opt/mininas/bootenv.py ]; then /usr/bin/python3 /opt/mininas/bootenv.py snapshot apt || true; fi"; };

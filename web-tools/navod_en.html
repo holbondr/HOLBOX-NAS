@@ -1,0 +1,155 @@
+<div class="doc-hero"><div class="wrap">
+  <span class="kicker">Guide</span><h1>Using Holbox NAS</h1>
+  <p>From the first connection to backups and replacing a disk – short and step by step. Installing from a USB stick is described on the <a href="./#instalace">main page</a>.</p>
+</div></div>
+
+<div class="wrap doc">
+<aside class="toc"><b>Contents</b>
+  <a href="#first-steps">First steps</a>
+  <a href="#connect">Connecting to folders</a>
+  <a href="#users">Users and permissions</a>
+  <a href="#backups">Backups</a>
+  <a href="#disk">Replacing a disk</a>
+  <a href="#updates">Updates</a>
+  <a href="#remote">Access from outside</a>
+  <a href="#vm">Virtual machine</a>
+  <a href="#trouble">When something breaks</a>
+  <a href="#rescue">Data without Holbox</a>
+  <a href="#faq">FAQ</a>
+  <a href="#limits">Known limitations</a>
+</aside>
+<main>
+
+<h2 id="first-steps">First steps after installation</h2>
+<p>After the first-run wizard the NAS is ready. We recommend doing these five things right away:</p>
+<ol>
+  <li><b>Fixed address</b> – <i>Settings → Network</i>, or an address reservation in your router. The address then never changes and mapped drives keep working.</li>
+  <li><b>Notifications</b> – <i>Notifications</i>: Telegram or e-mail. You learn about a failing disk or a failed backup at once.</li>
+  <li><b>Data backup</b> – <i>Backup</i>: to a USB disk, a second Holbox or the cloud (see <a href="#backups">Backups</a>).</li>
+  <li><b>Settings backup</b> – <i>Settings → Settings backup → Download settings backup</i>. Keep the file outside the NAS – after a reinstall it brings back users, folders and jobs.</li>
+  <li><b>HTTPS without warnings</b> – <i>Settings → HTTPS certificate</i>: download the NAS certificate and install it on your computer as the page describes.</li>
+</ol>
+
+<h2 id="connect">Connecting to shared folders</h2>
+<p>Replace <code>holbox</code> with your NAS name or its address (e.g. <code>192.168.1.50</code>). The name and password are a user from <i>Users</i>, not the administrator account.</p>
+<div class="grid2">
+  <div class="card"><h3>Windows</h3><ol>
+    <li>File Explorer → <b>This PC → Map network drive</b>.</li>
+    <li>Folder: <code>\\holbox\Photos</code>, tick <b>Reconnect at sign-in</b>.</li>
+    <li>Enter the NAS user name and password and tick <b>Remember</b>.</li></ol>
+    <p class="small">Older file versions: right-click the folder → <b>Properties → Previous Versions</b> (from snapshots).</p></div>
+  <div class="card"><h3>Mac</h3><ol>
+    <li>Finder → <b>Go → Connect to Server…</b> (⌘K).</li>
+    <li>Address: <code>smb://holbox.local/Photos</code></li>
+    <li>Enter the name and password, optionally save them in the keychain.</li></ol>
+    <p class="small">Time Machine: turn on <b>Mac backup (Time Machine)</b> for the shared folder and pick it on the Mac in <i>Settings → Time Machine</i>.</p></div>
+  <div class="card"><h3>Linux</h3><ul>
+    <li>File manager (Dolphin, Nautilus): address <code>smb://holbox.local/Photos</code>.</li>
+    <li>NFS: allow the computer on the share and mount <code>mount -t nfs holbox.local:/pool/Photos /mnt/photos</code> (the path is the folder location on the NAS).</li></ul></div>
+  <div class="card"><h3>Phone</h3><ul>
+    <li><b>iPhone, iPad:</b> Files app → ⋯ → <b>Connect to Server</b> → <code>smb://192.168.1.50</code>.</li>
+    <li><b>Android:</b> a file manager with SMB support (e.g. Material Files or CX File Explorer) → new SMB network location.</li>
+    <li>Phone photos automatically: the <b>Immich</b> app (<i>Apps</i>).</li></ul></div>
+</div>
+<p class="small">TVs and players: tick <b>For TVs (DLNA)</b> on the shared folder – the TV, Kodi or VLC finds films and music by itself.</p>
+
+<h2 id="users">Users and permissions</h2>
+<ul>
+  <li><b>Users</b> – every family member or computer gets its own name and password. Optionally a <b>quota</b> (how much space they may use).</li>
+  <li><b>Shared folders</b> – for each folder you choose who may read and who may write. Groups save clicks for several people.</li>
+  <li><b>Recycle bin</b> – keep it on: whatever someone deletes over the network you get back up to 30 days later (<i>Recycle bin</i>).</li>
+  <li><b>Encrypted folder</b> – for sensitive documents. Nobody can read it without the password; <b>forgotten password = lost data</b>, print the rescue sheet.</li>
+</ul>
+
+<h2 id="backups">Backups – so you never lose data</h2>
+<p>RAID protects against a failed disk, snapshots against deletion and ransomware. Against fire, theft or a failure of the whole NAS only a <b>backup somewhere else</b> helps. The proven <b>3-2-1</b> rule: 3 copies of your data, on 2 different devices, 1 outside the house.</p>
+<div class="grid3">
+  <div class="card"><h3>USB disk</h3><p>The simplest. <i>Backup → USB disk → Prepare for backups…</i>, pick folders and a schedule. The NAS mounts the disk, backs up and ejects it – then you can unplug it and keep it elsewhere.</p></div>
+  <div class="card"><h3>Second Holbox</h3><p>For example at your parents'. <i>Backup → Another Holbox</i>: a wizard on both NASes, pairing with a one-time code, over the internet safely via Tailscale without opening ports.</p></div>
+  <div class="card"><h3>Backblaze B2 cloud</h3><p>Data is encrypted already on the NAS, only changes are uploaded. Holbox shows a price estimate. Print the <b>rescue sheet</b> with the password – without it nobody can restore the backup.</p></div>
+</div>
+<p><b>Try a restore</b> at least once: <i>Backup → Browse and restore…</i> and bring back one file. A backup you cannot restore from is not a backup.</p>
+
+<h2 id="disk">Replacing a disk</h2>
+<ol>
+  <li>The NAS sends a notification and the disk in <i>Storage &amp; disks</i> turns red (or yellow when it is just ageing).</li>
+  <li>The <b>Find disk</b> button blinks its LED – you pull the right one. The bay and the serial number shown for the disk help too.</li>
+  <li>The new disk must be <b>the same size or larger</b>. Plug it in (into the same bay or a free port).</li>
+  <li>Click <b>Replace…</b> on the failed disk, choose the new one and confirm. ZFS rebuilds the data by itself (several hours for large disks); the NAS keeps working meanwhile.</li>
+</ol>
+<p class="small">A single-disk pool has no protection – after a failure only a backup helps. You can add a second disk at any time and turn the pool into a mirror.</p>
+
+<h2 id="updates">Updates</h2>
+<ul>
+  <li><i>Updates → Check → Update</i>. Holbox and Debian in one step; the system state is saved before every change.</li>
+  <li>After an update the NAS checks that everything works. If not, it <b>returns to the previous version</b> by itself.</li>
+  <li>Manually: <i>Updates → Roll back Holbox NAS</i> or <i>Roll back the whole system</i>.</li>
+  <li>What's new: the <b>Changes</b> button on the Updates page.</li>
+</ul>
+
+<h2 id="remote">Access from outside</h2>
+<p><b>Don't expose</b> the administration or the folders to the internet by forwarding ports in your router. The safe way is <b>Tailscale</b> (a private network, free for home use): <i>Settings → Network → Remote access</i>, sign the NAS in to your Tailscale account and install the same app on your phone or laptop. You then reach the NAS from anywhere as if you were at home.</p>
+
+<h2 id="vm">Holbox in a virtual machine</h2>
+<p>Holbox also runs as a virtual machine – it is tested on <b>Proxmox</b> and <b>VMware ESXi 8</b>. It recognises the VM by itself: it marks the disks as virtual (no SMART or spin-down), installs the hypervisor agent (VMware Tools, QEMU agent) and leaves powering on to the hypervisor.</p>
+<ul>
+  <li><b>System:</b> a virtual disk of at least 16 GB, UEFI firmware.</li>
+  <li><b>Data:</b> one virtual disk on the hypervisor's protected storage is enough. ZFS always detects an error in the data, but the repair comes from the protection of the storage underneath. Several virtual disks on the same storage do not add protection.</li>
+  <li><b>Memory:</b> reserve all of it (ZFS uses it as a cache), at least 4 GB.</li>
+  <li><b>Growing a disk:</b> after you enlarge a virtual disk, Storage offers a <i>Use it now</i> button.</li>
+  <li><b>Snapshots and backups of the whole VM</b> are safe – ZFS is always consistent on disk. Delete snapshots after the backup.</li>
+  <li>Set the <b>power schedule</b> and the <b>UPS</b> in the hypervisor, not in Holbox.</li>
+</ul>
+<details><summary>VMware ESXi – recommended settings</summary><ul>
+  <li>Guest OS <i>Debian 12 64-bit</i> (or newer), EFI firmware.</li>
+  <li>Disk controller <i>VMware Paravirtual</i>, network adapter <i>VMXNET 3</i>.</li>
+  <li>In <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> add <code>disk.EnableUUID = TRUE</code>. The disks then have a serial number and pools reconnect by themselves after a restart. Without it Holbox shows a notice in Storage.</li>
+  <li>With <i>Thin</i> disks keep an eye on the datastore – when it runs out of space, ESXi pauses the virtual machine.</li>
+</ul></details>
+
+<h2 id="trouble">When something breaks</h2>
+<p class="warnbox"><b>Prepare in advance:</b> a data backup, the <b>settings backup file</b> and, for encrypted folders and the cloud backup, the <b>rescue sheet with the password</b>. Keep them outside the NAS.</p>
+<div class="faq">
+<details><summary>💽 A data disk failed</summary><p>A protected pool (mirror, RAIDZ) keeps running. See <a href="#disk">Replacing a disk</a>. Restore an unprotected pool from the backup.</p></details>
+<details><summary>🖥️ The system disk failed</summary><p>The data on the data disks is still there. Replace the system disk and install Holbox from the ISO – choose the new disk (the installer does not touch data disks). In the wizard choose <b>Restore settings from backup…</b> and import the pool (or later in <i>Storage &amp; disks</i> – found pool → Import…).</p></details>
+<details><summary>🧰 The whole computer died</summary><p>Move the data disks to another computer (order and ports don't matter) and continue as with the system disk. With Secure Boot on, a blue MOK screen appears once – password <code>holbox</code>.</p></details>
+<details><summary>🗑️ Deleted or overwritten files</summary><p>Fastest: <i>Restore…</i> in the menu – type part of the name and Holbox finds the file in the recycle bin, snapshots and backups and puts it back in its original place – nothing gets overwritten. In Windows also <b>Previous Versions</b>.</p></details>
+<details><summary>🚨 Ransomware guard alarm</summary><p>Disconnect the infected computer from the network and clean it. On the NAS open <i>Ransomware guard</i>: it shows the affected folders and restores them from the snapshot before the attack with one button. The computer and the user stay blocked until you click <b>Unblock and end the alarm</b>.</p></details>
+<details><summary>⬆️ Something is broken after an update</summary><p>The NAS rolls back by itself when an update fails. Otherwise <i>Updates → Roll back</i>. If even the web does not open: on the NAS console (monitor and keyboard, log in as <b>root</b>) run <code>holbox-nas-rollback</code>.</p></details>
+<details><summary>🔑 Forgotten administrator password</summary><p>On the NAS console as root: <code>holbox-nas-factory-reset</code>. Settings go back to defaults, <b>the data in the pools stays</b> and the wizard offers to import it; then restore your settings backup. Lost phone with 2FA: <code>holbox-nas-2fa-off</code> only turns two-factor login off.</p></details>
+<details><summary>🔎 I can't find the NAS on the network</summary><p>After boot the NAS shows its address on its monitor. Otherwise find it in your router's list of connected devices (<code>holbox</code>). Check the cable – the NAS does not use Wi-Fi.</p></details>
+<details><summary>🪟 Windows won't connect to a folder</summary><p>Use the IP address (<code>\\192.168.1.50\Photos</code>). Use a user from <i>Users</i>, not the administrator account. If Windows offers another saved password: Control Panel → Credential Manager → remove the NAS entry. Holbox does not allow the obsolete SMB1 protocol – very old devices won't connect.</p></details>
+<details><summary>🐢 Copying is slow</summary><p>A 1 Gb/s network does about 110 MB/s. Common culprits are Wi-Fi on the computer, a network running at only 100 Mb/s (old cable or switch) or SMR disks. Many small files are always slower than one big file.</p></details>
+</div>
+
+<h2 id="rescue">Data without Holbox</h2>
+<p>Holbox uses no proprietary format. A pool is plain <b>OpenZFS</b> – any Linux with ZFS can read it (for example Ubuntu from a USB stick with the <code>zfsutils-linux</code> package):</p>
+<pre>sudo zpool import                      # lists the pools found
+sudo zpool import -o readonly=on -R /mnt pool
+ls /mnt/pool                           # your folders</pre>
+<p class="small">Unlock an encrypted folder with <code>sudo zfs load-key pool/Folder</code> (password from the rescue sheet) and <code>sudo zfs mount pool/Folder</code>. A backup on an NTFS disk opens directly in Windows, a cloud backup with the <code>restic</code> program and the password from the rescue sheet.</p>
+
+<h2 id="faq">Frequently asked questions</h2>
+<div class="faq">
+<details><summary>Is Holbox free?</summary><p>Yes, it is free software (GPL v3). You can support development with a voluntary contribution.</p></details>
+<details><summary>Does the NAS need the internet?</summary><p>Only for updates, the cloud backup and remote access. Installation and everyday use work without the internet.</p></details>
+<details><summary>Which disks should I buy?</summary><p>Ideally identical NAS disks (CMR, not SMR) on SATA. A small SSD is enough for the system. USB works too, but SATA is more reliable and faster.</p></details>
+<details><summary>Can I add disks later?</summary><p>Yes: turn a single disk into a mirror, create another pool, or grow a pool by replacing its disks with larger ones one by one – the wizard shows how much space you gain.</p></details>
+<details><summary>What if the power goes out?</summary><p>ZFS does not get damaged by an outage; at most the last seconds of writes are missing. With a UPS the NAS shuts down cleanly in time and starts again when power returns.</p></details>
+<details><summary>Can the author see my data?</summary><p>No. Four times a day the NAS anonymously reports only that it is running and which version it has – no personal data, no files. Turn it off in <i>Settings → Anonymous statistics</i>. Details in the <a href="privacy.html">Privacy policy</a>.</p></details>
+<details><summary>How much power does it use?</summary><p>It depends on the computer and the number of disks – a mini PC with SSDs uses less than an older tower with hard disks. Spinning hard disks down and a <i>Power on &amp; off</i> schedule (e.g. overnight) save energy.</p></details>
+</div>
+
+<h2 id="limits">Known limitations</h2>
+<ul>
+  <li><b>Wi-Fi</b> is not used by the NAS – network cable only.</li>
+  <li><b>SMB1</b> is off for security reasons – very old devices (old TVs, printers scanning to a folder) won't connect. DLNA helps for TVs.</li>
+  <li><b>Print server</b> is not part of Holbox – today's printers print over the network directly.</li>
+  <li><b>Secure Boot</b>: with it you confirm a key once on the blue MOK screen (password <code>holbox</code>).</li>
+  <li>User <b>quotas</b> take effect with a short delay – ZFS updates them continuously.</li>
+  <li><b>Home Assistant</b> needs a CPU with virtualization (VT-x/AMD-V enabled in BIOS), <b>Immich</b> at least 4 GB of free memory.</li>
+  <li>Holbox is <b>in development</b> and tested mainly on one real computer and virtual machines (Proxmox, VMware ESXi). Try it where you cannot lose anything, and keep backups.</li>
+</ul>
+<p class="small">Didn't find an answer? Write from the NAS with the <b>💬</b> button in the top bar, or see <a href="./#kontakt">contact</a>.</p>
+</main>
+</div>

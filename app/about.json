@@ -1,0 +1,195 @@
+{
+ "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
+ "updated": "2026-11-29",
+ "built_with": {
+  "cs": [
+   "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
+   "Bezpečnost: web běží jako neprivilegovaný uživatel archa, operace roota dělá ověřený pomocník archa-nas-helper",
+   "Virtuální stroje: QEMU/KVM řízené vlastním skriptem (bez libvirtu)",
+   "UPS: Network UPS Tools (NUT) – ovladače pro USB, SNMP i síťové servery UPS",
+   "iSCSI: LIO v jádře Linuxu (rtslib), disky jako ZFS zvoly",
+   "Distribuce: balíček .deb z vlastního podepsaného APT repozitáře, offline instalační ISO (Debian installer)"
+  ],
+  "en": [
+   "Web administration: Python 3 + Flask (server), plain HTML, CSS and JavaScript without frameworks (browser)",
+   "Security: the web runs as the unprivileged user archa; root operations go through the verified helper archa-nas-helper",
+   "Virtual machines: QEMU/KVM driven by our own script (no libvirt)",
+   "UPS: Network UPS Tools (NUT) – drivers for USB, SNMP and network UPS servers",
+   "iSCSI: LIO in the Linux kernel (rtslib), disks as ZFS zvols",
+   "Distribution: .deb package from our own signed APT repository, offline installation ISO (Debian installer)"
+  ]
+ },
+ "done": [
+  {
+   "cs": "Správce souborů – dva panely v Prohlížeči souborů: kopírování, přesun, přejmenování, nová složka a mazání do koše přímo na NASu, úlohy na pozadí s průběhem",
+   "en": "File manager – two panes in the File browser: copy, move, rename, new folder and delete to the recycle bin right on the NAS, background tasks with progress"
+  },
+  {
+   "cs": "Pro televize (DLNA) u sdílené složky; hlídač ransomwaru hlídá i složky Syncthingu (při poplachu ho zastaví); prostředí aplikací v záloze nastavení",
+   "en": "For TVs (DLNA) on shared folders; the ransomware guard also watches Syncthing folders (stops it on alarm); app environment in the settings backup"
+  },
+  {
+   "cs": "Aplikace jako dlaždice + Immich (fotky z mobilů) a Syncthing (synchronizace složek) v odděleném prostředí s Dockerem, vždy nejnovější verze, snapshot před aktualizací; nic z toho není v instalaci předem",
+   "en": "Apps as tiles + Immich (photos from phones) and Syncthing (folder sync) in a separate Docker environment, always the latest version, snapshot before updates; none of it is installed beforehand"
+  },
+  {
+   "cs": "Diagnostika ke zprávě autorovi: zaškrtnutím se přiloží stav disků, záloh a chyby z logů, citlivé údaje se nahradí už v NASu, náhled před odesláním, na serveru se maže po 30 dnech",
+   "en": "Diagnostics with a message to the author: tick to attach disk and backup status and log errors, sensitive data replaced on the NAS, preview before sending, deleted on the server after 30 days"
+  },
+  {
+   "cs": "Vyhledávání v horní liště (Ctrl+K, na telefonu v menu): funkce a nastavení podle běžných slov, složky, sdílení, uživatelé, disky, zálohy – klik otevře správné místo; hledání souboru předá do Obnovit…",
+   "en": "Search in the top bar (Ctrl+K, in the menu on a phone): functions and settings by everyday words, folders, shares, users, disks, backups – a click opens the right place; file search goes to Restore…"
+  },
+  {
+   "cs": "Přehled: souhrn stavu NASu na jedné stránce – co vyžaduje pozornost, místo, disky s teplotou, zálohy, aktualizace, Home Assistant, upozornění (Telegram / e-mail ZAP-VYP); na kartě poolu malé šuplíky jeho disků podle skupin (RAIDZ / zrcadlo / náhradní) s barvou stavu",
+   "en": "Overview: NAS status on one page – what needs attention, space, disks with temperature, backups, updates, Home Assistant, notifications (Telegram / e-mail ON-OFF); each pool card shows its disks as small bays grouped by RAIDZ / mirror / spare, coloured by state"
+  },
+  {
+   "cs": "Úložiště ZFS: průvodce vytvořením poolu s doporučením RAIDu (zrcadlo, RAIDZ1–3, náhradní disk), rozšíření poolu, zrcadlo k poolu s jedním diskem (ochrana dodatečně), výměna a odebrání disku, zvětšení poolu výměnou za větší disky (průvodce spočítá, kolik místa přibude), import a odpojení poolu, upozornění na pool bez ochrany",
+   "en": "ZFS storage: pool creation wizard with RAID recommendation (mirror, RAIDZ1–3, hot spare), pool expansion, mirroring a single-disk pool (add protection later), disk replacement and removal, growing a pool by replacing disks with larger ones (the wizard calculates the gained space), pool import and export, warning for a pool without redundancy"
+  },
+  {
+   "cs": "Disky: šuplíky s barevným stavem a blikající LED aktivity, pořadí šuplíků měnitelné přetažením myší nebo šipkami (zámek proti nechtěnému přesunu), tlačítko Najdi disk rozbliká kontrolku disku ve skříni, vlastní pozice disku ve skříni (ukáže se i v upozornění, při výměně ve stejné šachtě ji nový disk převezme), SMART údaje, pravidelné SMART testy, měsíční kontrola dat (scrub), poškozený blok Holbox sám opraví a ověří kontrolou dat (varuje až při opakování), opotřebení disků (SSD) a provoz vůči životnosti (HDD) v přehledech SMART",
+   "en": "Disks: drive bays with coloured status and blinking activity LEDs, bay order changeable by drag & drop or arrows (lock against accidental moves), a Find disk button blinks the disk's light in the case, own disk location in the case (also shown in alerts, taken over by the new disk when replaced in the same bay), SMART data, scheduled SMART tests, monthly data check (scrub), a corrupted block is repaired and verified by a data check automatically (alert only if it repeats), disk wear (SSD) and usage against expected lifetime (HDD) in SMART overviews"
+  },
+  {
+   "cs": "Uspávání pevných disků (HDD) po 10 / 30 / 60 minutách nečinnosti – jen mechanické disky, systémový disk se neuspává, platí i pro později zapojené disky",
+   "en": "Hard disk (HDD) spin-down after 10 / 30 / 60 minutes of inactivity – mechanical disks only, the system disk is never spun down, applies to disks connected later too"
+  },
+  {
+   "cs": "Složky a místo: datasety s kvótami a kompresí, stránka Využití místa s grafy vývoje a průzkumem, co ve složce zabírá místo (podsložky, největší soubory)",
+   "en": "Folders and space: datasets with quotas and compression, Space usage page with history charts and an explorer of what takes up space in a folder (subfolders, largest files)"
+  },
+  {
+   "cs": "Sdílení: SMB (Windows, Mac) a NFS (Linux), oprávnění pro všechny, vybrané uživatele nebo skupiny, uživatelé NASu se skupinami a kvótami na uživatele; záloha Macu přes Time Machine (Mac najde NAS sám, volitelný limit místa)",
+   "en": "Sharing: SMB (Windows, Mac) and NFS (Linux), permissions for everyone, selected users or groups, NAS users with groups and per-user quotas; Mac backup with Time Machine (the Mac finds the NAS on its own, optional space limit)"
+  },
+  {
+   "cs": "iSCSI disky pro Windows: tenké přidělení místa (zabírá se jen to, co je na disku), jeden disk = jeden počítač s heslem CHAP, návod k připojení, zvětšení disku",
+   "en": "iSCSI disks for Windows: thin provisioning (only data on the disk uses space), one disk = one computer with a CHAP password, connection guide, disk enlargement"
+  },
+  {
+   "cs": "Snapshoty: ruční i automatické (hodinové/denní), procházení a obnova souborů, Předchozí verze ve Windows",
+   "en": "Snapshots: manual and automatic (hourly/daily), browse and restore files, Previous Versions in Windows"
+  },
+  {
+   "cs": "Koš ve sdílených složkách: smazané soubory jdou obnovit na původní místo, vidět je kdo a kdy je smazal, automatické mazání po 30 dnech (nastavitelné), u nových sdílených složek zapnutý automaticky",
+   "en": "Recycle bin for shared folders: deleted files can be restored to their original place, shows who deleted them and when, automatic deletion after 30 days (adjustable), on automatically for new shared folders"
+  },
+  {
+   "cs": "Zálohování: na jiný pool / USB disk (sám ho připojí a po záloze odpojí, počká na zapojení, záloha hned po zapojení), na externí disk NTFS čitelný ve Windows (verze, nezměněné soubory jen jednou), na jiný NAS se ZFS přes SSH, rsync, do cloudu Backblaze B2 (šifrovaně, jen změny, odhad ceny, záchranný list); plán a historie; na ZFS (pool, jiný Holbox) i disky virtuálních strojů a iSCSI; po návratu složky ke staršímu snapshotu záloha sama začne znovu a staré verze odloží",
+   "en": "Backup: to another pool / USB disk (attached and detached automatically, waits for the disk, backup right after plugging in), to an external NTFS disk readable in Windows (versions, unchanged files stored once), to another NAS with ZFS over SSH, rsync, to the Backblaze B2 cloud (encrypted, changes only, cost estimate, rescue sheet); schedule and history; on ZFS (pool, another Holbox) also virtual machine and iSCSI disks; after a folder is rolled back to an older snapshot the backup starts over by itself and keeps the old versions aside"
+  },
+  {
+   "cs": "Prohlížeč souborů: procházení, náhledy (i fotky HEIC z iPhonu, na přání i náhledy videí), stažení souborů i složek jako ZIP",
+   "en": "File browser: browsing, previews (incl. HEIC photos from iPhone, video thumbnails on request), download of files and folders as ZIP"
+  },
+  {
+   "cs": "Aplikace: Home Assistant jako virtuální stroj na pár kliknutí, snapshoty jeho disku a zálohy na NAS; obnova disku ze zálohy (i iSCSI disků)",
+   "en": "Apps: Home Assistant as a virtual machine in a few clicks, snapshots of its disk and backups to the NAS; restoring the disk from a backup (also iSCSI disks)"
+  },
+  {
+   "cs": "Upozornění: zvoneček v liště + Telegram bot + e-mail v HTML (Gmail s průvodcem heslem aplikace, Seznam, vlastní server) – disky, pooly, zálohy, aktualizace, přihlašování – v jazyce rozhraní (česky nebo anglicky)",
+   "en": "Alerts: bell in the top bar + Telegram bot + HTML e-mail (Gmail with an app-password guide, Seznam, own server) – disks, pools, backups, updates, sign-ins – in the language of the interface (English or Czech)"
+  },
+  {
+   "cs": "UPS: Eaton, APC, CyberPower i levné UPS na USB, UPS se síťovou kartou (SNMP) nebo UPS hlídaná jiným NASem (Synology, TrueNAS, Proxmox); stav baterie na Přehledu, upozornění na výpadek a návrat proudu, řádné vypnutí po nastavené době nebo při slabé baterii (nejdřív Home Assistant), vypnutí výstupu UPS a zapnutí po návratu proudu, sdílení UPS s dalšími zařízeními",
+   "en": "UPS: Eaton, APC, CyberPower and budget USB UPSes, UPS with a network card (SNMP) or a UPS monitored by another NAS (Synology, TrueNAS, Proxmox); battery status on the Overview, alerts on power loss and return, clean shutdown after a set time or at low battery (Home Assistant first), UPS output switch-off and power-on when power returns, sharing the UPS with other devices"
+  },
+  {
+   "cs": "Aktualizace: jedním kliknutím, hodinová kontrola nových verzí, kontrola po aktualizaci – když nová verze nenaběhne nebo nefunguje některá stránka správy, NAS se sám vrátí na předchozí; ruční návrat a záloha nastavení před každou aktualizací; automatické bezpečnostní aktualizace a restart v okně údržby",
+   "en": "Updates: one click, hourly check for new versions, a check after the update – if a new version does not start or a management page fails, the NAS rolls back by itself; manual roll-back and a settings backup before every update; automatic security updates and restart in a maintenance window"
+  },
+  {
+   "cs": "Pojistky ZFS: systém na ZFS (instalace z ISO) se stavy systému před každou aktualizací a automatickým návratem, když nový stav nenaběhne; nové jádro se jen vyzkouší, modul ZFS se hlídá a při startu sestaví, pooly se připojí i po výpadku proudu; funguje i se zapnutým Secure Bootem – modul ZFS je podepsaný vlastním klíčem NASu, ten se jednou potvrdí při startu (návod na obrazovce i na Přehledu)",
+   "en": "ZFS safeguards: system on ZFS (ISO install) with system states before every update and automatic return if a new state does not start; a new kernel is only trialled, the ZFS module is watched and built at boot, pools mount even after a power cut; works with Secure Boot enabled too – the ZFS module is signed with the NAS's own key, confirmed once at boot (instructions on screen and on the Overview)"
+  },
+  {
+   "cs": "Bezpečnost: dvoufázové ověření (Google Authenticator), blokace po 5 špatných přihlášeních, HTTPS s vlastní certifikační autoritou, historie akcí",
+   "en": "Security: two-factor authentication (Google Authenticator), lockout after 5 failed sign-ins, HTTPS with its own certificate authority, action history"
+  },
+  {
+   "cs": "Logy systému: záznamy všech služeb NASu bez SSH – filtr závažnosti a období (i předchozí start před pádem), hledání, sledování živě, stažení; soubory logů Samby a aktualizací; protokol změn ve sdílení (kdo vytvořil, změnil, přejmenoval nebo smazal soubor); automatické mazání starých logů (systém 3 měsíce / 1 GB, protokol 6 měsíců / 500 MB, nastavitelné)",
+   "en": "System logs: records of all NAS services without SSH – severity and period filters (incl. the previous boot before a crash), search, live follow, download; Samba and update log files; change log for shares (who created, modified, renamed or deleted a file); automatic deletion of old logs (system 3 months / 1 GB, change log 6 months / 500 MB, adjustable)"
+  },
+  {
+   "cs": "Nastavení: síť (DHCP / pevná IP s 90s pojistkou, záložní DHCP pro novou síťovou kartu), název, záloha a obnova celého nastavení jedním souborem (včetně Home Assistanta)",
+   "en": "Settings: network (DHCP / static IP with a 90 s safety net, fallback DHCP for a new network card), name, backup and restore of all settings in one file (including Home Assistant)"
+  },
+  {
+   "cs": "Ovládání: průvodce prvním spuštěním, čeština i angličtina (i srozumitelné české hlášky ZFS), časové pásmo podle prohlížeče, tmavý, tyrkysový i světlý vzhled, restart a vypnutí z webu",
+   "en": "Usability: first-run wizard, Czech and English (incl. plain-language ZFS messages), time zone from your browser, dark, teal and light theme, restart and shutdown from the web"
+  },
+  {
+   "cs": "Zpráva autorovi: nápad nebo chyba přímo z NASu (okno ⓘ), odpověď přijde zpátky do NASu do zvonečku, konverzace v Moje zprávy",
+   "en": "Message to the author: ideas or bugs straight from the NAS (ⓘ dialog), the reply comes back to the NAS bell, conversation in My messages"
+  },
+  {
+   "cs": "Instalace: offline instalační ISO (Debian 13) s vlastním vzhledem, systém se sám přestěhuje na ZFS (vše v úvodní obrazovce), po instalaci aktualizace z podepsaného repozitáře",
+   "en": "Installation: offline install ISO (Debian 13) with its own look, the system moves itself to ZFS (all inside the splash screen), then updates from the signed repository"
+  },
+  {
+   "cs": "Anonymní statistika: 4× denně anonymní hlášení „NAS běží“ s verzí, vypnutelné v Nastavení",
+   "en": "Anonymous statistics: an anonymous “NAS is running” report 4× a day with the version, can be turned off in Settings"
+  },
+  {
+   "cs": "Plán zapnutí a vypnutí: NAS se vypíná a zapíná sám podle rozvrhu (budík desky), zkouška, jestli to deska umí, a rady pro BIOS",
+   "en": "Power on/off schedule: the NAS switches itself off and on by a timetable (board wake-up alarm), a test whether the board supports it, and BIOS tips"
+  },
+  {
+   "cs": "Tovární nastavení: návrat do stavu po instalaci se zachováním sítě a dat v poolech (volitelně i smazání dat), průvodce třemi kroky, zámek průvodce prvním spuštěním na prohlížeč, konzolový příkaz holbox-nas-factory-reset",
+   "en": "Factory reset: back to the post-install state keeping the network and pool data (optionally erasing data), three-step guide, first-run wizard locked to the resetting browser, console command holbox-nas-factory-reset"
+  },
+  {
+   "cs": "Vzdálený přístup přes Tailscale (bez otevírání portů, přihlášení odkazem nebo QR kódem) a záloha na jiný Holbox – průvodce spárováním jednorázovým kódem, spárovaný Holbox smí jen ukládat zálohy do své složky; přijaté zálohy jde procházet a stáhnout (soubory i složky jako ZIP)",
+   "en": "Remote access via Tailscale (no open ports, sign-in by link or QR code) and backup to another Holbox – pairing guide with a one-time code, the paired Holbox may only store backups in its own folder; received backups can be browsed and downloaded (files, folders as ZIP)"
+  },
+  {
+   "cs": "Šifrované složky: zaškrtávátko „Šifrovat“ s heslem, zamknout / odemknout, změna hesla, volitelné automatické odemykání po startu, záchranný list s heslem; zálohy šifrované složky (USB disk, jiný Holbox) zůstávají zašifrované",
+   "en": "Encrypted folders: an “Encrypt” checkbox with a password, lock / unlock, password change, optional automatic unlocking at startup, a recovery sheet with the password; backups of an encrypted folder (USB disk, another Holbox) stay encrypted"
+  },
+  {
+   "cs": "Vzhled: tmavý (výchozí), tyrkysový a světlý – přepínání tlačítkem v horní liště",
+   "en": "Themes: dark (default), teal and light – switch with the button in the top bar"
+  },
+  {
+   "cs": "Oznámení od autora: důležitá zpráva (česky / anglicky) jako pruh pod horní lištou a ve zvonečku, jen s platným podpisem z aktualizačního serveru; „Rozumím“ ji schová",
+   "en": "Messages from the author: an important notice (Czech / English) as a strip under the top bar and in the bell, only with a valid signature from the update server; “Got it” hides it"
+  },
+  {
+   "cs": "Ochrana dat na Přehledu: u každé složky poslední snapshot a poslední záloha mimo tento disk; složky bez zálohy nebo se selhanou zálohou nahoře s tlačítkem na nápravu",
+   "en": "Data protection on the Overview: for every folder the latest snapshot and the latest backup outside this disk; folders without a backup or with a failed one on top with a button to fix it"
+  },
+  {
+   "cs": "Obnova ze zálohy na USB disk: Procházet a obnovit… – soubor nebo složka zpět na původní místo jedním tlačítkem, nebo stažení",
+   "en": "Restore from a USB disk backup: Browse and restore… – a file or folder back to its original place with one button, or download it"
+  },
+  {
+   "cs": "Snazší ovládání pro začátečníky (podle testu nového uživatele): nová složka rovnou sdílená se snapshoty, přístup do složek u uživatele, příprava USB disku pro zálohy přímo v okně zálohy",
+   "en": "Easier for beginners (based on a new-user test): a new folder is shared with snapshots right away, folder access set at the user, a USB backup disk prepared right in the backup window"
+  },
+  {
+   "cs": "Hlídač ransomwaru: návnady, vzkazy s výkupným, typické koncovky a lavina změn → snapshot, zablokování počítače, upozornění a obnova zasažených souborů jedním tlačítkem",
+   "en": "Ransomware guard: decoys, ransom notes, typical extensions and a flood of changes → snapshot, computer blocked, notification and one-click restore of affected files"
+  },
+  {
+   "cs": "Obnovit…: jeden průvodce pro všechny obnovy a hledání souboru v koši, snapshotech i zálohách na USB",
+   "en": "Restore…: one wizard for every kind of restore, and file search across the recycle bin, snapshots and USB backups"
+  },
+  {
+   "cs": "TRIM pro SSD: typ disku (HDD / SSD / NVMe) podle SMART, průběžný TRIM u poolů se SSD, měsíční úplný TRIM, zkouška USB adaptéru na prázdném disku (TRIM přes ověřený adaptér)",
+   "en": "TRIM for SSDs: disk type (HDD / SSD / NVMe) from SMART, continuous TRIM for pools with SSDs, monthly full TRIM, USB adapter test on an empty disk (TRIM via a verified adapter)"
+  }
+ ],
+ "todo": [
+  {
+   "cs": "Další aplikace v katalogu (Jellyfin, Vaultwarden, Paperless-ngx…)",
+   "en": "More catalog apps (Jellyfin, Vaultwarden, Paperless-ngx…)"
+  }
+ ],
+ "license": {
+  "cs": "Svobodný software pod licencí GNU GPL verze 3 nebo novější (GPL-3.0-or-later). Bez jakékoli záruky. Název a logo Holbox NAS licence nezahrnuje.",
+  "en": "Free software under the GNU GPL version 3 or later (GPL-3.0-or-later). Without any warranty. The Holbox NAS name and logo are not covered by the licence.",
+  "copyright": "© 2026 Ondrej Holba"
+ }
+}

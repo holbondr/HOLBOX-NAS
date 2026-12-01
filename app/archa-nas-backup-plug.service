@@ -1,0 +1,11 @@
+[Unit]
+Description=Holbox NAS – záloha po zapojení disku (udev)
+After=zfs.target
+
+[Service]
+# běží každých pár minut: běžné „Starting/Finished“ od systemd do Logů nepatří (varování a chyby zůstanou),
+# vlastní výpisy skriptu jako notice, aby je filtr neschoval
+LogLevelMax=notice
+SyslogLevel=notice
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/mininas/backup.py plugged

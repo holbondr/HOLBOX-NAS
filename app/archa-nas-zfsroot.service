@@ -1,0 +1,16 @@
+[Unit]
+Description=Holbox NAS – přesun systému na ZFS (první start po instalaci)
+ConditionPathExists=/etc/archa-nas/zfsroot-pending
+After=local-fs.target zfs.target
+# celý přesun pod úvodní obrazovkou Holbox NAS (Plymouth); přihlášení na konzoli až po restartu
+Before=plymouth-quit.service plymouth-quit-wait.service getty@tty1.service
+# Before= jen na Plymouth a getty – Before=smbd apod. dělal cyklus pořadí (systemd by jednotku zahodil)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/mininas/bootenv.py convert
+StandardOutput=journal
+TimeoutStartSec=infinity
+
+[Install]
+WantedBy=multi-user.target

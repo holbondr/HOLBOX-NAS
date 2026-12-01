@@ -1,0 +1,9 @@
+[Unit]
+Description=Holbox NAS – TRIM pro nově zapojený disk %i
+ConditionPathExists=/opt/mininas/trim.py
+
+[Service]
+Type=oneshot
+LogLevelMax=notice
+SyslogLevel=notice
+ExecStart=/usr/bin/python3 /opt/mininas/trim.py apply %i

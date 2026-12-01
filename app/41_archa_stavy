@@ -1,0 +1,5 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Ondrej Holba
+# Holbox NAS – podnabídka „předchozí stavy systému“ (systém na ZFS, bootenv.py grub)
+[ -f /opt/mininas/bootenv.py ] && /usr/bin/python3 /opt/mininas/bootenv.py grub || true

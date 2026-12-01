@@ -1,0 +1,36 @@
+# Holbox NAS Home – nabídka GRUB nainstalovaného systému
+desktop-image: "background.png"
+desktop-color: "#0b1120"
+title-text: ""
+terminal-font: "Unifont Regular 16"
+
++ boot_menu {
+  left = 25%
+  width = 50%
+  top = 36%
+  height = 40%
+  item_font = "Unifont Regular 16"
+  item_color = "#c8d2e6"
+  selected_item_color = "#ffffff"
+  selected_item_pixmap_style = "select_*.png"
+  item_height = 30
+  item_padding = 10
+  item_spacing = 6
+  icon_width = 0
+  icon_height = 0
+  scrollbar = false
+}
+
++ progress_bar {
+  id = "__timeout__"
+  left = 25%
+  width = 50%
+  top = 84%
+  height = 22
+  font = "Unifont Regular 16"
+  text = "@TIMEOUT_NOTIFICATION_SHORT@"
+  text_color = "#8b97b0"
+  fg_color = "#2563eb"
+  bg_color = "#0f1a33"
+  border_color = "#1e3a8a"
+}

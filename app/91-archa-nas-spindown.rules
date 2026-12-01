@@ -1,0 +1,3 @@
+# Holbox NAS: nově zapojený disk → nastavit uspávání jen tomuto disku (ostatní spící disky se nebudí).
+# Jen start jednotky, udev nečeká.
+ACTION=="add", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", RUN+="/usr/bin/systemctl --no-block start archa-nas-spindown@%k.service"

@@ -1,0 +1,9 @@
+[Unit]
+Description=Holbox NAS – uspávání nově zapojeného disku %i
+ConditionPathExists=/opt/mininas/spindown.py
+
+[Service]
+Type=oneshot
+LogLevelMax=notice
+SyslogLevel=notice
+ExecStart=/usr/bin/python3 /opt/mininas/spindown.py apply %i

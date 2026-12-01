@@ -1,0 +1,13 @@
+[Unit]
+Description=Holbox NAS – hlídač ransomwaru (sleduje změny ve sdílených složkách)
+After=smbd.service archa-nas-helper.service
+ConditionPathExists=/opt/mininas/hlidac.py
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/mininas/hlidac.py
+Restart=always
+RestartSec=10
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

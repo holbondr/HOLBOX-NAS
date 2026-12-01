@@ -1,0 +1,6 @@
+[Unit]
+Description=Holbox NAS – noční snapshot disků virtuálních strojů
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /opt/mininas/vm.py snap-all

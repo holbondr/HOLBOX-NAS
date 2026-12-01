@@ -1,0 +1,15 @@
+[Unit]
+Description=Holbox NAS – plán zapnutí a vypnutí (budík po startu i při vypnutí)
+Documentation=file:///opt/mininas/power.py
+After=local-fs.target zfs-mount.service time-sync.target
+ConditionPathExists=/opt/mininas/power.py
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /opt/mininas/power.py boot
+ExecStop=/usr/bin/python3 /opt/mininas/power.py stop
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

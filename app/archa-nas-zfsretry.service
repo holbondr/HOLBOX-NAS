@@ -1,0 +1,13 @@
+[Unit]
+Description=Holbox NAS – po startu: návrat do funkčního jádra, když chybí modul ZFS; nové sestavení modulu
+After=archa-nas-zfsguard.service zfs-import.target local-fs.target
+ConditionPathExists=/opt/mininas/kernelcheck.py
+
+[Service]
+Type=exec
+Environment=TMPDIR=/var/tmp
+ExecStart=/usr/bin/python3 /opt/mininas/kernelcheck.py after-boot
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,12 @@
+# Holbox NAS – záložní síť. Kabelová karta, kterou nespravuje žádné jiné nastavení (10-archa-*.network),
+# dostane adresu z DHCP – např. po výměně USB síťovky (USB karty mají jméno podle MAC: enx…).
+# NAS je pak dostupný a v Nastavení → Síť jde novou kartu nastavit. Soubory se řadí podle jména → 10-archa-* mají přednost.
+[Match]
+Type=ether
+Name=en* eth*
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=ipv4

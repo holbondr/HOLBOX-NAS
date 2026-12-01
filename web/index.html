@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<script>document.documentElement.dataset.theme="dark"</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Holbox NAS Home</title>
+<meta name="description" content="Holbox NAS Home – domácí NAS na vlastním počítači. ZFS, sdílení, snapshoty, zálohy, iSCSI, UPS a Home Assistant v jedné přehledné správě.">
+<link rel="icon" href="logo.svg?v=3" type="image/svg+xml">
+<link rel="alternate" hreflang="en" href="en/">
+<script>/* jazyk: uložená volba, jinak podle prohlížeče (čeština/slovenština → česky, ostatní → anglicky) */try{var a=document.querySelector('link[rel="alternate"][hreflang]'),l=localStorage.getItem("holbox-lang");if(a&&!l&&!/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))l=/^(cs|sk)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")?"cs":"en";if(a&&l===a.hreflang)location.replace(a.href+location.hash)}catch(e){}</script>
+<style>
+:root {
+  --bg: #0b1020; --bg2: #0f1628; --panel: #151d31; --panel2: #1b2540; --line: #263354;
+  --text: #e8edf7; --muted: #95a2bd; --accent: #3b82f6; --accent2: #60a5fa; --sky: #38bdf8;
+  --ok: #22c55e; --warn: #f59e0b; --radius: 16px; --shadow: 0 20px 60px rgba(0,0,0,.45);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --panel2: #f1f5fb; --line: #dfe5f0;
+    --text: #141b2d; --muted: #5d6a85; --shadow: 0 20px 50px rgba(30,45,80,.12);
+  }
+}
+:root[data-theme="light"] {
+  --bg: #f3f6fb; --bg2: #ffffff; --panel: #ffffff; --panel2: #f1f5fb; --line: #dfe5f0;
+  --text: #141b2d; --muted: #5d6a85; --shadow: 0 20px 50px rgba(30,45,80,.12);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: var(--accent2); text-decoration: none; }
+img { max-width: 100%; height: auto; display: block; }
+.wrap { max-width: 1760px; margin: 0 auto; padding: 0 clamp(20px, 3vw, 56px); }
+
+/* hlavička */
+header { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); background: color-mix(in srgb, var(--bg) 82%, transparent); border-bottom: 1px solid var(--line); }
+.nav { display: flex; align-items: center; gap: 24px; height: 64px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: .14em; color: var(--text); font-size: 17px; }
+.brand img { width: 34px; height: 34px; }
+.brand > span:last-child { font-weight: 400; color: var(--muted); }
+.brand .hbx { display: inline-flex; align-items: center; color: var(--text); font-weight: 800; }
+.hbx .o { height: .82em; width: .7em; margin: 0 .02em; flex: none; }
+.hbx .ring { fill: none; stroke-width: 7.5; stroke: currentColor; }
+.hbx .mark, .hbx .o1 .led { fill: currentColor; }
+.hbx .o2 { color: var(--accent2); } .hbx .o2 .led { fill: var(--accent2); }
+.hbx .hub { fill: var(--bg); }
+.hbx .mark { transform-origin: 21.5px 25px; transform-box: view-box; animation: hbspin 3s linear infinite; }
+.hbx .o1 .mark { animation-duration: 4.2s; }
+.hbx .o2 .led { animation: hbact 2.6s steps(1) infinite; }
+@keyframes hbspin { to { transform: rotate(360deg); } }
+@keyframes hbact { 0%,100% { opacity: .3 } 6% { opacity: 1 } 9% { opacity: .3 } 14% { opacity: 1 } 17% { opacity: .3 } 41% { opacity: 1 } 43% { opacity: .3 } 70% { opacity: 1 } 72% { opacity: .3 } 75% { opacity: 1 } 78% { opacity: .3 } }
+@media (prefers-reduced-motion: reduce) { .hbx .mark { animation-duration: 7s; } .hbx .o1 .mark { animation-duration: 9s; } .hbx .led { animation: none; opacity: 1; } }
+.nav nav { display: flex; gap: 22px; margin-left: auto; }
+.nav nav a { color: var(--muted); font-size: 15px; }
+.nav nav a:hover { color: var(--text); }
+/* nav-fit: položky se nelámou; na užších obrazovkách menší mezery, pod 1100 px dva řádky */
+.nav nav a { white-space: nowrap; }
+.demo-pill { flex: none; margin-left: 28px; padding: 6px 12px; border-radius: 99px; font-size: 12px; font-weight: 800; letter-spacing: .08em; color: #1a1300; background: linear-gradient(90deg, #f59e0b, #fbbf24); box-shadow: 0 4px 14px rgba(245,158,11,.3); white-space: nowrap; }
+.demo-pill:hover { filter: brightness(1.08); }
+.nav .brand { flex: none; }
+@media (max-width: 520px) { .demo-pill { margin-left: 4px; padding: 5px 10px; font-size: 11px; } .demo-pill .dp-x { display: none; } }
+@media (max-width: 520px) { .wrap.nav { gap: 10px; padding: 0 16px; } .nav .brand { gap: 8px; font-size: 15px; } .brand img { width: 30px; height: 30px; } }
+.nav nav { gap: clamp(12px, 1.5vw, 22px); }
+@media (max-width: 1440px) { .nav nav a { font-size: 14px; } }
+@media (max-width: 1520px) and (min-width: 761px) { .nav { height: auto; min-height: 64px; padding: 8px 0; } .nav nav { flex-wrap: wrap; row-gap: 4px; justify-content: flex-end; } }
+.lang { border: 1px solid var(--line); color: var(--text); border-radius: 10px; height: 38px; padding: 0 12px; display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+.theme { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 10px; width: 38px; height: 38px; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.theme:hover { background: var(--panel2); }
+/* stejné ikony jako ve správě NASu: ve světlém režimu měsíc, v tmavém slunce */
+.theme .th-moon { display: none; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .theme .th-moon { display: block; } :root:not([data-theme="dark"]) .theme .th-sun { display: none; } }
+:root[data-theme="light"] .theme .th-moon { display: block; } :root[data-theme="light"] .theme .th-sun { display: none; }
+@media (max-width: 760px) { .nav nav { display: none; } .nav .lang { margin-left: auto; } }
+
+/* hero */
+.hero-brand { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .3em; font-size: clamp(34px, 7.5vw, 78px); font-weight: 800; letter-spacing: .12em; color: var(--text); line-height: 1; margin: 0 auto 8px; }
+.hero-brand img { width: 1.25em; height: 1.25em; margin-right: .12em; filter: drop-shadow(0 8px 26px rgba(37,99,235,.5)); }
+.hero-brand .hbx { display: inline-flex; align-items: center; }
+.hero-brand .nas { font-weight: 300; color: var(--muted); }
+.hero { padding: 72px 0 40px; text-align: center; background: radial-gradient(900px 420px at 50% -60px, rgba(59,130,246,.28), transparent 70%); }
+.pill { display: inline-flex; gap: 8px; align-items: center; padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+.pill b { color: var(--accent2); white-space: nowrap; }
+@media (max-width: 520px) { .pill { font-size: 13px; } }
+.hero h1 { font-size: clamp(34px, 5.4vw, 60px); line-height: 1.08; margin: 22px auto 16px; max-width: 900px; letter-spacing: -.02em; }
+.hero h1 em { font-style: normal; background: linear-gradient(90deg, var(--sky), var(--accent)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.hero p.lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 720px; margin: 0 auto 30px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 600; border: 1px solid var(--line); color: var(--text); background: var(--panel); }
+.btn.primary { background: linear-gradient(135deg, var(--sky), var(--accent)); border-color: transparent; color: #fff; }
+.btn.soon { opacity: .75; cursor: default; }
+.btn.soon small { font-weight: 500; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--panel2); color: var(--muted); }
+.shot-hero { margin: 48px auto 0; max-width: 1440px; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); }
+
+/* sekce */
+section { padding: 72px 0; }
+section.alt { background: var(--bg2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.sec-h { text-align: center; max-width: 760px; margin: 0 auto 44px; }
+.sec-h .kicker { color: var(--accent2); font-weight: 700; letter-spacing: .14em; text-transform: uppercase; font-size: 13px; }
+.sec-h h2 { font-size: clamp(28px, 3.6vw, 40px); margin: 8px 0 12px; letter-spacing: -.01em; line-height: 1.15; }
+.sec-h p { color: var(--muted); margin: 0; font-size: 17px; }
+
+/* výhody */
+.points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+@media (max-width: 860px) { .points { grid-template-columns: 1fr; } }
+.point { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.point .ico { font-size: 26px; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; background: var(--panel2); margin-bottom: 14px; }
+.point h3 { margin: 0 0 6px; font-size: 19px; }
+.point p { margin: 0; color: var(--muted); }
+a.point { color: inherit; transition: border-color .2s, transform .2s; } a.point:hover { border-color: var(--accent); transform: translateY(-2px); }
+.sec-more { text-align: center; color: var(--muted); margin: 18px 0 0; } .sec-more a { font-weight: 600; }
+
+/* funkce */
+.features { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+.feat { padding: 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); transition: border-color .2s, transform .2s; }
+.feat:hover { border-color: var(--accent); transform: translateY(-2px); }
+.feat .ico { font-size: 22px; }
+.feat h3 { margin: 10px 0 6px; font-size: 17px; }
+.feat p { margin: 0; color: var(--muted); font-size: 15px; }
+.feat ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); font-size: 14.5px; }
+
+/* ukázky */
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 22px; }
+.tab { border: 1px solid var(--line); background: var(--panel); color: var(--muted); padding: 8px 16px; border-radius: 99px; cursor: pointer; font: inherit; font-size: 14.5px; }
+.tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.viewer { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+@media (max-width: 900px) { .viewer { grid-template-columns: 1fr; } }
+.viewer figure { margin: 0; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--shadow); cursor: zoom-in; background: var(--panel); }
+.viewer .desc { padding: 6px 4px; }
+.viewer .desc h3 { margin: 0 0 8px; font-size: 22px; }
+.viewer .desc p { color: var(--muted); margin: 0 0 12px; }
+.viewer .desc ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.viewer .desc li { margin: 4px 0; }
+.demo { margin: 0 0 40px; }
+.demo video { display: block; width: 100%; height: auto; aspect-ratio: 16/9; border-radius: 16px; border: 1px solid var(--line); box-shadow: var(--shadow); background: #0b1220; }
+.demo p { color: var(--muted); font-size: 14px; margin: 10px 2px 0; }
+
+/* technologie, požadavky */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+.bench { margin-top: 18px; padding: 22px 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.bench h3 { margin: 0 0 4px; font-size: 19px; } .bench > p { margin: 0 0 14px; color: var(--muted); }
+.brow { display: grid; grid-template-columns: minmax(0, 15em) 1fr 5.5em; gap: 10px; align-items: center; margin: 7px 0; font-size: 14px; }
+.brow .bl { color: var(--muted); } .brow .bl b { color: var(--text); font-weight: 600; }
+.brow .bt { height: 12px; border-radius: 99px; background: var(--panel2); overflow: hidden; }
+.brow .bt i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), var(--sky)); }
+.brow.zfs .bt i { background: linear-gradient(90deg, #16a34a, var(--ok)); } .brow.net .bt i { background: var(--warn); }
+.brow .bv { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bgrp { margin: 14px 0 2px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+@media (max-width: 620px) { .brow { grid-template-columns: 1fr 4.5em; } .brow .bt { grid-column: 1 / -1; grid-row: 2; } }
+.steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.step { padding: 24px 24px 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.step .n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; margin-bottom: 12px; }
+.step h3 { margin: 0 0 8px; font-size: 18px; }
+.step p, .step li { color: var(--muted); font-size: 15px; }
+.step p { margin: 0 0 8px; } .step ul { margin: 6px 0 0; padding-left: 18px; } .step li { margin: 4px 0; }
+.step b, .step code { color: var(--text); } .step code, .note code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 13.5px; }
+.note { margin-top: 18px; padding: 18px 22px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); color: var(--muted); }
+.note b { color: var(--text); } .note.warn { border-color: rgba(245,158,11,.55); }
+.note h3 { margin: 0 0 6px; font-size: 17px; color: var(--text); } .note ul { margin: 6px 0 0; padding-left: 18px; } .note li { margin: 4px 0; }
+.help-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+@media (max-width: 860px) { .help-cols { grid-template-columns: 1fr; } }
+.help-card { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.help-card h3 { margin: 0 0 10px; font-size: 21px; }
+.help-card p, .help-card li { color: var(--muted); }
+.help-card b { color: var(--text); }
+.help-card ul { padding-left: 18px; margin: 8px 0; } .help-card li { margin: 6px 0; }
+.qrs { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 16px; }
+.qrs figure { margin: 0; text-align: center; }
+.qrs .q { background: #fff; border-radius: 12px; padding: 8px; line-height: 0; display: inline-block; }
+.qrs img { width: 150px; height: 150px; }
+.qrs figcaption { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.help-card code { background: var(--panel2); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+.box { padding: 26px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
+.box h3 { margin: 0 0 12px; font-size: 19px; }
+.box ul { margin: 0; padding-left: 18px; color: var(--muted); }
+.box li { margin: 6px 0; }
+.box li b { color: var(--text); font-weight: 600; }
+.tech { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; justify-content: center; }
+.tech span { padding: 6px 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: var(--muted); font-size: 14px; }
+
+/* stav */
+.status { display: flex; gap: 22px; align-items: center; padding: 30px; border-radius: 20px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, rgba(56,189,248,.12), rgba(59,130,246,.06) 55%, var(--panel)); }
+.status .big { font-size: 44px; }
+.status h3 { margin: 0 0 6px; font-size: 22px; }
+.status p { margin: 0; color: var(--muted); }
+@media (max-width: 620px) { .status { flex-direction: column; text-align: center; } }
+
+footer { padding: 34px 0 44px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
+footer a { color: inherit; text-decoration: underline; }
+footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+
+/* zvětšení obrázku */
+.lightbox { position: fixed; inset: 0; background: rgba(5,8,16,.88); display: none; place-items: center; z-index: 50; padding: 24px; cursor: zoom-out; }
+.lightbox.open { display: grid; }
+.lightbox img { max-height: 92vh; border-radius: 12px; box-shadow: var(--shadow); }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="#"><img src="logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span> <span>NAS</span></a>
+  <a class="demo-pill" href="/demo/" title="Proklikej si správu Holboxu – nic se neukládá">DEMO<span class="dp-x"> HOLBOX</span></a>
+  <nav><a href="#proc">Proč Holbox</a><a href="#funkce">Funkce</a><a href="#ukazky">Ukázky</a><a href="#pozadavky">Požadavky</a><a href="#instalace">Instalace</a><a href="navod.html">Návod</a><a href="#kontakt">Podpora</a></nav>
+  <a class="lang" href="en/" hreflang="en" title="English" onclick="try{localStorage.setItem('holbox-lang',this.hreflang)}catch(e){}">EN</a>
+  <button class="theme" id="theme" title="Světlý / tmavý režim" aria-label="Světlý / tmavý režim"><svg class="th-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg><svg class="th-sun" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+</div></header>
+
+<div class="hero"><div class="wrap">
+  <div class="hero-brand"><img src="logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span><span class="nas">NAS</span></div>
+  <h1>Domácí NAS, který se <em>o sebe postará sám</em></h1>
+  <p class="lead">Holbox NAS Home promění obyčejný počítač v NAS s ZFS. Sdílení souborů, snapshoty, zálohy, iSCSI disky, UPS i Home Assistant – vše v jedné přehledné správě v prohlížeči, česky i anglicky.</p>
+  <div class="cta"><a class="btn primary" href="#funkce">Prohlédnout funkce</a><a class="btn" href="#instalace">Návod k instalaci</a><a class="btn" href="/download/holbox-nas-home-1.63.8-amd64.iso">⬇ Stáhnout ISO <small>1.63.8 · 661 MB</small></a></div>
+  <div class="shot-hero"><img src="img/prehled.webp?v=__V__" alt="Přehled Holbox NAS – stav NASu, služby, pooly, disky a výkon" width="1440" height="1000"></div>
+</div></div>
+
+<section id="proc"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Proč Holbox</span><h2>Profesionální technologie, domácí jednoduchost</h2>
+    <p>Pod kapotou ZFS a Debian jako ve firemních serverech. Navrch správa, které rozumí každý.</p></div>
+  <div class="points">
+    <div class="point"><div class="ico">🛡️</div><h3>Data na prvním místě</h3><p>ZFS hlídá každý bajt kontrolním součtem a poškozená data samo opraví z ostatních disků. Snapshoty chrání před smazáním i ransomwarem.</p></div>
+    <div class="point"><div class="ico">↩️</div><h3>Aktualizace bez strachu</h3><p>Před každou aktualizací se uloží stav celého systému. Když nová verze nenaběhne nebo nefunguje, NAS se sám vrátí na předchozí.</p></div>
+    <div class="point"><div class="ico">🧭</div><h3>Srozumitelně</h3><p>Průvodce prvním spuštěním, doporučení RAIDu podle disků, české hlášky místo technických kódů a nápověda u každé důležité volby.</p></div>
+  </div>
+</div></section>
+
+<section id="hlidac" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Hlídač ransomwaru</span><h2>Ransomware zastaví dřív, než napáchá škodu</h2>
+    <p>Když se v počítači v rodině nebo ve firmě objeví ransomware, začne přes síť šifrovat soubory na NASu. Holbox to pozná, útok během vteřin zastaví a soubory vrátíš jedním tlačítkem.</p></div>
+  <div class="points">
+    <div class="point"><div class="ico">⚡</div><h3>Poplach do 1–2 vteřin</h3><p>V každé sdílené složce jsou skryté <b>návnady</b> – soubory, na které člověk nesahá. Ransomware šifruje všechno, a jakmile se návnady dotkne, Holbox spustí poplach do 1–2 vteřin. Pozná i vzkazy s výkupným, typické koncovky (.locked, .encrypted…) a lavinu přepsaných souborů.</p></div>
+    <div class="point"><div class="ico">🛑</div><h3>Zastaví a zachrání</h3><p>Okamžitě udělá snapshot všech složek, <b>zablokuje napadený počítač i uživatele</b> (ostatní pracují dál) a podrží poslední snapshot před útokem. Do mobilu ti přijde zpráva na Telegram a e-mail, v Holboxu svítí červený pruh.</p></div>
+    <div class="point"><div class="ico">↩️</div><h3>Soubory zpět jedním tlačítkem</h3><p>Holbox ukáže, které složky a soubory útok zasáhl, a <b>vrátí je ze snapshotu před útokem</b> – zašifrované kopie a vzkazy s výkupným uklidí. Snapshoty ransomware smazat nemůže, přes síť k nim nemá přístup.</p></div>
+  </div>
+  <div class="note" style="margin-top:18px"><b>Bez planých poplachů:</b> kopírování a nahrávání fotek, přesuny a přejmenování složek ani úklid poplach nespustí – počítá se jen přepisování starých souborů a změna koncovek. Citlivost i výjimky pro složky jde nastavit a poplach si můžeš kdykoli vyzkoušet. Hlídač chrání data na NASu – napadený počítač je potřeba vyčistit.</div>
+  <div class="shot-hero" style="margin-top:28px"><img src="img/hlidac.webp?v=__V__" alt="Hlídač ransomwaru v Holbox NAS – poplach, zablokovaný počítač a obnovené soubory" width="1440" height="857" loading="lazy"></div>
+</div></section>
+
+<section id="funkce"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Funkce</span><h2>Všechno, co od NASu čekáš</h2><p>A pár věcí navíc, které jinde chybí.</p></div>
+  <div class="features">
+    <div class="feat"><div class="ico">🧭</div><h3>Průvodce prvním spuštěním</h3><p>Po instalaci tě NAS provede vším potřebným: jazyk, účet správce, název NASu, úložiště s doporučením RAIDu a první sdílená složka. Při přeinstalaci rovnou obnoví nastavení ze zálohy.</p></div>
+    <div class="feat"><div class="ico">⛁</div><h3>ZFS pooly a průvodce RAIDem</h3><p>Zrcadlo, RAIDZ1–3, náhradní disk. Průvodce podle tvých disků doporučí rozložení a ukáže, kolik disků smí vypadnout. Začneš s jedním diskem, ochranu přidáš později a místo zvětšíš výměnou disků za větší.</p></div>
+    <div class="feat"><div class="ico">🗄️</div><h3>Disky jako v profi skříni</h3><p>Šuplíky s barevným stavem, LED aktivity, teplotou a opotřebením. SMART, uspávání pevných disků, TRIM pro SSD a pravidelné testy. <b>Najdi disk</b> rozbliká kontrolku – před výměnou vytáhneš ten správný.</p></div>
+    <div class="feat"><div class="ico">⇄</div><h3>Sdílení SMB a NFS</h3><p>Pro Windows, Mac i Linux. Uživatelé, skupiny, oprávnění na složky a kvóty na uživatele. Záloha Macu přes Time Machine.</p></div>
+    <div class="feat"><div class="ico">🖴</div><h3>iSCSI disky pro Windows</h3><p>Síťový disk, který se ve Windows tváří jako vlastní. Tenké přidělení místa, jeden disk = jeden počítač s heslem CHAP, návod krok za krokem.</p></div>
+    <div class="feat"><div class="ico">⟲</div><h3>Snapshoty</h3><p>Automaticky každou hodinu a den. Obnova jednotlivých souborů z webu nebo přes Předchozí verze ve Windows.</p></div>
+    <div class="feat"><div class="ico">🗑️</div><h3>Koš</h3><p>Soubor smazaný ve sdílené složce se nemaže hned – v koši na NASu je vidět, kdo ho smazal a kdy, a jedním kliknutím se vrátí na původní místo. Po 30 dnech se maže sám (doba jde změnit), u nových složek je zapnutý automaticky.</p></div>
+    <div class="feat"><div class="ico">🛟</div><h3>Obnovit – najdi a vrať</h3><p>Napíšeš část jména a Holbox soubor najde v koši, snapshotech i zálohách na USB disku. Vrátí ho jedním tlačítkem, nic se nepřepíše. Odtud i návrat celé složky, nastavení nebo systému.</p></div>
+    <div class="feat"><div class="ico">🚨</div><h3>Hlídač ransomwaru</h3><p>Návnady, vzkazy s výkupným, typické koncovky a lavina přepsaných souborů – poplach do 1–2 vteřin, zablokování napadeného počítače, snapshot všech složek a obnova zasažených souborů jedním tlačítkem.</p></div>
+    <div class="feat"><div class="ico">⛨</div><h3>Zálohování</h3><p>Na USB disk (i s NTFS pro Windows), jiný pool, druhý Holbox u rodiny přes Tailscale nebo šifrovaně do cloudu Backblaze B2. Plán, historie, obnova jednotlivých souborů a upozornění, když záloha selže.</p></div>
+    <div class="feat"><div class="ico">🔒</div><h3>Šifrované složky</h3><p>Zaškrtnutím „Šifrovat“ jsou data na discích zašifrovaná – bez hesla je nikdo nepřečte, ani při krádeži NASu. Zamknout a odemknout jedním klikem, zálohy zůstávají zašifrované.</p></div>
+    <div class="feat"><div class="ico">▣</div><h3>Prohlížeč a správce souborů</h3><p>Soubory v prohlížeči s náhledy fotek (i HEIC z iPhonu), stažení složek jako ZIP. Správce se dvěma panely kopíruje a přesouvá přímo na NASu, i mezi pooly.</p></div>
+    <div class="feat"><div class="ico">🔎</div><h3>Vyhledávání</h3><p>Napiš do horní lišty (Ctrl+K) třeba „pevná ip“ nebo „telegram“ a Holbox otevře správnou stránku. Najde i složky, uživatele, disky a zálohy – i bez diakritiky a s překlepem.</p></div>
+    <div class="feat"><div class="ico">📊</div><h3>Co zabírá místo</h3><p>Využití místa s grafy vývoje a u každé složky tlačítko Prozkoumat: Holbox na pozadí projde všechny soubory a ukáže, které podsložky a soubory zabírají nejvíc – a proklikáš se až k nim.</p></div>
+    <div class="feat"><div class="ico">📺</div><h3>Filmy do televize (DLNA)</h3><p>U sdílené složky zaškrtneš <b>Pro televize (DLNA)</b> a filmy, hudbu i fotky z ní najde televize, Kodi nebo VLC v domácí síti – bez aplikací a nastavování. Jen pro čtení, nic se tím nedá změnit ani smazat.</p></div>
+    <div class="feat"><div class="ico">📷</div><h3>Immich a Syncthing</h3><p><b>Immich</b> – fotky z mobilů jako Google Fotky, ale doma. <b>Syncthing</b> – stejné složky na počítačích a mobilu bez cloudu. Instalace na pár kliknutí, v odděleném prostředí, vidí jen vybrané složky.</p></div>
+    <div class="feat"><div class="ico">🏠</div><h3>Home Assistant na pár kliknutí</h3><p>Chytrá domácnost jako virtuální stroj přímo na NASu, s přenosem USB zařízení, snapshoty a zálohami.</p></div>
+    <div class="feat"><div class="ico">🔔</div><h3>Upozornění do mobilu</h3><p>Vadný disk, zaplněný pool, neúspěšná záloha, výpadek proudu – do zvonečku, na Telegram i e-mailem.</p></div>
+    <div class="feat"><div class="ico">🔋</div><h3>UPS</h3><p>Eaton, APC, CyberPower i levné UPS na USB, síťové karty nebo UPS jiného NASu. Řádné vypnutí, zapnutí po návratu proudu, sdílení s dalšími zařízeními.</p></div>
+    <div class="feat"><div class="ico">⏻</div><h3>Zapnutí a vypnutí podle plánu</h3><p>NAS se může sám vypínat a zapínat podle rozvrhu – třeba přes noc nebo o víkendu, a šetřit tak proud. Před vypnutím počká na dokončení zálohy. Jedním tlačítkem vyzkoušíš, jestli to tvoje deska umí, a když ne, NAS poradí, co nastavit v BIOSu.</p></div>
+    <div class="feat"><div class="ico">⇪</div><h3>Bezpečné aktualizace</h3><p>Jedním kliknutím. Po aktualizaci NAS sám ověří, že všechno funguje – a když ne, vrátí se na předchozí verzi. Před každou změnou si uloží stav celého systému.</p></div>
+    <div class="feat"><div class="ico">📱</div><h3>Dvoufázové přihlášení (2FA)</h3><p>Ke heslu ještě 6místný kód z aplikace v mobilu – Google Authenticator, Microsoft Authenticator, Aegis, 2FAS. Záchranné kódy pro případ ztráty mobilu, důvěryhodné zařízení na 30 dní.</p></div>
+    <div class="feat"><div class="ico">🔐</div><h3>Bezpečnost</h3><p>Blokace hádání hesla (5 pokusů → 15 minut) s upozorněním, HTTPS s vlastní certifikační autoritou, historie akcí. Správa neběží jako root, operace roota dělá ověřený pomocník.</p></div>
+    <div class="feat"><div class="ico">💬</div><h3>Zpráva autorovi</h3><p>Nápad, chyba nebo dotaz přímo z NASu, bez nastavování e-mailu. Odpověď přijde zpátky do NASu. Volitelně s diagnostikou – citlivé údaje se nahradí a předem uvidíš, co odejde.</p></div>
+    <div class="feat"><div class="ico">☰</div><h3>Historie akcí</h3><p>Kdo, kdy a odkud co změnil ve správě NASu – přihlášení, disky, sdílení, uživatelé, zálohy. K čemu: zjistíš, kdo nastavení změnil. Hledání, filtr a export do CSV.</p></div>
+    <div class="feat"><div class="ico">📜</div><h3>Logy systému</h3><p>Záznamy všech služeb NASu přímo ve webu, bez SSH – k čemu: zjistit, co se dělo před chybou nebo restartem. Filtr chyb, hledání, živé sledování a volitelně protokol změn souborů ve sdílených složkách.</p></div>
+  </div>
+</div></section>
+
+<section id="ukazky"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Ukázky</span><h2>Takto Holbox NAS vypadá</h2><p>Skutečné obrazovky z běžícího NASu. Klikni na obrázek pro zvětšení.</p></div>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="viewer"><figure id="fig"><img id="shot" alt="" width="1440" height="1000"></figure><div class="desc" id="desc"></div></div>
+</div></section>
+
+<section id="pozadavky" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Požadavky</span><h2>Stačí obyčejný počítač</h2><p>Starší PC, mini PC nebo počítač s místem na disky.</p></div>
+  <div class="cols">
+    <div class="box"><h3>Minimum</h3><ul>
+      <li><b>Procesor:</b> 64bit x86, 2 jádra</li><li><b>Paměť:</b> 2 GB RAM</li>
+      <li><b>Systémový disk:</b> 16 GB</li><li><b>Data:</b> aspoň 1 disk</li><li><b>Síť:</b> LAN Ethernet 100 Mb/s – doporučeno 1 Gb/s – instalace funguje i bez internetu, ten je potřeba jen pro aktualizace</li><li><b>Spouštění:</b> UEFI i starší BIOS, funguje i se zapnutým Secure Bootem</li></ul></div>
+    <div class="box"><h3>Doporučeno</h3><ul>
+      <li><b>Procesor:</b> 4 jádra (např. Intel N100 nebo novější Core)</li><li><b>Paměť:</b> 8 GB RAM, s Home Assistantem 16 GB</li>
+      <li><b>Systém:</b> SSD 64–128 GB</li><li><b>Data:</b> 2–5 stejných NAS disků na SATA (ne SMR)</li><li><b>Navíc:</b> síťová karta Intel, UPS</li></ul></div>
+  </div>
+  <p class="sec-more">Na čem Holbox denně běží a jak je rychlý: <a href="#sestava">testovací sestava →</a></p>
+  <div class="tech"><span>Debian 13</span><span>OpenZFS</span><span>Samba</span><span>NFS</span><span>LIO iSCSI</span><span>Network UPS Tools</span><span>QEMU / KVM</span><span>Python + Flask</span></div>
+</div></section>
+
+<section id="sestava"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Testovací sestava</span><h2>Na čem Holbox zkoušíme</h2><p>Skutečný počítač, na kterém Holbox denně běží – obyčejné kancelářské PC z roku 2012 a 12 datových disků, většina z nich přes USB. Ne jako doporučení, ale aby bylo vidět, co i takový stroj zvládne.</p></div>
+  <div class="cols">
+    <div class="box"><h3>Počítač</h3><ul><li><b>Model:</b> Dell OptiPlex 7010 SFF</li><li><b>Procesor:</b> Intel Core i5-3470, 4 jádra</li><li><b>Paměť:</b> 16 GB RAM</li><li><b>Síť:</b> 1 Gb/s (Intel na desce)</li><li><b>Systém:</b> SATA SSD 250 GB (ZFS, s návratem k dřívějšímu stavu)</li><li><b>Pool 1:</b> RAIDZ2 z 9× SATA SSD 480 GB (vydrží výpadek 2 disků)</li><li><b>Pool 2:</b> RAIDZ1 ze 3× SATA SSD 256 GB</li></ul></div>
+    <div class="box"><h3>Řadiče – kde jsou disky zapojené</h3><ul><li><b>SATA na desce</b> (Intel 7 Series): systém + 2 datové disky; porty 2× 6 Gb/s a 1× 3 Gb/s</li><li><b>USB 3.0 na desce:</b> 1 datový disk</li><li><b>Karta A</b> – USB 3.0, 4 porty, PCIe x1 (AXAGON PCEU-43RS, čip Renesas uPD720201): 6 disků (3 z Poolu 1 + celý Pool 2)</li><li><b>Karta B</b> – stejná karta: 3 disky z Poolu 1</li><li>Disky na USB jsou v obyčejných redukcích USB–SATA s režimem UAS; Holbox je hlídá stejně jako disky na SATA (SMART, teploty, výměna).</li></ul></div>
+  </div>
+  <div class="bench"><h3>Naměřené rychlosti poolů</h3><p>Čtení a zápis souborů na pool – 8 GB nekomprimovatelných dat ve 4 současných přenosech, bez mezipaměti. Měřeno 29. 11. 2026, Holbox 1.63.6.</p>
+    <div class="bgrp">Pool 1 – RAIDZ2, 9× SATA SSD 480 GB</div>
+    <div class="brow zfs"><span class="bl"><b>Čtení</b></span><span class="bt"><i style="width:96.9%"></i></span><span class="bv">872 MB/s</span></div>
+    <div class="brow zfs"><span class="bl"><b>Zápis</b></span><span class="bt"><i style="width:78.1%"></i></span><span class="bv">703 MB/s</span></div>
+    <div class="bgrp">Pool 2 – RAIDZ1, 3× SATA SSD 256 GB</div>
+    <div class="brow zfs"><span class="bl"><b>Čtení</b></span><span class="bt"><i style="width:42.0%"></i></span><span class="bv">378 MB/s</span></div>
+    <div class="brow zfs"><span class="bl"><b>Zápis</b></span><span class="bt"><i style="width:25.6%"></i></span><span class="bv">230 MB/s</span></div>
+  </div>
+  <div class="note"><b>Co z toho plyne:</b> i takhle starý počítač s většinou disků na USB je rychlejší než síť 1 Gb/s (asi 115 MB/s), takže kopírování z počítače po síti jede naplno. Jedno samotné kopírování je pomalejší než 4 najednou (Pool 1: čtení 635 MB/s, zápis 157 MB/s) – pořád ale nad rychlostí sítě. Nejrychlejší a nejjednodušší jsou disky přímo na SATA.</div>
+</div></section>
+
+<section id="instalace"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Instalace</span><h2>Od flashky k hotovému NASu</h2><p>Zabere to zhruba půl hodiny. Na instalaci potřebuješ jednou monitor a klávesnici – pak už NAS běží bez nich a spravuješ ho z prohlížeče.</p></div>
+  <div class="note warn"><b>⚠ Instalace smaže celý systémový disk, který vybereš.</b> Ostatní (datové) disky nechá být – pool z nich vytvoříš až v průvodci, případně připojíš existující pool ZFS. Před instalací si zálohuj, co na počítači potřebuješ.</div>
+  <div class="steps" style="margin-top:18px">
+    <div class="step"><div class="n">1</div><h3>Stáhni instalační ISO</h3><p><a class="btn primary" href="/download/holbox-nas-home-1.63.8-amd64.iso" style="margin:2px 0 8px">⬇ Stáhnout holbox-nas-home-1.63.8-amd64.iso</a><br>Velikost 661 MB (Debian 13 + ZFS + Holbox). Kontrolní součet SHA256:<br><code style="word-break:break-all;font-size:12px">a1d5399a27a48054a82583f59a2dca82fd31569c3b0d8bf61fc3101abe305c58</code> (<a href="https://repo.holbox.cz/iso/SHA256SUMS">SHA256SUMS</a>)</p><p>Instalace funguje <b>bez internetu</b> – vše potřebné je na ISO.</p></div>
+    <div class="step"><div class="n">2</div><h3>Vytvoř instalační flashku</h3><p>Flashka aspoň 4 GB – <b>celá se přepíše</b>.</p><ul>
+      <li><b>Windows:</b> <a href="https://rufus.ie/">Rufus</a> – vyber flashku a ISO, Start; když se zeptá na režim zápisu, zvol <b>DD obraz</b>.</li>
+      <li><b>Windows, Mac i Linux:</b> <a href="https://etcher.balena.io/">balenaEtcher</a> – Flash from file → vybrat flashku → Flash.</li></ul></div>
+    <div class="step"><div class="n">3</div><h3>Připrav počítač</h3><ul>
+      <li>Zapoj systémový disk (ideálně SSD), datové disky a <b>síťový kabel</b> (Wi-Fi NAS nepoužívá).</li>
+      <li>V nastavení BIOSu/UEFI povol start z USB.</li>
+      <li><b>Secure Boot</b> doporučujeme vypnout – instalace i aktualizace jádra jsou pak jednodušší. Zapnutý taky funguje (viz krok 5).</li></ul></div>
+    <div class="step"><div class="n">4</div><h3>Nainstaluj</h3><p>Spusť počítač z flashky (nabídka startu bývá na <b>F12</b>, F11, F8 nebo Esc) a zvol <b>Instalovat Holbox NAS Home (česky)</b>.</p>
+      <p>Instalátor se zeptá jen na pár věcí:</p><ul><li>jazyk a zemi,</li><li>heslo uživatele <b>root</b> (správce systému pro práci na konzoli – dobře si ho ulož),</li><li><b>systémový disk</b> a potvrzení, že se smí smazat.</li></ul>
+      <p style="margin-top:8px">Síť nastaví sám od routeru; ptá se jen, když router nenajde. Instalace trvá asi 15–30 minut podle počítače. Nejdéle trvá závěrečné <b>sestavení ZFS</b> (5–15 minut, s ukazatelem průběhu) – počítač mezitím nevypínej.</p></div>
+    <div class="step"><div class="n">5</div><h3>Vyjmi flashku a restartuj</h3><p>Na konci tě instalátor vyzve k <b>vyjmutí flashky</b> – pak klikni na Pokračovat. NAS se restartuje, při prvním startu se přestěhuje na ZFS (asi minuta) a ještě jednou se sám restartuje.</p>
+      <p><b>Se zapnutým Secure Bootem</b> se navíc jednou objeví modrá obrazovka: stiskni klávesu → <b>Enroll MOK</b> → Continue → Yes → heslo <code>holbox</code> → Reboot. NAS na to předem upozorní krátkým návodem na obrazovce.</p></div>
+    <div class="step"><div class="n">6</div><h3>Otevři správu v prohlížeči</h3><p>Na monitoru NASu se objeví adresa správy, např. <code>https://192.168.1.50</code>. Otevři ji na počítači ve stejné síti.</p>
+      <p>Prohlížeč napoprvé upozorní na certifikát – NAS má vlastní certifikační autoritu. Klikni na <b>Upřesnit → Pokračovat</b>. Varování pak natrvalo odstraníš v <b>Nastavení → HTTPS certifikát</b>.</p></div>
+    <div class="step"><div class="n">7</div><h3>Projdi průvodce</h3><p>Průvodce prvním spuštěním nastaví vše potřebné:</p><ul>
+      <li>jazyk a <b>účet správce</b> (jméno a heslo do správy),</li><li>název NASu v síti,</li>
+      <li><b>úložiště</b> – pool z datových disků s doporučením RAIDu podle tvých disků, nebo import existujícího poolu,</li>
+      <li>první <b>sdílenou složku</b> a uživatele.</li></ul><p style="margin-top:8px">Na konci ukáže, jak se ke složce připojíš z Windows, Macu i telefonu.</p></div>
+  </div>
+  <div class="cols" style="margin-top:18px">
+    <div class="note"><h3>Po instalaci doporučujeme</h3><ul>
+      <li><b>Pevná adresa</b> – v Nastavení → Síť, nebo rezervace adresy v routeru.</li>
+      <li><b>Záloha dat</b> na USB disk nebo jiný NAS (stránka Zálohování) – RAID ani snapshoty zálohu nenahradí.</li>
+      <li><b>Záloha nastavení</b> (Nastavení) – po přeinstalaci vrátí vše jedním souborem.</li>
+      <li><b>Tovární nastavení</b> (Nastavení → Systém) – vrátí NAS do stavu po instalaci; síť, název NASu i data v poolech zůstanou.</li>
+      <li><b>Upozornění</b> na Telegram nebo e-mail, ať o poruše disku víš hned.</li></ul></div>
+    <div class="note"><h3>Když něco nejde</h3><ul>
+      <li><b>Počítač nestartuje z flashky</b> – v BIOSu/UEFI povol start z USB, případně zkus zapsat flashku znovu (Rufus v režimu DD).</li>
+      <li><b>Nevidím adresu správy</b> – najdi v routeru zařízení <code>holbox-…</code> v seznamu připojených (DHCP).</li>
+      <li><b>Modrá obrazovka MOK</b> – heslo je <code>holbox</code>; když ji přeskočíš, NAS návod zopakuje na Přehledu.</li>
+      <li><b>Instalátor se ptá na LVM nebo RAID</b> – na vybraném disku je starý systém; potvrzením se smaže.</li>
+      <li>Další rady v <a href="navod.html#problem">návodu</a>.</li></ul></div>
+  </div>
+</div></section>
+
+<section id="obnova" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Návod a pomoc</span><h2>Když něco potřebuješ vědět</h2><p>Data jsou v poolech na datových discích – nezávisle na systému. Systém i celý počítač jde vyměnit a data zůstanou.</p></div>
+  <div class="points">
+    <a class="point" href="navod.html#pripojeni"><div class="ico">⇄</div><h3>Připojení a zálohy</h3><p>Složky ve Windows, na Macu, Linuxu i v telefonu, uživatelé a práva, zálohy podle pravidla 3-2-1.</p></a>
+    <a class="point" href="navod.html#problem"><div class="ico">🛟</div><h3>Když se něco pokazí</h3><p>Vadný disk, odešlý systémový disk nebo celý počítač, smazané soubory, poplach hlídače, zapomenuté heslo.</p></a>
+    <a class="point" href="navod.html#faq"><div class="ico">💡</div><h3>Časté otázky</h3><p>Internet, disky, výpadek proudu, soukromí – a jak se k datům dostat i bez Holboxu.</p></a>
+  </div>
+</div></section>
+
+<section id="kontakt" class="alt"><div class="wrap">
+  <div class="sec-h"><span class="kicker">Podpora a kontakt</span><h2>Chyby, nápady a podpora vývoje</h2><p>Holbox NAS je zdarma. Pomůže každá zpráva o chybě i jakýkoli příspěvek.</p></div>
+  <div class="help-cols">
+    <div class="help-card"><h3>🐞 Našli jste chybu nebo máte nápad?</h3>
+      <ul><li><b>Nejrychleji přímo z NASu:</b> tlačítko <b>💬</b> v horní liště → <b>Napsat autorovi</b>. Odpověď přijde zpátky do NASu.</li>
+        <li><b>E-mailem:</b> <a href="mailto:prodaco.servis@gmail.com">prodaco.servis@gmail.com</a></li></ul>
+      <p>Pomůže, když uvedete <b>verzi Holbox NAS</b> a <b>číslo NASu</b> (obojí najdete v NASu v okně <b>ⓘ O Holbox NAS</b>), co jste dělali a co se stalo. U chyb se hodí i výpis ze stránky <b>Logy systému</b> (tlačítko Stáhnout).</p></div>
+    <div class="help-card"><h3>❤️ Podpořit vývoj</h3>
+      <p>Líbí se vám Holbox NAS? Budu rád za jakýkoli příspěvek na další vývoj.</p>
+      <p><a class="btn primary" href="https://revolut.me/ondejys63" target="_blank" rel="noopener">Podpořit přes Revolut</a></p>
+      <p style="margin:10px 0 0">Bankovní převod: <code>670100-2211873652/6210</code></p>
+      <div class="qrs"><figure><span class="q"><img src="img/support-qr-cz.svg" alt="QR Platba"></span><figcaption>QR Platba – česká banka</figcaption></figure>
+        <figure><a class="q" href="https://revolut.me/ondejys63" target="_blank" rel="noopener"><img src="img/support-qr-revolut.svg" alt="QR Revolut"></a><figcaption>Revolut</figcaption></figure></div></div>
+  </div>
+</div></section>
+
+<section id="stav"><div class="wrap">
+  <div class="status"><div class="big">🧪</div><div><h3>Holbox NAS je ve vývoji</h3>
+    <p>Aktuálně verze 1.63.10 – instalační ISO (1.63.8) je ke stažení a NAS se aktualizuje z internetu. Holbox je zatím ve vývoji: zkoušejte ho na počítači, kde o nic nepřijdete, a data vždy zálohujte. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>.</p></div></div>
+</div></section>
+
+<footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home je svobodný software pod licencí <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 nebo novější</a>, bez záruky. Název a logo Holbox NAS licence nezahrnuje.</span><span><a href="navod.html">Návod</a> · <a href="#stav">Stav projektu</a> · <a href="soukromi.html">Ochrana soukromí</a> · <a href="zdroje.html">Zdrojové kódy</a> · Postaveno na Debianu a OpenZFS</span></div></footer>
+
+<div class="lightbox" id="lb"><img id="lbImg" alt=""></div>
+
+<script>
+"use strict";
+const SHOTS = [
+  { id: "prehled", tab: "Přehled", t: "Přehled", p: "Celý NAS na jedné stránce – co vyžaduje pozornost, služby, místo, disky a výkon v reálném čase.",
+    l: ["Souhrn „Vše v pořádku“ nebo co opravit a vedle grafy CPU, paměti, sítě a disků – po najetí myší hodnota v daném čase, paměť zvlášť pro programy a cache ZFS", "Systém, jádro, ZFS a stav služeb v jednom řádku", "U každého poolu jeho disky podle skupin (RAIDZ, mirror, spare) s barvou stavu", "Zálohy, snapshoty, koš, aktualizace, Home Assistant, notifikace"] },
+  { id: "hledani", tab: "Vyhledávání", t: "Vyhledávání v horní liště", p: "Napiš, co hledáš – třeba „heslo“, „pevná ip“ nebo „telegram“ – a Holbox otevře správnou stránku a ukáže místo. Najde i složky, uživatele, disky a zálohy.", l: ["Ctrl+K odkudkoli", "Funguje i bez diakritiky a s překlepem", "Hledání souboru předá do Obnovit…"] },
+  { id: "pruvodce", tab: "Průvodce", t: "Průvodce prvním spuštěním", p: "Čerstvě nainstalovaný NAS tě v šesti krocích provede základním nastavením – bez znalosti Linuxu.",
+    l: ["Jazyk, účet správce a název NASu", "Úložiště: najde disky i staré pooly a doporučí RAID", "První sdílená složka a souhrn, jak se k NASu připojit", "Obnova nastavení ze zálohy při přeinstalaci"] },
+  { id: "uloziste-vm", tab: "Úložiště", t: "Úložiště a disky", p: "Každý pool v jednom rámečku – jeho disky jako šuplíky ve skříni, zaplnění, stav a kdy proběhla kontrola dat. Podrobnosti se otevřou samy, jen když je problém. LED blikají při aktivitě jako na starém PC.",
+    l: ["Klik na disk = zdraví disku (SMART), opotřebení SSD a provoz HDD vůči životnosti", "Uspávání pevných disků po 10 / 30 / 60 minutách", "Typ disku HDD / SSD / NVMe a automatický TRIM pro SSD (i zkouška USB adaptéru)", "Pořadí šuplíků přetažením myší a vlastní popis pozice ve skříni", "Výměna i vytaženého vadného disku, odebrání disku"] },
+  { id: "disk", tab: "Najdi disk", t: "Zdraví disku a Najdi disk", p: "Klik na šuplík ukáže zdraví disku podle SMART – teplotu, opotřebení, hodiny v provozu, chyby a výsledky testů. Tlačítko Najdi disk minutu rozbliká kontrolku disku ve skříni, takže před výměnou vytáhneš ten správný.", l: ["Krátký i dlouhý test na jedno kliknutí", "Pravidelné testy samy v noci", "Výměna disku přímo z okna", "Při blikání se data nemění"] },
+  { id: "trim", tab: "TRIM pro SSD", t: "TRIM pro SSD a typ disků", p: "Holbox pozná, který disk je SSD, HDD nebo NVMe, a u SSD sám zapne TRIM – disk si tak dlouho drží rychlost zápisu a méně se opotřebovává.",
+    l: ["Typ disku podle SMART – správně i v USB rámečku, štítek přímo v šuplíku", "Průběžný TRIM a jednou za měsíc úplný TRIM", "Bezpečná zkouška USB adaptéru na prázdném disku – pak TRIM funguje i přes USB", "Mechanických disků se to netýká – ty jde naopak uspávat"] },
+  { id: "slozky", tab: "Složky", t: "Složky (datasety)", p: "Každá složka je vlastní ZFS dataset – s kvótou, kompresí a vlastními snapshoty. Šifrovaná složka má zámek – zamknout a odemknout jde jedním klikem.", l: ["Obsazené a volné místo každé složky", "Kvóta a komprese na pár kliknutí", "Šifrované složky: odemknout heslem / zamknout"] },
+  { id: "sifrovani", tab: "Šifrování", t: "Šifrované složky", p: "Zaškrtni „Šifrovat“ a data jsou na discích zašifrovaná – bez hesla je nikdo nepřečte, ani při krádeži NASu nebo u vyřazeného disku.", l: ["Výchozí složky zůstávají nešifrované – šifruje se jen to, co zaškrtneš", "Záchranný list s heslem ke stažení", "Volitelné automatické odemykání po startu", "Zálohy šifrované složky zůstávají zašifrované"] },
+  { id: "misto", tab: "Využití místa", t: "Využití místa", p: "Kolik zabírají jednotlivé složky a jak se místo vyvíjí v čase.", l: ["Grafy vývoje obsazení", "Rozpad podle složek a snapshotů"] },
+  { id: "prozkoumat", tab: "Co zabírá místo", t: "Co zabírá místo", p: "U každé složky tlačítko Prozkoumat – Holbox na pozadí projde všechny soubory a ukáže, které podsložky a soubory zabírají nejvíc. Proklikáš se hlouběji až k nim.", l: ["Podsložky seřazené podle velikosti, s počtem souborů", "Největší soubory ve složce i v celé složce", "Výsledek zůstane uložený, prohledat znovu jde kdykoli"] },
+  { id: "sdileni", tab: "Sdílení", t: "Sdílené složky", p: "Složky pro Windows (SMB) i Linux (NFS) s oprávněními pro všechny, vybrané uživatele nebo skupiny.", l: ["Návod k připojení ve Windows i Macu", "Záloha Macu přes Time Machine", "Kvóty a komprese"] },
+  { id: "dlna", tab: "Do televize (DLNA)", t: "Filmy do televize (DLNA)", p: "U sdílené složky zaškrtneš Pro televize (DLNA) a televize, Kodi nebo VLC v domácí síti ji najdou samy – bez aplikací a nastavování.", l: ["Jen pro čtení, koš a snapshoty se nezobrazují", "Nové soubory se objeví samy", "Vlastní název v televizi"] },
+  { id: "timemachine", tab: "Time Machine", t: "Záloha Macu (Time Machine)", p: "U sdílené složky stačí zaškrtnout „Záloha Macu“ – Mac pak NAS sám najde v Nastavení systému → Time Machine a zálohuje do něj.", l: ["Volitelný limit místa pro zálohy", "Mac se přihlásí jako uživatel NASu"] },
+  { id: "iscsi", tab: "iSCSI", t: "iSCSI disky", p: "Síťový disk pro Windows s tenkým přidělením místa – v poolu zabírá jen to, co je na něm.",
+    l: ["Jeden disk = jeden počítač + heslo CHAP", "Zvětšení disku za běhu", "Smazané soubory vrací místo (TRIM)", "Funguje i na NASu bez internetu"] },
+  { id: "uzivatele", tab: "Uživatelé", t: "Uživatelé a skupiny", p: "Účty pro sdílení, skupiny pro oprávnění a kvóty na uživatele.", l: ["Přehled místa každého uživatele", "Zapnutí a vypnutí účtu"] },
+  { id: "soubory", tab: "Soubory", t: "Prohlížeč souborů", p: "Soubory z NASu přímo v prohlížeči – i z telefonu.", l: ["Náhledy fotek i HEIC z iPhonu, na přání i videí", "Stažení složky jako ZIP", "Správce souborů se dvěma panely – kopie a přesun přímo na NASu", "Záloha na jiném disku je jasně označená"] },
+  { id: "spravce", tab: "Správce souborů", t: "Správce souborů – dva panely", p: "Kopírování a přesun mezi složkami i pooly přímo na NASu – bez cesty přes síť, s průběhem na pozadí.", l: ["Levý a pravý panel jako Total Commander, klávesy F5–F8", "Stejné jméno v cíli: přeskočit, ponechat oba nebo přepsat", "Smazané jde do koše (je-li zapnutý), datasety a zálohy zůstávají nedotčené"] },
+  { id: "snapshoty", tab: "Snapshoty", t: "Snapshoty", p: "Okamžité kopie složek – hodinové, denní i ruční.", l: ["Procházení a obnova souborů", "Předchozí verze ve Windows"] },
+  { id: "zalohy", tab: "Zálohy", t: "Zálohování", p: "Zálohy na USB disk, jiný pool, jiný Holbox nebo disk pro Windows.", l: ["ZFS replikace přes SSH, rsync", "Disk NTFS čitelný ve Windows, s verzemi", "USB disk se sám připojí a po záloze odpojí", "Přerušená první záloha se příště sama dokončí", "Plán, historie, upozornění"] },
+  { id: "cloud", tab: "Cloud", t: "Záloha do cloudu (Backblaze B2)", p: "Data se šifrují už v Holboxu – Backblaze ani nikdo jiný je bez hesla nepřečte. Každý den se nahrají jen změny a každá verze je přitom úplná. Karta ukazuje, kolik záloha v cloudu zabírá a kolik zhruba stojí.", l: ["Denní verze 30 dní + měsíční 12 měsíců", "Graf vývoje a upozornění nad měsíční částku", "Holbox sám nastaví bucket na nejlevnější variantu", "Záchranný list pro obnovu i na novém NASu"] },
+  { id: "cloud-obnova", tab: "Obnova z cloudu", t: "Obnova z cloudu", p: "Vybereš verzi, procházíš složky a soubor nebo celou složku vrátíš na původní místo – nic se nepřepíše. Nebo si je stáhneš do počítače, složku jako ZIP.", l: ["Všechny uložené verze podle data", "Obnova vedle původních souborů, s „(obnoveno …)“ v názvu", "Funguje i po požáru nebo krádeži – stačí záchranný list"] },
+  { id: "parovani", tab: "Jiný Holbox", t: "Záloha na jiný Holbox", p: "Dva Holboxy se spárují jednorázovým kódem – třeba NAS doma a druhý u rodiny. Na obrázku hned vidíš, co kam se zálohuje a jak dopadla poslední záloha.", l: ["Spárovaný Holbox smí jen ukládat zálohy – nic jiného nepřečte", "Posílají se jen změny, starší verze zůstávají", "Přes domácí síť nebo Tailscale, bez otevírání portů", "Přijaté zálohy jde procházet a stáhnout zpět (i celé složky)"] },
+  { id: "obnovit", tab: "Obnovit…", t: "Obnovit… – najdi a vrať", p: "Jedno místo pro každou obnovu. Napíšeš kus názvu a Holbox najde soubor v koši, ve snapshotech i na USB disku se zálohou – i když už byl smazaný – a jedním tlačítkem ho vrátí na původní místo.", l: ["Všechny verze souboru seřazené podle data, rozdílné verze zvlášť", "Nic se nepřepíše – obnovená kopie dostane do názvu „(obnoveno …)“", "Odpojený zálohovací disk připojíš přímo z výsledků", "Také: celá složka k určitému dni, disk Home Assistanta, nastavení NASu, verze systému"] },
+  { id: "obnova", tab: "Obnova ze zálohy", t: "Obnova ze zálohy od jiného Holboxu", p: "Když o data přijdeš, otevřeš na druhém Holboxu zálohu z kteréhokoli dne a soubory nebo celé složky si stáhneš zpět.", l: ["Vybereš složku a verzi podle data", "Stažení souboru nebo celé složky jako ZIP", "Záloha se otevírá jen pro čtení – nic se v ní nezmění"] },
+  { id: "katalog", tab: "Aplikace", t: "Aplikace jako dlaždice", p: "Nahoře nainstalované aplikace, pod nimi nabídka a přehled paměti. Home Assistant, Immich i Syncthing na jednom místě – každá ve vlastním oddělení, k systému NASu se nedostanou.", l: ["Instalace průvodcem s průběhem", "Vždy nejnovější vydaná verze", "Nic není v instalaci předem – stáhne se až s aplikací"] },
+  { id: "immich", tab: "Immich", t: "Immich – fotky z mobilů", p: "Jako Google Fotky, ale doma: aplikace v mobilu sama nahrává fotky a videa do složky na NASu. Fotky, které už na NASu máš, připojíš jen pro čtení.", l: ["Android i iPhone", "Hledání podle obsahu, tváře, mapa", "Snapshot před každou aktualizací", "Návod, jak začít, přímo v Holboxu"] },
+  { id: "aplikace", tab: "Aplikace", t: "Home Assistant", p: "Chytrá domácnost jako virtuální stroj na NASu – instalace na pár kliknutí.", l: ["USB zařízení (Zigbee, Z-Wave)", "Snapshoty a zálohy disku"] },
+  { id: "notifikace", tab: "Upozornění", t: "Upozornění", p: "Upozornění přes vlastního Telegram bota nebo e-mailem, s náhledem zpráv.", l: ["Průvodce založením bota", "Gmail s heslem aplikace, Seznam, vlastní server"] },
+  { id: "ups", tab: "UPS", t: "UPS", p: "Hlídání záložního zdroje a řádné vypnutí při výpadku proudu.", l: ["USB, SNMP i server UPS jiného zařízení (Proxmox, Synology, jiný Holbox)", "Vypnutí po N minutách nebo při slabé baterii", "Sdílení UPS s dalšími zařízeními", "Funguje i na NASu bez internetu"] },
+  { id: "aktualizace", tab: "Aktualizace", t: "Aktualizace", p: "Nové verze jedním kliknutím. NAS po aktualizaci sám zkontroluje, že funguje, jinak se vrátí zpět.", l: ["Automatické bezpečnostní aktualizace", "Okno údržby pro restart", "Návrat verze Holbox NAS (bez restartu) nebo celého systému", "Stavy systému a návrat – když start po aktualizaci nevyjde, NAS se vrátí sám"] },
+  { id: "historie", tab: "Historie akcí", t: "Historie akcí", p: "Kdo, kdy a odkud co změnil – přihlášení, pooly, disky, sdílení, uživatelé, zálohy i aktualizace.", l: ["Hledání a filtr jen odmítnutých akcí", "Export do CSV"] },
+  { id: "logy", tab: "Logy systému", t: "Logy systému", p: "Záznamy služeb NASu přímo ve webu, bez SSH – a u sdílených složek protokol změn: kdo vytvořil, změnil, přejmenoval nebo smazal soubor.",
+    l: ["Filtr závažnosti a období, i předchozí start před pádem", "Hledání, sledování živě a stažení", "Staré logy se mažou samy (nastavitelná doba)"] },
+  { id: "hlidac", tab: "Hlídač ransomwaru", t: "Hlídač ransomwaru", p: "Útok pozná do 1–2 vteřin, zablokuje napadený počítač i uživatele, udělá snapshot všech složek a zasažené soubory vrátí ze snapshotu před útokem.", l: ["Návnady, vzkazy s výkupným, koncovky .locked / .encrypted, lavina změn", "Červený pruh, Telegram a e-mail", "Seznam zasažených složek a souborů", "Běžné kopírování poplach nespustí", "Hlídá i složky synchronizované Syncthingem"] },
+  { id: "kos", tab: "Koš", t: "Koš", p: "Soubory smazané ze sdílených složek – kdo a kdy je smazal, obnova jedním kliknutím na původní místo.",
+    l: ["Smazaná složka jako jeden řádek – obnova celé složky jedním kliknutím", "Hledání a filtr podle složky a uživatele", "Obnova i do smazané složky, nic se nepřepíše", "Automatické mazání po 30 dnech"] },
+  { id: "zpravy", tab: "Zprávy autorovi", t: "Zprávy autorovi", p: "Nápad, chyba nebo dotaz přímo z NASu – odpověď autora přijde zpátky do NASu.",
+    l: ["Tlačítko 💬 v horní liště, doručené zprávy", "Upozornění na odpověď ve zvonečku", "Smazání i z databáze autora (GDPR)"] },
+  { id: "bezpecnost", tab: "Bezpečnost", t: "Přihlášení a bezpečnost", p: "Dvoufázové ověření, vlastní HTTPS certifikát a ochrana proti hádání hesla.",
+    l: ["2FA s aplikací v mobilu + 10 záchranných kódů", "Důvěryhodné zařízení na 30 dní", "Po 5 špatných pokusech blokace a upozornění", "Změna hesla nebo 2FA odhlásí ostatní zařízení", "Certifikační autorita NASu – prohlížeč bez varování"] },
+  { id: "nastaveni", tab: "Nastavení", t: "Nastavení", p: "Tři přehledné záložky – Síť, Zabezpečení a Systém: síť s pojistkou proti odstřihnutí, záloha celého nastavení do jednoho souboru a tovární nastavení.", l: ["Pevná IP s 90s pojistkou", "Obnova nastavení po přeinstalaci", "Tovární nastavení – síť a data v poolech zůstanou"] },
+  { id: "vzdaleny", tab: "Vzdálený přístup", t: "Vzdálený přístup", p: "Správa NASu odkudkoli přes Tailscale – zapnutí jedním tlačítkem, přihlášení odkazem nebo QR kódem. Na routeru se nic neotevírá.", l: ["Šifrované spojení mezi tvými zařízeními", "Jde kdykoli vypnout nebo NAS odhlásit"] },
+  { id: "napajeni", tab: "Zapnutí a vypnutí", t: "Zapnutí a vypnutí", p: "NAS se sám vypne a zapne podle plánu – třeba přes noc nebo o víkendu.", l: ["Zkouška, jestli deska umí zapnutí budíkem", "Před vypnutím počká na zálohu nebo aktualizaci", "Zmeškané zálohy a kontroly dat proběhnou po zapnutí"] },
+  { id: "prehled-svetly", tab: "Světlý režim", t: "Světlý režim", p: "Celá správa i ve světlém režimu.", l: ["Přepnutí jedním tlačítkem", "Čeština i angličtina"] },
+];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const tabs = document.getElementById("tabs");
+tabs.innerHTML = SHOTS.map((s, i) => `<button class="tab" role="tab" data-i="${i}" aria-selected="${i === 0}">${esc(s.tab)}</button>`).join("");
+function show(i) {
+  const s = SHOTS[i];
+  document.getElementById("shot").src = `img/${s.id}.webp?v=__V__`;
+  document.getElementById("shot").alt = s.t;
+  document.getElementById("desc").innerHTML = `<h3>${esc(s.t)}</h3><p>${esc(s.p)}</p><ul>${s.l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;
+  tabs.querySelectorAll(".tab").forEach(b => b.setAttribute("aria-selected", String(+b.dataset.i === i)));
+}
+tabs.addEventListener("click", e => { const b = e.target.closest(".tab"); if (b) show(+b.dataset.i); });
+show(0);
+const lb = document.getElementById("lb");
+document.addEventListener("click", e => {
+  const img = e.target.closest("#fig img, .shot-hero img");
+  if (img) { document.getElementById("lbImg").src = img.src; lb.classList.add("open"); }
+  else if (e.target.closest("#lb")) lb.classList.remove("open");
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") lb.classList.remove("open"); });
+const root = document.documentElement;
+// web se otevírá vždy v tmavém vzhledu (přepnutí platí jen do dalšího načtení stránky)
+document.getElementById("theme").onclick = () => {
+  const dark = root.dataset.theme ? root.dataset.theme === "dark" : !matchMedia("(prefers-color-scheme: light)").matches;
+  root.dataset.theme = dark ? "light" : "dark";
+};
+</script>
+<script>/* anonymní počítadlo návštěv bez cookies – viz stránka soukromí; respektuje „nesledovat“ */(function(){try{var q=location.search,K="holbox-nepocitat";if(/[?&]nepocitat\b/.test(q)){localStorage.setItem(K,"1");history.replaceState(null,"",location.pathname+location.hash);alert("Tento prohlížeč se do návštěv a stažení nepočítá.")}if(/[?&]pocitat\b/.test(q)){localStorage.removeItem(K);history.replaceState(null,"",location.pathname+location.hash)}if(localStorage.getItem(K)){document.querySelectorAll('a[href^="/download/"]').forEach(function(a){a.href+="?n"});return}if(navigator.globalPrivacyControl||navigator.doNotTrack==="1")return;var b=JSON.stringify({p:location.pathname,r:document.referrer||""}),u="/api/stats/visit";if(navigator.sendBeacon)navigator.sendBeacon(u,new Blob([b],{type:"application/json"}));else fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:b,keepalive:true});}catch(e){}})();</script>
+</body>
+</html>

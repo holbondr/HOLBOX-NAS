@@ -1,0 +1,10 @@
+[Unit]
+Description=Holbox NAS – měsíční úplný TRIM poolů se SSD
+ConditionPathExists=/opt/mininas/trim.py
+
+[Service]
+Type=oneshot
+LogLevelMax=notice
+SyslogLevel=notice
+Nice=10
+ExecStart=/usr/bin/python3 /opt/mininas/trim.py run
