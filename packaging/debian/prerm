@@ -17,6 +17,8 @@ if [ "$1" = "remove" ]; then
     fi
     # Párování s jiným Holboxem: klíče spárovaných Holboxů (vynucený příkaz archa-prijem) – bez Holboxu nemají smysl
     [ -f /root/.ssh/authorized_keys ] && sed -i '/ archa-pair:[a-z0-9-]*$/d' /root/.ssh/authorized_keys || true
+    # FTP a SFTP: vlastní služba Holboxu (výchozí proftpd.service Debianu zůstává zamaskovaná – bez Holboxu by pouštěla systémové účty)
+    systemctl disable --now archa-nas-ftp.service 2>/dev/null || true
     systemctl daemon-reload 2>/dev/null || true
 fi
 exit 0

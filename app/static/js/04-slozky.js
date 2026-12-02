@@ -252,6 +252,7 @@ pages.shares = async () => {
       <td class="actions"><button class="btn sm" data-edit="${esc(x.name)}">Upravit</button><button class="btn sm danger" data-del="${esc(x.name)}">${LANG === "en" ? "Stop sharing" : "Zrušit sdílení"}</button></td></tr>`).join("")
       || `<tr><td colspan="6" class="empty">${emptyArt("share", "Zatím nic není sdílené.")}</td></tr>`}
     </tbody></table></div></div>
+    <div class="card block" id="ftpCard" data-noi18n><div class="card-head"><h2>⇅ ${tr("FTP a SFTP", "FTP and SFTP")}</h2><span class="badge" id="ftpBadge">…</span></div><div id="ftpBody" class="muted">${tr("Načítám…", "Loading…")}</div></div>
     ${s.shares.some(x => x.dlna) ? `<div class="card block" id="dlnaCard" data-noi18n><div class="card-head"><h2>📺 ${tr("Pro televize (DLNA)", "For TVs (DLNA)")}</h2><span class="badge" id="dlnaBadge">…</span></div><div id="dlnaBody" class="muted">${tr("Načítám…", "Loading…")}</div></div>` : ""}
     <div class="grid block">
       ${s.users.some(u => u !== s.smb_user) ? `<div class="card"><h2>Připojení</h2><dl class="kv"><dt>Připojená zařízení</dt><dd>${s.sessions}</dd></dl>
@@ -273,11 +274,44 @@ pages.shares = async () => {
   $("#smbPw")?.addEventListener("click", pw); $("#smbPw2")?.addEventListener("click", pw);
   $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares.map(x => x.dataset));
   if ($("#dlnaCard")) dlnaCard();
+  ftpCard(ip);
   $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups));
   $$("[data-audit-link][href='#logs']").forEach(a => a.onclick = () => { LOGF.source = "smbaudit"; LOGF.q = ""; });
   $$("[data-del]").forEach(b => b.onclick = () => confirmBox("Zrušit sdílení " + b.dataset.del, "Složka přestane být dostupná ze sítě. <b>Data zůstanou</b> na disku.", "Zrušit sdílení",
     () => api("/api/shares", { method: "DELETE", body: { name: b.dataset.del } })));
 };
+// FTP a SFTP: zapnutí, stav, jak se připojit, kdo se přihlásí (stejní uživatelé, hesla a oprávnění jako sdílení SMB)
+async function ftpCard(ip, again) {
+  let d;
+  try { d = await api("/api/ftp"); } catch (e) { if ($("#ftpBody")) $("#ftpBody").textContent = e.message; return; }
+  if (!$("#ftpCard") || (again && $("#ftpCard").contains(document.activeElement) && document.activeElement.tagName === "INPUT")) return;
+  const on = d.ftp || d.sftp, run = on && d.active && !d.busy && !d.error;
+  $("#ftpBadge").className = "badge " + (d.error ? "bad" : run ? "ok" : on ? "info" : "");
+  $("#ftpBadge").textContent = d.error ? tr("CHYBA", "ERROR") : !on ? tr("VYPNUTO", "OFF") : d.busy ? tr("NASTAVUJE SE", "SETTING UP") : run ? tr("BĚŽÍ", "RUNNING") : tr("SPOUŠTÍ SE", "STARTING");
+  const users = Object.entries(d.users || {});
+  $("#ftpBody").innerHTML = `${d.error ? `<div class="notice bad">${esc(d.error)}</div>` : ""}
+    <p style="margin-top:0">${tr("Ke sdíleným složkám i programy jako FileZilla, WinSCP nebo Total Commander – se stejnými uživateli, hesly a oprávněními jako ve Windows. Každý uvidí jen své složky.", "Access shared folders with programs like FileZilla, WinSCP or Total Commander – with the same users, passwords and permissions as in Windows. Everyone sees only their own folders.")}</p>
+    <div class="ftp-opts">
+      <label class="check"><input type="checkbox" id="ftpOn" ${d.ftp ? "checked" : ""}> <span><b>FTP</b> ${tr("šifrované (FTPS) – port 21", "encrypted (FTPS) – port 21")}</span></label>
+      <label class="check ftp-sub"><input type="checkbox" id="ftpPlain" ${d.plain ? "checked" : ""} ${d.ftp ? "" : "disabled"}> <span>${tr("povolit i nešifrované FTP (heslo jde po síti čitelně – jen pro staré přístroje)", "also allow unencrypted FTP (the password travels readable over the network – only for old devices)")}</span></label>
+      <label class="check"><input type="checkbox" id="sftpOn" ${d.sftp ? "checked" : ""}> <span><b>SFTP</b> ${tr("(přes SSH, vždy šifrované) – port", "(over SSH, always encrypted) – port")}</span>
+        <input id="sftpPort" type="number" min="1024" max="65535" value="${d.sftp_port}" class="ftp-port"></label>
+    </div>
+    <div class="row block"><button class="btn primary" id="ftpSave">${tr("Uložit", "Save")}</button>${d.busy && !d.installed ? `<span class="muted">${tr("Instaluji server FTP (poprvé asi minuta)…", "Installing the FTP server (about a minute the first time)…")}</span>` : ""}</div>
+    ${run ? `<div class="grid block ftp-how">
+      ${d.ftp ? `<div><h3>FTP</h3><dl class="kv"><dt>${tr("Server", "Server")}</dt><dd><code>${esc(ip)}</code></dd><dt>Port</dt><dd>21</dd>
+        <dt>${tr("Šifrování", "Encryption")}</dt><dd>${tr("„Vyžadovat explicitní FTP přes TLS“", "“Require explicit FTP over TLS”")}${d.plain ? tr(" (nebo bez šifrování)", " (or none)") : ""}</dd></dl></div>` : ""}
+      ${d.sftp ? `<div><h3>SFTP</h3><dl class="kv"><dt>${tr("Adresa", "Address")}</dt><dd><code>sftp://${esc(ip)}:${d.sftp_port}</code></dd>
+        ${d.fingerprint ? `<dt>${tr("Otisk serveru", "Server fingerprint")}</dt><dd><code class="ftp-fp">${esc(d.fingerprint)}</code></dd>` : ""}</dl></div>` : ""}
+    </div>
+    <p>${users.length ? `${tr("Přihlásí se", "Can sign in")}: ${users.map(([u, f]) => `<b>${esc(u)}</b> <span class="muted">(${f.length ? f.map(esc).join(", ") : tr("žádná složka", "no folder")})</span>`).join(" · ")}` : tr("Zatím se nepřihlásí nikdo.", "Nobody can sign in yet.")}${d.sessions ? ` · ${tr("připojeno", "connected")}: <b>${d.sessions}</b>` : ""}</p>` : ""}
+    ${on && d.nopw.length ? `<div class="notice">${tr("Tito uživatelé se přes FTP/SFTP zatím nepřihlásí – nastav jim heslo znovu na stránce", "These users cannot sign in over FTP/SFTP yet – set their password again on the")} <a href="#users">${tr("Uživatelé", "Users")}</a>${tr("", " page")} (${tr("může být i stejné", "the same one is fine")}): <b>${d.nopw.map(esc).join(", ")}</b></div>` : ""}
+    <p class="muted" style="font-size:12.5px">${tr("Koš, hlídač ransomwaru a protokol změn hlídají jen přístup přes sdílení (SMB) – soubor smazaný přes FTP vrátíš ze snapshotu. Složky s kvótou na uživatele jsou přes FTP jen pro čtení. Do internetu FTP nevystavuj – na přístup zvenku použij Vzdálený přístup (Tailscale).", "The recycle bin, ransomware guard and change log watch only access via sharing (SMB) – a file deleted over FTP is restored from a snapshot. Folders with per-user quotas are read-only over FTP. Do not expose FTP to the internet – for access from outside use Remote access (Tailscale).")}</p>`;
+  $("#ftpOn").onchange = () => { $("#ftpPlain").disabled = !$("#ftpOn").checked; if (!$("#ftpOn").checked) $("#ftpPlain").checked = false; };
+  $("#ftpSave").onclick = () => act(() => api("/api/ftp", { method: "POST", body: { ftp: $("#ftpOn").checked, plain: $("#ftpPlain").checked, sftp: $("#sftpOn").checked, sftp_port: parseInt($("#sftpPort").value, 10) || 0 } }),
+    tr("Uloženo – nastavuji FTP…", "Saved – setting up FTP…"));
+  if (on && (d.busy || !d.active) && !d.error && (again || 0) < 60) setTimeout(() => page === "shares" && ftpCard(ip, (again || 0) + 1), 3000);
+}
 // NFS nemá uživatele – přístup mají počítače podle adresy (jeden počítač, síť, nebo všechny)
 // Pro televize (DLNA): stav MiniDLNA, název v televizi, počty souborů, Prohledat znovu
 async function dlnaCard(again) {

@@ -1373,3 +1373,10 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 @media (max-width: 760px) { .fm-help-grid, .fm-kgrid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .fm-help { padding: 7px; font-size: 0; } .fm-help .ic { font-size: initial; } }
 @media (max-width: 1600px) { .fm-t kbd { display: none; } .fm-tools { gap: 6px; } }
+/* FTP a SFTP (Sdílené složky) */
+.ftp-opts { display: grid; gap: 8px; margin: 10px 0 4px; }
+.ftp-opts .ftp-sub { margin-left: 26px; color: var(--muted); font-size: 13px; }
+.ftp-opts .ftp-port { width: 90px; margin-left: 6px; padding: 4px 8px; }
+.ftp-how h3 { margin: 0 0 6px; font-size: 14px; }
+.ftp-how dd code:not(.ftp-fp) { white-space: nowrap; }
+.ftp-fp { font-size: 11.5px; word-break: break-all; }

@@ -138,6 +138,8 @@ def issue():
 def reload_nginx():
     if subprocess.run(["nginx", "-t"], capture_output=True).returncode == 0:
         subprocess.run(["systemctl", "reload", "nginx"], capture_output=True)
+    # FTP (FTPS) používá stejný certifikát – načíst nový, jen když služba běží
+    subprocess.run(["systemctl", "try-reload-or-restart", "archa-nas-ftp.service"], capture_output=True)
 
 
 def ensure(switch=False, force=False, reload=True):

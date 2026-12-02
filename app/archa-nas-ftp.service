@@ -1,0 +1,15 @@
+[Unit]
+Description=Holbox NAS – FTP a SFTP ke sdíleným složkám (ProFTPD)
+After=network-online.target zfs-mount.service archa-nas-helper.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/bin/python3 /opt/mininas/ftp.py gen
+ExecStart=/usr/sbin/proftpd --nodaemon -c /etc/archa-nas/ftp/proftpd.conf
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

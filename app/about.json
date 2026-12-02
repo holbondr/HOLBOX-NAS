@@ -1,6 +1,6 @@
 {
  "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
- "updated": "2026-11-29",
+ "updated": "2026-12-02",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -20,6 +20,10 @@
   ]
  },
  "done": [
+  {
+   "cs": "FTP a SFTP ke sdíleným složkám (FileZilla, WinSCP…) – šifrované FTPS i SFTP, stejní uživatelé, hesla a oprávnění jako ve Windows",
+   "en": "FTP and SFTP to shared folders (FileZilla, WinSCP…) – encrypted FTPS and SFTP, the same users, passwords and permissions as in Windows"
+  },
   {
    "cs": "Správce souborů – dva panely v Prohlížeči souborů: kopírování, přesun, přejmenování, nová složka a mazání do koše přímo na NASu, úlohy na pozadí s průběhem",
    "en": "File manager – two panes in the File browser: copy, move, rename, new folder and delete to the recycle bin right on the NAS, background tasks with progress"

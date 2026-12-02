@@ -221,6 +221,8 @@ fi
 systemctl restart archa-nas-helper.service || true
 systemctl restart mininas.service || true
 systemctl restart archa-nas-hlidac.service >/dev/null 2>&1 || true
+# FTP a SFTP (jen když je zapnuté): nová verze nastavení se vygeneruje při startu služby (ExecStartPre ftp.py gen)
+systemctl try-restart archa-nas-ftp.service >/dev/null 2>&1 || true
 # iSCSI (od 1.28.0): disky naběhnou i bez restartu (start = jen když služba ještě neběží – sezení Windows se nepřeruší)
 # jen s nainstalovaným rtslib – doinstalace by uvnitř běžícího dpkg čekala na zámek a aktualizace by se zasekla
 [ -f /etc/mininas/iscsi.json ] && [ -d /usr/lib/python3/dist-packages/rtslib_fb ] && systemctl start archa-nas-iscsi.service >/dev/null 2>&1 || true

@@ -80,7 +80,10 @@ def settings_backup_bytes():
                 if f.startswith("10-archa-") and f.endswith(".network"):
                     add("etc/systemd/network/" + f, open(os.path.join("/etc/systemd/network", f), "rb").read(), 0o644)
         try:
-            add("samba/smbpasswd.txt", priv("passdb_export")["text"])
+            pdb = priv("passdb_export")
+            add("samba/smbpasswd.txt", pdb["text"])
+            if pdb.get("ftp"):                                      # otisky hesel pro FTP/SFTP (jen uživatelé NASu)
+                add("samba/ftp-hashes.json", json.dumps(pdb["ftp"]))
         except CmdError:
             pass
         add("manifest.json", json.dumps({
@@ -105,7 +108,7 @@ def read_backup(fileobj):
         with tarfile.open(fileobj=fileobj, mode="r:gz") as tar:
             for m in tar.getmembers():
                 ok = m.name in ("manifest.json", "etc/mininas/config.json", "etc/mininas/shares.json",
-                                "etc/mininas/snapshots.json", "samba/passdb.tdb", "samba/smbpasswd.txt", "etc/mininas/users.json",
+                                "etc/mininas/snapshots.json", "samba/passdb.tdb", "samba/smbpasswd.txt", "samba/ftp-hashes.json", "etc/mininas/users.json",
                                 "etc/mininas/groups.json", "etc/mininas/userquota.json",
                                 "etc/mininas/backup.json", "etc/mininas/backup_ssh/id_ed25519",
                                 "etc/mininas/backup_ssh/id_ed25519.pub", "state/maint.json", "state/power.json",
@@ -129,6 +132,10 @@ def read_backup(fileobj):
         raise CmdError("soubor není záloha Holbox NAS (chybí nebo je poškozený manifest)")
     bk["passdb"] = files.get("samba/passdb.tdb")             # do 1.8.x (pdbedit -e ho ale ukládal prázdný)
     bk["smbpasswd"] = files.get("samba/smbpasswd.txt")
+    try:
+        bk["ftp_hashes"] = json.loads(files["samba/ftp-hashes.json"]) if "samba/ftp-hashes.json" in files else None
+    except ValueError:
+        bk["ftp_hashes"] = None
     bk["ca"] = {"crt": files["etc/archa-nas/ca.crt"], "key": files["etc/archa-nas/ca.key"],
                 "meta": files.get("etc/archa-nas/ca.json")} if "etc/archa-nas/ca.crt" in files and "etc/archa-nas/ca.key" in files else None
     try:
@@ -258,6 +265,13 @@ def api_settings_restore():
             if s["dataset"] in have:
                 priv("share_perms", dataset=s["dataset"])
         save_json(SHARES, clean)
+        c2 = load_json(CONF, {})                                 # FTP a SFTP patří ke sdílení
+        for k in ("ftp_enabled", "ftp_plain", "sftp_enabled"):
+            if isinstance(cfg.get(k), bool):
+                c2[k] = cfg[k]
+        if isinstance(cfg.get("sftp_port"), int) and 1024 <= cfg["sftp_port"] <= 65535:
+            c2["sftp_port"] = cfg["sftp_port"]
+        save_json(CONF, c2)
         apply_shares()
         done.append("shares")
     if "snapshots" in parts:
@@ -302,7 +316,8 @@ def api_settings_restore():
             apply_shares()
         import base64
         if bk["smbpasswd"]:
-            priv("passdb_import", text=bk["smbpasswd"].decode(errors="replace"))
+            priv("passdb_import", text=bk["smbpasswd"].decode(errors="replace"),
+                 ftp=bk["ftp_hashes"] if isinstance(bk["ftp_hashes"], dict) else {})
         elif bk["passdb"]:
             priv("passdb_import", data=base64.b64encode(bk["passdb"]).decode())
         done.append("smb")

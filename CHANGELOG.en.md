@@ -2,6 +2,9 @@
 
 # November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
+## 1.64.0 (in preparation)
+- **FTP and SFTP:** shared folders can now also be reached with programs like FileZilla, WinSCP or Total Commander. Turn it on on the Shared folders page (FTP and SFTP card): encrypted FTP (FTPS, port 21), optionally also unencrypted for old devices, and SFTP (over SSH, port 2222 – can be changed). The same users sign in with the same password and permissions as in Windows; everyone sees only their own folders and writes only where they have “read and write”. Five wrong passwords within 10 minutes block the address for half an hour (FTP and SFTP); a computer blocked by the ransomware guard cannot connect and its open connections are closed. The server is installed only when first turned on. Users created before FTP was turned on need to set their password once more (the card lists them).
+
 ## 1.63.13 (2 Dec 2026)
 - **File search (Restore…, Snapshots):** two searches started at the same moment (e.g. in two browser windows) could freeze access to snapshots until the NAS was restarted – a ZFS bug when browsing snapshots concurrently. Holbox now runs only one search at a time; the second one immediately says a search is already running.
 

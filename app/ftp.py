@@ -1,0 +1,373 @@
+#!/usr/bin/python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Ondrej Holba
+"""Holbox NAS – přístup ke sdíleným složkám přes FTP (šifrované FTPS) a SFTP. Běží jako root (pomocník, systemd).
+
+Server ProFTPD (balíčky proftpd-core, proftpd-mod-crypto, proftpd-mod-vroot) se nainstaluje až při prvním zapnutí
+(není v ISO) a běží jako vlastní služba archa-nas-ftp.service s vlastní konfigurací – výchozí proftpd.service Debianu
+je zamaskovaná (jinak by se přes FTP mohl přihlásit kterýkoli systémový účet).
+
+Pravidla jsou stejná jako u sdílení pro Windows (Samba):
+- přihlašují se uživatelé NASu svým heslem (otisk SHA-512 ukládá pomocník při nastavení hesla – účet nastavený
+  před zapnutím FTP si heslo musí nastavit znovu),
+- každý vidí jen sdílené složky, ke kterým má přístup, a zapisuje jen tam, kde má „čtení i zápis“
+  (kořen je prázdná složka jen pro čtení, složky se do něj promítají modulem mod_vroot),
+- soubory patří účtu nas jako u Samby (force user); složky s kvótou na uživatele jsou přes FTP jen pro čtení
+  (kvóta ZFS počítá podle vlastníka souboru),
+- zakázaný účet (i hlídačem ransomwaru) se nepřihlásí, počítač zablokovaný hlídačem se nepřipojí,
+- opakované špatné heslo → adresa na hodinu zablokovaná (mod_ban),
+- nešifrované FTP jen po výslovném povolení; SFTP na vlastním portu (22 patří správě systému přes SSH).
+Použití: ftp.py apply | gen | status"""
+import json
+import os
+import pwd
+import grp
+import re
+import subprocess
+import sys
+import time
+
+SHARES = "/etc/mininas/shares.json"
+USERS = "/etc/mininas/users.json"
+GROUPS = "/etc/mininas/groups.json"
+UQUOTA = "/etc/mininas/userquota.json"
+CONFIG = "/etc/mininas/config.json"
+HASHES = "/etc/archa-nas/ftp-hashes.json"           # jméno → otisk hesla (crypt SHA-512), jen root
+DIR = "/etc/archa-nas/ftp"
+CONF = DIR + "/proftpd.conf"
+PASSWD = DIR + "/passwd"
+GROUPF = DIR + "/group"
+HOSTKEYS = DIR + "/hostkeys"
+ROOTDIR = "/var/lib/archa-nas/ftp-root"              # prázdný kořen (root 755) – sdílené složky se do něj jen promítají
+STATE = "/var/lib/archa-nas/ftp.json"
+HLIDAC_STATE = "/var/lib/archa-nas/hlidac.json"
+TLS_CRT, TLS_KEY = "/etc/archa-nas/tls.crt", "/etc/archa-nas/tls.key"
+UNIT = "archa-nas-ftp.service"
+PKGS = ["proftpd-core", "proftpd-mod-crypto", "proftpd-mod-vroot"]
+SMB_USER, SMB_GROUP = "nas", "archa-users"
+PASV = (50000, 50100)
+NAME_RE = re.compile(r"^[^\x00-\x1f\"<>\\/]{1,80}\Z")
+UNAME_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}\Z")
+ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+
+
+def load_json(p, d):
+    try:
+        return json.load(open(p))
+    except (OSError, ValueError):
+        return d
+
+
+def save_state(**kw):
+    s = load_json(STATE, {})
+    s.update(kw, t=int(time.time()))
+    os.makedirs(os.path.dirname(STATE), exist_ok=True)
+    with open(STATE + ".tmp", "w") as f:
+        json.dump(s, f)
+    os.chmod(STATE + ".tmp", 0o644)
+    os.replace(STATE + ".tmp", STATE)
+
+
+def sh(*a, check=True, timeout=120):
+    p = subprocess.run(a, capture_output=True, text=True, timeout=timeout, env=ENV)
+    if check and p.returncode:
+        raise RuntimeError((p.stderr or p.stdout).strip()[-300:] or f"{a[0]} skončil kódem {p.returncode}")
+    return p.stdout
+
+
+def write(path, text, mode):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    old = open(path).read() if os.path.exists(path) else None
+    if old == text:
+        os.chmod(path, mode)
+        return False
+    with open(path + ".tmp", "w") as f:
+        f.write(text)
+    os.chmod(path + ".tmp", mode)
+    os.replace(path + ".tmp", path)
+    return True
+
+
+def settings():
+    c = load_json(CONFIG, {})
+    port = c.get("sftp_port")
+    return {"ftp": bool(c.get("ftp_enabled")), "plain": bool(c.get("ftp_plain")), "sftp": bool(c.get("sftp_enabled")),
+            "sftp_port": port if isinstance(port, int) and 1024 <= port <= 65535 and port not in range(*PASV) else 2222}
+
+
+def installed():
+    for p in PKGS:
+        if subprocess.run(["dpkg-query", "-W", "-f=${Status}", p], capture_output=True, text=True).stdout != "install ok installed":
+            return False
+    return True
+
+
+def apt_install():
+    # výchozí služba Debianu se nesmí ani na chvíli spustit (přihlásil by se kterýkoli systémový účet) → zamaskovat předem
+    sh("systemctl", "mask", "proftpd.service", check=False)
+    end = time.time() + 900
+    for args in (["install", "-y", "--no-install-recommends", *PKGS], ["update"], ["install", "-y", "--no-install-recommends", *PKGS]):
+        while True:
+            p = subprocess.run(["apt-get", "-o", "DPkg::Lock::Timeout=600", *args], capture_output=True, text=True, timeout=1800, env=ENV)
+            err = (p.stderr or p.stdout).strip()
+            if p.returncode and "/lock" in err and time.time() < end:
+                time.sleep(10)
+                continue
+            break
+        if args[0] == "install" and p.returncode == 0:
+            sh("systemctl", "disable", "--now", "proftpd.service", check=False)
+            sh("systemctl", "mask", "proftpd.service", check=False)
+            return
+    raise RuntimeError("server FTP (ProFTPD) se nepodařilo nainstalovat – je NAS připojený k internetu?")
+
+
+def smb_flags():
+    """Zakázané účty Samby (příznak D – ručně nebo hlídačem ransomwaru)."""
+    out = {}
+    for line in sh("pdbedit", "-L", "-w", check=False).splitlines():
+        f = line.split(":")
+        if len(f) > 4:
+            out[f[0]] = f[4]
+    return out
+
+
+def our_users():
+    try:
+        g = grp.getgrnam(SMB_GROUP)
+    except KeyError:
+        return {SMB_USER}
+    return {p.pw_name for p in pwd.getpwall() if p.pw_gid == g.gr_gid} | set(g.gr_mem) | {SMB_USER}
+
+
+def owner_mode():
+    """Složky s kvótou na uživatele (soubor musí patřit uživateli) – přes FTP jen pro čtení (jako owner_mode_datasets)."""
+    q_ = load_json(UQUOTA, {})
+    return {d for d, us in q_.items() if isinstance(us, dict) and any(v for v in us.values())} if isinstance(q_, dict) else set()
+
+
+def mounted():
+    out = {}
+    for l in sh("zfs", "list", "-H", "-o", "name,mountpoint,mounted", "-t", "filesystem").splitlines():
+        n, mp, m = l.split("\t")
+        if m == "yes" and mp.startswith("/") and mp != "/" and n.split("/")[0] not in ("rpool", "bpool"):
+            out[n] = mp
+    return out
+
+
+def access():
+    """{uživatel: {název složky: (cesta, "rw"|"ro")}} – stejná pravidla jako sdílení Samba (op_apply_shares)."""
+    shares = load_json(SHARES, [])
+    users = our_users()
+    gl = load_json(GROUPS, [])
+    groups = {g["name"]: {m for m in g.get("members") or [] if m in users}
+              for g in (gl if isinstance(gl, list) else []) if isinstance(g, dict) and isinstance(g.get("name"), str)}
+    mnt, owner = mounted(), owner_mode()
+    acc = {}
+    for s in shares if isinstance(shares, list) else []:
+        if not isinstance(s, dict) or not s.get("smb"):
+            continue
+        name, d = str(s.get("name", "")), str(s.get("dataset", ""))
+        if not NAME_RE.match(name) or name.startswith(".") or d not in mnt:
+            continue
+        ro = bool(s.get("readonly")) or d in owner
+        a = s.get("access") or {}
+        if s.get("guest") or a.get("mode") != "custom":
+            sel = {u: "rw" for u in users}
+        else:
+            sel = {u: v for u, v in (a.get("users") or {}).items() if u in users and v in ("rw", "ro")}
+            for g, v in (a.get("groups") or {}).items():
+                for u in groups.get(g, ()) if v in ("rw", "ro") else ():
+                    sel[u] = "rw" if "rw" in (sel.get(u), v) else "ro"
+        for u, v in sel.items():
+            acc.setdefault(u, {})[name] = (mnt[d], "ro" if ro else v)
+    return acc
+
+
+def q(s):
+    return '"' + str(s).replace('"', "") + '"'
+
+
+def tls_lines():
+    if not (os.path.exists(TLS_CRT) and os.path.exists(TLS_KEY)):
+        return None
+    ec = "id-ecPublicKey" in sh("openssl", "x509", "-in", TLS_CRT, "-noout", "-text", check=False)
+    kind = "EC" if ec else "RSA"
+    return [f"TLSEngine on", f"TLSProtocol TLSv1.2 TLSv1.3", f"TLS{kind}CertificateFile {TLS_CRT}",
+            f"TLS{kind}CertificateKeyFile {TLS_KEY}", "TLSOptions NoSessionReuseRequired", "TLSRenegotiate none"]
+
+
+def hostkeys():
+    os.makedirs(HOSTKEYS, mode=0o700, exist_ok=True)
+    for t, extra in (("ed25519", []), ("rsa", ["-b", "3072"])):
+        k = f"{HOSTKEYS}/{t}"
+        if not os.path.exists(k):
+            sh("ssh-keygen", "-q", "-t", t, *extra, "-N", "", "-m", "PEM", "-C", "holbox-sftp", "-f", k)
+        os.chmod(k, 0o600)
+    return [f"{HOSTKEYS}/ed25519", f"{HOSTKEYS}/rsa"]
+
+
+def blocked_ips():
+    """Počítače zablokované hlídačem ransomwaru – na sdílení (smb.conf hosts deny) ani na FTP se nepřihlásí."""
+    hst = load_json(HLIDAC_STATE, {})
+    return [ip for ip in (hst.get("blocked_ips") or [] if isinstance(hst, dict) else []) if re.match(r"^[0-9a-fA-F.:]{3,45}\Z", str(ip))]
+
+
+def gen():
+    """Vygeneruje konfiguraci, účty a skupiny. Vrací (změněno, {uživatel: [složky]}, [uživatelé bez hesla])."""
+    st = settings()
+    acc = access()
+    flags = smb_flags()
+    hashes = load_json(HASHES, {})
+    nas = pwd.getpwnam(SMB_USER)
+    ugid = grp.getgrnam(SMB_GROUP).gr_gid
+    ok, nopw = {}, []
+    for u in sorted(acc):
+        if not UNAME_RE.match(u) or "D" in flags.get(u, "D"):
+            continue                                    # bez účtu Samby nebo zakázaný → bez FTP
+        h = hashes.get(u)
+        if not (isinstance(h, str) and h.startswith("$6$") and ":" not in h):
+            nopw.append(u)
+            continue
+        ok[u] = h
+    os.makedirs(ROOTDIR, exist_ok=True)
+    os.chown(ROOTDIR, 0, 0)
+    os.chmod(ROOTDIR, 0o755)
+    for f in os.listdir(ROOTDIR):                       # kořen musí zůstat prázdný (jen promítnuté složky)
+        p = os.path.join(ROOTDIR, f)
+        if os.path.isdir(p) and not os.path.islink(p) and not os.listdir(p):
+            os.rmdir(p)
+    # všichni jako účet nas (soubory jako ze Samby), skupiny nas + archa-users (složky s kvótou: setgid archa-users)
+    pw_text = "".join(f"{u}:{h}:{nas.pw_uid}:{nas.pw_gid}::{ROOTDIR}:/bin/false\n" for u, h in ok.items())
+    members = ",".join(ok)
+    gr_text = f"{SMB_USER}:x:{nas.pw_gid}:{members}\n{SMB_GROUP}:x:{ugid}:{members}\n"
+    deny = blocked_ips()
+    common = ["AuthOrder mod_auth_file.c", f"AuthUserFile {PASSWD}", f"AuthGroupFile {GROUPF}", "RequireValidShell off",
+              "RootLogin off", "UseFtpUsers off", "Umask 002", f"DefaultRoot {ROOTDIR}", "VRootEngine on", "AllowOverwrite on",
+              # MaxLoginAttempts 1: každé špatné heslo ukončí spojení = událost pro mod_ban (i když se klient pokaždé připojí znovu);
+              # 5 chyb za 10 min → 30 min blokace; v <Global> + MatchAnyServer, jinak by blokace z FTP neplatila pro SFTP a naopak
+              "BanOnEvent MaxLoginAttempts 5/00:10:00 00:30:00", "BanOptions MatchAnyServer",
+              "MaxLoginAttempts 1", "TimeoutIdle 1800", "TimeoutNoTransfer 1800", "TimeoutLogin 60",
+              "<Limit SYMLINK SITE_SYMLINK>", "  DenyAll", "</Limit>"]
+    if deny:
+        common += ["<Limit LOGIN>", *[f"  Deny from {ip}" for ip in deny], "</Limit>"]
+    for u, sh_ in sorted(acc.items()):
+        if u not in ok:
+            continue
+        common.append(f"<IfUser {u}>")
+        common += [f"  VRootAlias {q(path)} {q('/' + name)}" for name, (path, _) in sorted(sh_.items())]
+        common.append("</IfUser>")
+    # zápis: stejná pravidla pro všechny tři podoby cesty (virtuální /Složka, skutečná a uvnitř kořene)
+    shares_rw = {}
+    for u, sh_ in acc.items():
+        if u in ok:
+            for name, (path, mode) in sh_.items():
+                shares_rw.setdefault((name, path), set())
+                if mode == "rw":
+                    shares_rw[(name, path)].add(u)
+    for (name, path), rw in sorted(shares_rw.items()):
+        for p in ("/" + name, path, ROOTDIR + "/" + name):
+            common += [f"<Directory {q(p)}>", "  <Limit WRITE SITE_CHMOD>"]
+            common += ([f"    AllowUser {','.join(sorted(rw))}"] if rw else []) + ["    DenyAll", "  </Limit>", "</Directory>"]
+    tls = tls_lines()
+    ftp_on = st["ftp"] and tls is not None
+    lines = ["# Generuje Holbox NAS (ftp.py) – neupravovat ručně (Sdílené složky → FTP a SFTP)",
+             'ServerName "Holbox NAS"', "ServerType standalone", "DefaultServer on", f"Port {21 if ftp_on else 0}",
+             "UseIPv6 on", "User nobody", "Group nogroup", "MaxInstances 50", "PidFile /run/archa-nas-ftp.pid",
+             "ScoreboardFile /run/archa-nas-ftp.scoreboard", "UseReverseDNS off", "ServerIdent on \"Holbox NAS\"",
+             "DeferWelcome on", "TransferLog none", "WtmpLog off",
+             *[f"LoadModule {m}.c" for m in ("mod_ls", "mod_xfer", "mod_vroot", "mod_tls", "mod_sftp", "mod_ban", "mod_ifsession")],
+             "BanEngine on", "BanTable /run/archa-nas-ftp.ban",
+             f"PassivePorts {PASV[0]} {PASV[1]}", "<Global>", *["  " + l for l in common], "</Global>"]
+    if ftp_on:
+        lines += [*tls, f"TLSRequired {'off' if st['plain'] else 'on'}"]
+    if st["sftp"]:
+        lines += [f"<VirtualHost 0.0.0.0>", f"  Port {st['sftp_port']}", "  SFTPEngine on",
+                  *[f"  SFTPHostKey {k}" for k in hostkeys()], "  SFTPAuthMethods password",
+                  "  SFTPOptions IgnoreSFTPSetPerms IgnoreSFTPSetOwners", "  SFTPCompression delayed",
+                  "  MaxLoginAttempts 1", "</VirtualHost>"]
+    changed = write(PASSWD, pw_text, 0o600)
+    changed |= write(GROUPF, gr_text, 0o644)
+    changed |= write(CONF, "\n".join(lines) + "\n", 0o644)
+    return changed, {u: sorted(acc[u]) for u in ok}, sorted(nopw)
+
+
+PENDING = "/var/lib/archa-nas/ftp.pending"          # změna během běhu – zapíše pomocník
+
+
+def apply(restart=False):
+    st = settings()
+    want = st["ftp"] or st["sftp"]
+    if not want:
+        if installed():
+            sh("systemctl", "disable", "--now", UNIT, check=False)
+        save_state(enabled=False, busy=False, error="")
+        return 0
+    try:
+        save_state(enabled=True, busy=True, error="")
+        if not installed():
+            apt_install()
+        old = load_json(STATE, {})
+        old_acc, old_deny = old.get("users") or {}, old.get("deny") or []
+        changed, users, nopw = gen()
+        r = subprocess.run(["proftpd", "-t", "-c", CONF], capture_output=True, text=True, env=ENV)
+        if r.returncode:
+            raise RuntimeError("chyba v nastavení FTP: " + (r.stderr or r.stdout).strip()[-200:])
+        sh("systemctl", "enable", UNIT, check=False)
+        # někomu ubyla složka → restart (odpojí i otevřená spojení se starými právy); jinak jen znovu načíst
+        # nebo hlídač zablokoval další počítač → restart (odpojí i jeho otevřená spojení)
+        deny = blocked_ips()
+        lost = any(set(v) - set(users.get(u, [])) for u, v in old_acc.items() if isinstance(v, list)) or bool(set(deny) - set(old_deny))
+        active = sh("systemctl", "is-active", UNIT, check=False).strip() == "active"
+        if not active or lost or restart:
+            sh("systemctl", "restart", UNIT)
+        elif changed:
+            sh("systemctl", "reload", UNIT)
+        tls_ok = tls_lines() is not None
+        save_state(enabled=True, busy=False, error="" if tls_ok or not st["ftp"] else "chybí certifikát HTTPS – FTP neběží",
+                   users=users, nopw=nopw, deny=deny)
+        return 0
+    except Exception as e:
+        save_state(enabled=True, busy=False, error=str(e)[:300])
+        return 1
+
+
+def status():
+    s = load_json(STATE, {})
+    st = settings()
+    out = {**st, "enabled": bool(s.get("enabled")), "error": s.get("error", ""), "installed": installed(),
+           "users": s.get("users") or {}, "nopw": s.get("nopw") or [], "pasv": list(PASV)}
+    lu = sh("systemctl", "list-units", "--all", "--plain", "--no-legend", "--full", "archa-ftp.service", check=False).split()
+    out["busy"] = len(lu) >= 3 and lu[2] in ("active", "activating")
+    out["active"] = sh("systemctl", "is-active", UNIT, check=False).strip() == "active"
+    out["sessions"] = 0
+    if out["active"]:
+        try:
+            out["sessions"] = sum(1 for l in sh("ftpwho", "-o", "oneline", "-f", "/run/archa-nas-ftp.scoreboard", check=False).splitlines()
+                                  if re.match(r"^\s*\d+\s", l))
+        except Exception:
+            pass
+    if os.path.exists(f"{HOSTKEYS}/ed25519.pub"):
+        out["fingerprint"] = sh("ssh-keygen", "-l", "-E", "sha256", "-f", f"{HOSTKEYS}/ed25519.pub", check=False).split(" ")[1:2]
+        out["fingerprint"] = out["fingerprint"][0] if out["fingerprint"] else ""
+    return out
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "apply":
+        rc = apply(restart="--restart" in sys.argv)
+        for _ in range(5):                              # mezitím přišla další změna → nastavit znovu
+            try:
+                again = open(PENDING).read().strip()
+                os.remove(PENDING)
+            except OSError:
+                break
+            rc = apply(restart=again == "restart")
+        sys.exit(rc)
+    if cmd == "gen":                                    # ExecStartPre služby: nastavení vždy podle aktuálního stavu
+        gen()
+        sys.exit(0)
+    if cmd == "status":
+        print(json.dumps(status()))
+        sys.exit(0)
+    sys.exit("použití: ftp.py apply | gen | status")

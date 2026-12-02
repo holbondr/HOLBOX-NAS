@@ -934,3 +934,27 @@ def api_dlna_set():
     else:
         priv("dlna", cmd="rescan")
     return jsonify({"ok": True})
+
+
+# ---------------------------------------------------------------- FTP a SFTP – ftp.py přes pomocníka
+@app.get("/api/ftp")
+@login_required
+def api_ftp():
+    return jsonify(priv("ftp", cmd="status")["status"])
+
+
+@app.post("/api/ftp")
+@login_required
+def api_ftp_set():
+    d = request.get_json() or {}
+    port = d.get("sftp_port", 2222)
+    need(isinstance(port, int) and 1024 <= port <= 65535 and not 50000 <= port <= 50100,
+         "port SFTP: 1024–65535 (kromě 50000–50100, ty patří pasivnímu FTP)")
+    need(port not in (8200, 2283, 8384), "tento port už používá jiná služba NASu")
+    with _cfg_write_lock:
+        c = config()
+        c["ftp_enabled"], c["ftp_plain"], c["sftp_enabled"] = bool(d.get("ftp")), bool(d.get("ftp")) and bool(d.get("plain")), bool(d.get("sftp"))
+        c["sftp_port"] = port
+        save_json(CONF, c)
+    priv("ftp", cmd="apply")
+    return jsonify({"ok": True})

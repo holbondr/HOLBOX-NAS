@@ -407,7 +407,73 @@ def op_cmd(q):
                         pass
                 return r
             time.sleep(5)
-    return sh(a, input=q.get("input"), timeout=timeout)
+    r = sh(a, input=q.get("input"), timeout=timeout)
+    if a[0] == "smbpasswd" and r["rc"] == 0:
+        try:
+            ftp_account(a, q.get("input"))
+        except Exception as e:  # noqa – FTP nesmí shodit nastavení hesla
+            print("ftp_account:", e, file=sys.stderr, flush=True)
+    return r
+
+
+# ---------------------------------------------------------------- FTP a SFTP (ftp.py)
+FTP_PY = f"{APP}/ftp.py"
+FTP_HASHES = "/etc/archa-nas/ftp-hashes.json"      # jméno → otisk hesla SHA-512 (crypt) pro přihlášení přes FTP/SFTP
+_FTP_HLOCK = threading.Lock()
+
+
+def ftp_hashes_save(h):
+    os.makedirs(os.path.dirname(FTP_HASHES), exist_ok=True)
+    with open(FTP_HASHES + ".tmp", "w") as f:
+        json.dump(h, f)
+    os.chmod(FTP_HASHES + ".tmp", 0o600)
+    os.replace(FTP_HASHES + ".tmp", FTP_HASHES)
+
+
+def ftp_account(a, inp):
+    """Po nastavení hesla (smbpasswd -s -a) uložit i otisk pro FTP; smazání účtu (-x) otisk zahodí; zákaz/povolení
+    účtu (-d/-e) se v FTP projeví hned."""
+    name = a[-1]
+    with _FTP_HLOCK:
+        h = load_json(FTP_HASHES, {})
+        h = h if isinstance(h, dict) else {}
+        if a[1:3] == ["-s", "-a"] and inp:
+            pw = str(inp).split("\n")[0]
+            r = sh(["openssl", "passwd", "-6", "-stdin"], input=pw + "\n")
+            if r["rc"] == 0 and r["out"].strip().startswith("$6$"):
+                h[name] = r["out"].strip()
+        elif a[1] == "-x":
+            h.pop(name, None)
+        ftp_hashes_save(h)
+    ftp_kick()
+
+
+def ftp_wanted():
+    c = load_json(CONF_DIR + "/config.json", {})
+    return isinstance(c, dict) and bool(c.get("ftp_enabled") or c.get("sftp_enabled"))
+
+
+def ftp_kick(force=False, restart=False):
+    """FTP a SFTP: nastavení podle sdílení na pozadí (první zapnutí instaluje server – může trvat)."""
+    if not (force or ftp_wanted() or load_json(f"{ROOT_STATE}/ftp.json", {}).get("enabled")):
+        return
+    if unit_busy("archa-ftp"):                     # právě běží – po doběhnutí se nastaví znovu (změna se neztratí)
+        with open(f"{ROOT_STATE}/ftp.pending", "w") as f:
+            f.write("restart" if restart else "apply")
+        return
+    sh(["systemd-run", "--unit=archa-ftp", "--collect", "--quiet", "/usr/bin/python3", FTP_PY, "apply", *(["--restart"] if restart else [])])
+
+
+def op_ftp(q):
+    cmd = q.get("cmd")
+    if cmd == "status":
+        r = sh(["/usr/bin/python3", FTP_PY, "status"], timeout=30)
+        need(r["rc"] == 0, (r["err"] or "stav FTP").strip()[-300:])
+        return {"rc": 0, "status": json.loads(r["out"])}
+    if cmd == "apply":
+        ftp_kick(force=True)
+        return {"rc": 0}
+    raise Deny("neznámý příkaz")
 
 
 # ---------------------------------------------------------------- sdílení (konfiguraci skládá pomocník sám)
@@ -531,6 +597,7 @@ def op_apply_shares(q):
                 sh(["smbcontrol", "smbd", "close-share", str(s["name"])])
     sh(["exportfs", "-ra"])
     dlna_kick(shares)
+    ftp_kick(restart=bool(q.get("skip_pool")))
     child_perms(shares, ds, owner)
     try:
         trash_links()
@@ -715,7 +782,9 @@ def op_passdb_export(q):
     """Hesla pro sdílení ve formátu smbpasswd (jméno:uid:LM:NT:[příznaky]:…). pdbedit -e exportuje prázdnou databázi!"""
     r = sh(["pdbedit", "-L", "-w"])
     need(r["rc"] == 0, "export hesel selhal")
-    return {"rc": 0, "text": r["out"]}
+    users = our_users()
+    h = load_json(FTP_HASHES, {})
+    return {"rc": 0, "text": r["out"], "ftp": {u: v for u, v in (h if isinstance(h, dict) else {}).items() if u in users}}
 
 
 def op_passdb_import(q):
@@ -747,6 +816,16 @@ def op_passdb_import(q):
         need(r["rc"] == 0, f"heslo pro {name} se nepodařilo obnovit")
         sh(["pdbedit", "-u", name, "-c", "[D]" if "D" in flags else "[]"])
         done.append(name)
+    fh = q.get("ftp")
+    if isinstance(fh, dict) and fh:                    # otisky hesel pro FTP/SFTP ze zálohy nastavení
+        with _FTP_HLOCK:
+            h = load_json(FTP_HASHES, {})
+            h = h if isinstance(h, dict) else {}
+            for name, v in fh.items():
+                if name in allowed and isinstance(v, str) and re.match(r"^\$6\$[./A-Za-z0-9]{1,16}\$[./A-Za-z0-9]{86}\Z", v):
+                    h[name] = v
+            ftp_hashes_save(h)
+        ftp_kick()
     return {"rc": 0, "done": done, "skipped": skipped}
 
 
@@ -3911,7 +3990,7 @@ OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_u
        "ups_apply": op_ups_apply, "ups_cmd": op_ups_cmd, "ups_sim": op_ups_sim,
        "iscsi_apply": op_iscsi_apply, "iscsi_status": op_iscsi_status, "iscsi_create": op_iscsi_create,
        "iscsi_resize": op_iscsi_resize, "iscsi_destroy": op_iscsi_destroy,
-       "tailscale": op_tailscale, "pair_accept": op_pair_accept, "pair_in_remove": op_pair_in_remove, "pair_pin": op_pair_pin, "pair_view": op_pair_view, "hlidac": op_hlidac, "find": op_find, "backup_view": op_backup_view,
+       "tailscale": op_tailscale, "pair_accept": op_pair_accept, "pair_in_remove": op_pair_in_remove, "pair_pin": op_pair_pin, "pair_view": op_pair_view, "hlidac": op_hlidac, "find": op_find, "ftp": op_ftp, "backup_view": op_backup_view,
        "enc_create": op_enc_create, "enc_unlock": op_enc_unlock, "enc_lock": op_enc_lock, "enc_password": op_enc_password,
        "enc_auto": op_enc_auto, "enc_info": op_enc_info, "enc_unguard": op_enc_unguard, "vol_restore": op_vol_restore,
        "fileops_start": op_fileops_start, "fileops_list": op_fileops_list, "fileops_cancel": op_fileops_cancel,

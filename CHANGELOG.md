@@ -2,6 +2,9 @@
 
 # Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
 
+## 1.64.0 (připravuje se)
+- **FTP a SFTP:** ke sdíleným složkám se dá připojit i programy jako FileZilla, WinSCP nebo Total Commander. Zapíná se na stránce Sdílené složky (karta FTP a SFTP): šifrované FTP (FTPS, port 21), na přání i nešifrované pro staré přístroje, a SFTP (přes SSH, port 2222 – lze změnit). Přihlašují se stejní uživatelé se stejným heslem a oprávněními jako ve Windows; každý vidí jen své složky a zapisuje jen tam, kde má „čtení i zápis“. Pět špatných hesel za 10 minut adresu na půl hodiny zablokuje (FTP i SFTP); počítač zablokovaný hlídačem ransomwaru se nepřipojí a jeho otevřená spojení se ukončí. Server se nainstaluje až při prvním zapnutí. Uživatelé založení před zapnutím FTP si musí heslo jednou nastavit znovu (karta je vypíše).
+
 ## 1.63.13 (2.12.2026)
 - **Hledání souboru (Obnovit…, Snapshoty):** dvě hledání spuštěná ve stejnou chvíli (třeba ve dvou oknech prohlížeče) mohla zaseknout přístup ke snapshotům až do restartu NASu – chyba v ZFS při souběžném procházení snapshotů. Holbox teď pustí jen jedno hledání naráz; druhé hned oznámí, že hledání už běží.
 
