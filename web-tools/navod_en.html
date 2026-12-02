@@ -99,11 +99,12 @@
   <li><b>Growing a disk:</b> after you enlarge a virtual disk, Storage offers a <i>Use it now</i> button.</li>
   <li><b>Snapshots and backups of the whole VM</b> are safe – ZFS is always consistent on disk. Delete snapshots after the backup.</li>
   <li>Set the <b>power schedule</b> and the <b>UPS</b> in the hypervisor, not in Holbox.</li>
+  <li><b>Apps</b> (Home Assistant, Immich, Syncthing) run in their own virtual machine, so Holbox needs <b>nested virtualization</b>: in VMware <i>Edit Settings → CPU → Expose hardware assisted virtualization to the guest OS</i>, in Proxmox CPU type <i>host</i>. Apps get their own network address – in VMware allow <i>Promiscuous mode</i>, <i>MAC address changes</i> and <i>Forged transmits</i> on the port group.</li>
 </ul>
 <details><summary>VMware ESXi – recommended settings</summary><ul>
   <li>Guest OS <i>Debian 12 64-bit</i> (or newer), EFI firmware.</li>
   <li>Disk controller <i>VMware Paravirtual</i>, network adapter <i>VMXNET 3</i>.</li>
-  <li>In <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> add <code>disk.EnableUUID = TRUE</code>. The disks then have a serial number and pools reconnect by themselves after a restart. Without it Holbox shows a notice in Storage.</li>
+  <li>In <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> add <code>disk.EnableUUID = TRUE</code>. The disks then have a serial number. Without it Holbox recognizes the disks only by their place on the controller (pools still reconnect after a restart, just not after moving a disk to another controller) and shows a notice in Storage.</li>
   <li>With <i>Thin</i> disks keep an eye on the datastore – when it runs out of space, ESXi pauses the virtual machine.</li>
 </ul></details>
 

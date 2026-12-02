@@ -99,11 +99,12 @@
   <li><b>Zvětšení disku:</b> po zvětšení virtuálního disku nabídne Úložiště tlačítko <i>Využít teď</i>.</li>
   <li><b>Snapshoty a zálohy celé VM</b> jsou bezpečné – ZFS je na disku vždy konzistentní. Snapshoty po záloze maž.</li>
   <li><b>Plán zapnutí a vypnutí</b> a <b>UPS</b> nastav v hypervizoru, ne v Holboxu.</li>
+  <li><b>Aplikace</b> (Home Assistant, Immich, Syncthing) běží ve vlastním virtuálním stroji, takže Holbox potřebuje <b>vnořenou virtualizaci</b>: ve VMware <i>Edit Settings → CPU → Expose hardware assisted virtualization to the guest OS</i>, v Proxmoxu typ procesoru <i>host</i>. Aplikace dostanou vlastní adresu v síti – ve VMware proto na port group povol <i>Promiscuous mode</i>, <i>MAC address changes</i> a <i>Forged transmits</i>.</li>
 </ul>
 <details><summary>VMware ESXi – doporučené nastavení</summary><ul>
   <li>Typ hosta <i>Debian 12 64-bit</i> (nebo novější), firmware EFI.</li>
   <li>Řadič disků <i>VMware Paravirtual</i>, síťová karta <i>VMXNET 3</i>.</li>
-  <li>V <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> přidej <code>disk.EnableUUID = TRUE</code>. Disky pak mají sériové číslo a pooly se po restartu připojí samy. Bez něj Holbox v Úložišti upozorní.</li>
+  <li>V <i>Edit Settings → VM Options → Advanced → Configuration Parameters</i> přidej <code>disk.EnableUUID = TRUE</code>. Disky pak mají sériové číslo. Bez něj Holbox pozná disky jen podle místa na řadiči (pooly se po restartu připojí i tak, jen po přesunu disku na jiný řadič ne) a v Úložišti na to upozorní.</li>
   <li>U <i>Thin</i> disků hlídej zaplnění datastoru – když dojde místo, ESXi virtuální stroj pozastaví.</li>
 </ul></details>
 

@@ -2,6 +2,15 @@
 
 # November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
+## 1.63.11 (2 Dec 2026)
+More fixes from testing Holbox on VMware ESXi:
+- **Pools after a restart without disk serial numbers:** when disks in VMware have no serial number (no `disk.EnableUUID`) and their order changes after a restart, the pool was not connected and had to be imported by hand. Holbox now recognizes such disks by their place on the disk controller and the pool connects by itself – also a pool created in an older version (on the first start it switches to stable disk names).
+- **Disk spin-down:** a VMware virtual disk is no longer offered for spin-down as a hard disk.
+- **Apps in a virtual machine:** when Holbox runs in a VM without nested virtualization, Apps no longer advise “turn on virtualization in BIOS” but tell you what to set in VMware or Proxmox.
+- **First-setup wizard:** in VMware the `disk.EnableUUID` notice is also shown in the Storage step.
+- **New version in the menu:** when a new Holbox version is available, a red dot (previously blue) shows next to Updates in the left menu so it is not overlooked.
+- **Updates page:** the progress of the last update and “What's new” are right below the version overview, above the Maintenance and rollback section.
+
 ## 1.63.10 (1 Dec 2026)
 Fixes from testing Holbox as a virtual machine on VMware ESXi:
 - **Disk status in VMware:** a VMware virtual machine has a floppy drive that Holbox treated as a disk – the disk health check reported an error because of it (pool wizard, check after an update). Floppy drives are no longer listed as disks and a single unusual device no longer breaks the health check.

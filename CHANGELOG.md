@@ -2,6 +2,15 @@
 
 # Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
 
+## 1.63.11 (2.12.2026)
+Další opravy z testu Holboxu na VMware ESXi:
+- **Pooly po restartu bez sériových čísel disků:** když disky ve VMware nemají sériové číslo (bez `disk.EnableUUID`) a po restartu se prohodí jejich pořadí, pool se nepřipojil a bylo nutné ho ručně importovat. Holbox teď takové disky pozná podle místa na řadiči disků a pool se připojí sám – i pool vytvořený ve starší verzi (při prvním startu se přepne na stálé názvy disků).
+- **Uspávání disků:** virtuální disk VMware se už nenabízí k uspávání jako pevný disk.
+- **Aplikace ve virtuálním stroji:** když Holbox běží ve VM bez vnořené virtualizace, Aplikace místo rady „zapni virtualizaci v BIOSu“ poradí, co nastavit ve VMware nebo v Proxmoxu.
+- **Průvodce prvním nastavením:** upozornění na `disk.EnableUUID` se ve VMware zobrazí i v kroku Úložiště.
+- **Nová verze v menu:** když je dostupná nová verze Holboxu, svítí u Aktualizací v levém menu červený bod (dřív modrý), aby nezapadl.
+- **Stránka Aktualizace:** průběh poslední aktualizace a „Co je nového“ jsou hned pod přehledem verzí, nad sekcí Údržba a návrat.
+
 ## 1.63.10 (1.12.2026)
 Opravy z testu Holboxu jako virtuálního stroje na VMware ESXi:
 - **Stav disků ve VMware:** virtuální stroj VMware má disketovou mechaniku, kterou Holbox bral jako disk – kontrola zdraví disků kvůli ní hlásila chybu (průvodce poolem, kontrola po aktualizaci). Disketové mechaniky se už mezi disky nezobrazují a jedno neobvyklé zařízení už kontrolu zdraví neshodí.
