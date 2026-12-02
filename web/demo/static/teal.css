@@ -11,7 +11,6 @@
 :root[data-accent="teal"] .notice.info { background: rgba(20,184,166,.08); border-color: rgba(20,184,166,.3); }
 :root[data-accent="teal"] table.opts tr.sel td { background: rgba(20,184,166,.10); }
 :root[data-accent="teal"] .scrub-tag.info { color: #14b8a6; }
-:root[data-accent="teal"] .upd-dot { background: #14b8a6; box-shadow: 0 0 8px #14b8a6; }
 :root[data-accent="teal"] .fs-row:hover td { background: rgba(20,184,166,.07); }
 :root[data-accent="teal"] .fs-row.sel td { background: rgba(20,184,166,.12); }
 :root[data-accent="teal"] .fs-tile.sel { box-shadow: 0 0 0 2px rgba(20,184,166,.35); }

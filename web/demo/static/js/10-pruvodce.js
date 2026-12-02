@@ -125,6 +125,7 @@ const WIZ_PAGES = [
         <button class="btn ${impOk.length ? "" : "primary"}" id="wPool">Vytvořit nový pool…</button>
         <p class="muted">Průvodce poolem ti podle počtu disků doporučí rozložení. Všechna data na vybraných discích se smažou.</p>`
         : `<p class="muted">Žádný volný disk.${s.pools.length ? "" : " Připoj disky pro data a klikni Znovu zkontrolovat."}</p>`}
+      ${vmwareNotice(s.disks)}
       ${dirty.length ? `<div class="notice">Některé disky obsahují stará data nebo oddíly, proto je nenabízím. Pokud je chceš použít, vymaž je po dokončení průvodce na stránce Úložiště a disky.</div>` : ""}`,
       `<button class="btn" id="wBack">Zpět</button><button class="btn" id="wRe">Znovu zkontrolovat</button><button class="btn ${s.pools.length ? "primary" : ""}" id="wNext">${s.pools.length ? "Pokračovat" : "Pokračovat bez poolu"}</button>`);
     $("#wBack").onclick = () => wizGo(2);

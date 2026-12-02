@@ -250,6 +250,10 @@ pages.update = async quiet => {
           ${(u.kernel.bad || []).length ? `<p class="muted" style="margin-top:8px">Jádro, které se nepodařilo spustit (už se nezkouší): <span data-noi18n>${esc(u.kernel.bad.join(", "))}</span></p>` : ""}`
           : `<p class="muted">Kontroluje se automaticky po každé instalaci balíčků (i automatických bezpečnostních aktualizací).</p>`}</div>
     </div>
+    <div class="grid upd-grid block upd-bottom">
+    <div class="card upd-con"><div class="card-head"><h2>${u.running ? tr("Průběh aktualizace", "Update progress") : tr("Průběh poslední aktualizace", "Progress of the last update")}</h2>${u.running ? `<span class="badge info">probíhá…</span>` : ""}</div><pre class="log" id="updLog">${esc(u.log || "Zatím neproběhla žádná aktualizace.")}</pre></div>
+    <div class="card changelog upd-news"><div class="upd-news-in"><h2>Co je nového</h2>${u.changelog ? md(u.changelog) : `<p class="muted">Changelog není dostupný.</p>`}</div></div>
+    </div>
     ${updTiles(u, rb, g, ss)}
     <div class="set-pane" data-pane="maint">
     <div class="card"><div class="card-head"><h2>Automatický restart (okno údržby)</h2><span class="badge ${u.maint.enabled ? "ok" : ""}">${u.maint.enabled ? "ZAPNUTO" : "VYPNUTO"}</span></div>
@@ -284,10 +288,7 @@ pages.update = async quiet => {
         <button class="btn sm" id="ssNew" style="margin-top:10px">+ Uložit stav teď</button>`
       : `<p class="muted" style="margin:0">Tento NAS má systém na ext4 – návrat chrání jen program Holbox NAS (karta Návrat zpět). Stavy celého systému budou po instalaci z nového ISO (systém na ZFS).</p>`}</div>` : ""}
     </div>
-    <div class="grid upd-grid block upd-bottom">
-    <div class="card upd-con"><div class="card-head"><h2>${u.running ? tr("Průběh aktualizace", "Update progress") : tr("Průběh poslední aktualizace", "Progress of the last update")}</h2>${u.running ? `<span class="badge info">probíhá…</span>` : ""}</div><pre class="log" id="updLog">${esc(u.log || "Zatím neproběhla žádná aktualizace.")}</pre></div>
-    <div class="card changelog upd-news"><div class="upd-news-in"><h2>Co je nového</h2>${u.changelog ? md(u.changelog) : `<p class="muted">Changelog není dostupný.</p>`}</div></div>
-    </div>`;
+    `;
   bindTiles("archa.updTab");
   $("#ssNew")?.addEventListener("click", () => act(() => api("/api/system/states", { method: "POST", body: { action: "snapshot", popis: "ručně" } }), "Stav systému uložen"));
   $$("[data-ssret]").forEach(b => b.onclick = () => confirmBox("Vrátit systém do stavu " + stWhen(b.dataset.ssret),

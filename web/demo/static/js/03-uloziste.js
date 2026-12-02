@@ -228,8 +228,7 @@ pages.storage = async quiet => {
     <div class="card"><div class="card-head"><h2>Disky v NASu</h2><div class="row" style="gap:10px;align-items:center"><span class="muted" data-noi18n>${tr(czN(s.disks.length, "disk", "disky", "disků"), `${s.disks.length} ${s.disks.length === 1 ? "disk" : "disks"}`)} · ${tr(czN(free.length, "volný", "volné", "volných"), `${free.length} free`)}</span>
         <button class="btn sm lockbtn ${LOCK ? "locked" : "unlocked"}" id="diskLock" data-noi18n title="${LOCK ? tr("Pozice disků jsou zamčené – klikni pro odemčení", "Disk positions are locked – click to unlock") : tr("Pozice disků jdou měnit – klikni pro zamčení", "Disk positions can be changed – click to lock")}">${ic(LOCK ? "lock" : "unlock")}${LOCK ? tr("Zamčeno", "Locked") : tr("Odemčeno", "Unlocked")}</button></div></div>
       ${bays}
-      ${s.disks.some(d => d.vmware_noserial) ? `<div class="notice warn" style="margin-top:10px" data-noi18n>⚠️ ${tr("Holbox běží ve VMware a disky nemají sériové číslo – pooly se pak po restartu nemusí samy připojit. Vypni virtuální stroj a v jeho nastavení (Edit Settings → VM Options → Advanced → Configuration Parameters) přidej <code>disk.EnableUUID = TRUE</code>.",
-        "Holbox runs in VMware and the disks have no serial number – pools may then not reconnect by themselves after a restart. Shut down the virtual machine and in its settings (Edit Settings → VM Options → Advanced → Configuration Parameters) add <code>disk.EnableUUID = TRUE</code>.")}</div>` : ""}
+      ${vmwareNotice(s.disks)}
       <p class="muted bay-hint" data-noi18n>${LOCK ? tr("Pozice disků jsou zamčené – pro přesun disků nebo úpravu popisu pozice klikni na zámek", "Disk positions are locked – click the lock to move disks or edit their location")
         : tr("Pořadí šuplíků: přetáhni disk myší nebo použij šipky ◀ ▶ – mění se jen zobrazení, ne data. Až budeš hotový, zamkni zámek.", "Bay order: drag a disk with the mouse or use the ◀ ▶ arrows – only the display changes, not the data. Lock it when you are done.")}</p>
       <details class="disk-details" ${diskDetailsOpen(s.disks) ? "open" : ""}><summary>Podrobnosti o discích <span class="muted">(${s.disks.length})</span></summary>
@@ -865,4 +864,7 @@ async function spaceExplore(ds, label, path = "") {
   if (running) spaceTimer = setTimeout(() => { if (box.dataset.mid === mid && !$("#modal").classList.contains("hidden")) spaceExplore(ds, label, path); }, 2500);
 }
 
-
+function vmwareNotice(disks) {                     // VMware bez disk.EnableUUID: disky bez sériového čísla (Úložiště i průvodce)
+  return disks.some(d => d.vmware_noserial) ? `<div class="notice warn" style="margin-top:10px" data-noi18n>⚠️ ${tr("Holbox běží ve VMware a disky nemají sériové číslo – Holbox je pozná jen podle místa na řadiči disků (po přesunu disku na jiný řadič se pool nemusí sám připojit). Doporučujeme vypnout virtuální stroj a v jeho nastavení (Edit Settings → VM Options → Advanced → Configuration Parameters) přidat <code>disk.EnableUUID = TRUE</code>.",
+    "Holbox runs in VMware and the disks have no serial number – Holbox recognizes them only by their place on the disk controller (after moving a disk to another controller the pool may not reconnect by itself). We recommend shutting down the virtual machine and adding <code>disk.EnableUUID = TRUE</code> in its settings (Edit Settings → VM Options → Advanced → Configuration Parameters).")}</div>` : "";
+}
