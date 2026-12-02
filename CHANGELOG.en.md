@@ -2,6 +2,9 @@
 
 # November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
+## 1.63.12 (in preparation)
+- **Apps in VMware:** in the apps network check, Holbox in VMware reminds you to allow *Promiscuous mode* and *Forged transmits* on the vSwitch – without them the app virtual machine (Home Assistant, Immich, Syncthing) gets no network.
+
 ## 1.63.11 (2 Dec 2026)
 More fixes from testing Holbox on VMware ESXi:
 - **Pools after a restart without disk serial numbers:** when disks in VMware have no serial number (no `disk.EnableUUID`) and their order changes after a restart, the pool was not connected and had to be imported by hand. Holbox now recognizes such disks by their place on the disk controller and the pool connects by itself – also a pool created in an older version (on the first start it switches to stable disk names).

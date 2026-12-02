@@ -376,6 +376,10 @@ function vmVirtHint(c) {                            // Holbox ve VM bez vnořen�
   return tr("Holbox běží ve virtuálním stroji – zapni mu v hypervizoru vnořenou virtualizaci (nested virtualization)",
     "Holbox runs in a virtual machine – turn on nested virtualization for it in the hypervisor");
 }
+function vmNetHint(c) {                             // VMware: virtuální stroj aplikace má vlastní MAC – vSwitch ji bez těchto voleb zahodí
+  return c.vm === "vmware" ? `<p class="muted" style="font-size:12.5px;margin:4px 0 6px">${tr("Holbox běží ve VMware: na vSwitchi nebo port group (Security) povol <b>Promiscuous mode</b> a <b>Forged transmits</b>, jinak aplikace síť nedostanou.",
+    "Holbox runs in VMware: allow <b>Promiscuous mode</b> and <b>Forged transmits</b> on the vSwitch or port group (Security), otherwise the apps get no network.")}</p>` : "";
+}
 function haIntro(a) {
   const c = a.checks, inst = a.ha.install || {};
   const memGB = c.mem_total / GB, best = a.pools.slice().sort((x, y) => y.avail - x.avail)[0];
@@ -385,7 +389,7 @@ function haIntro(a) {
     chk(memGB >= 6, memGB >= 3.5, `Paměť: <b>${ram(c.mem_total)}</b> (Home Assistant potřebuje 2–4 GB, NAS si nechá aspoň 1,5 GB)`),
     chk(best && best.avail >= 40 * GB, false, best ? `Volné místo: <b>${bytes(best.avail)}</b> na ${esc(best.label)} (Home Assistant potřebuje 32 GB)` : "Žádný pool – nejdřív ho vytvoř v Úložišti"),
     chk(c.bridge, false, c.bridge ? "Síť je připravená (most) – Home Assistant dostane vlastní IP adresu" : c.wifi ? "NAS je připojený přes Wi-Fi – pro Home Assistant ho připoj kabelem" : "Síť: Home Assistant potřebuje vlastní IP adresu v domácí síti",
-      c.bridge || c.wifi ? "" : `<p class="muted" style="font-size:12.5px;margin:4px 0 6px">NAS přepne síť do režimu „most“ (bridge), aby virtuální stroj mohl být přímo v domácí síti. Adresa NASu zůstane stejná. Po přepnutí potvrdíš, že vše funguje – jinak se do 90 s vrátí původní nastavení.</p>
+      c.bridge || c.wifi ? vmNetHint(c) : vmNetHint(c) + `<p class="muted" style="font-size:12.5px;margin:4px 0 6px">NAS přepne síť do režimu „most“ (bridge), aby virtuální stroj mohl být přímo v domácí síti. Adresa NASu zůstane stejná. Po přepnutí potvrdíš, že vše funguje – jinak se do 90 s vrátí původní nastavení.</p>
         ${c.net_pending ? `<span class="badge warn">čeká na potvrzení – lišta nahoře</span>` : `<button class="btn sm" id="haBridge" ${c.net_managed ? "" : "disabled"}>Připravit síť</button>${c.net_managed ? "" : ` <span class="muted" style="font-size:12.5px">nejdřív ulož síť v Nastavení → Síť</span>`}`}`)];
   const ready = c.kvm && c.bridge && best && best.avail >= 34 * GB && memGB >= 3.5;
   return `<div class="card ha-hero">

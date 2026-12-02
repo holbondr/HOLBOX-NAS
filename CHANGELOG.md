@@ -2,6 +2,9 @@
 
 # Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
 
+## 1.63.12 (připravuje se)
+- **Aplikace ve VMware:** u kontroly sítě aplikací Holbox ve VMware připomene povolit na vSwitchi *Promiscuous mode* a *Forged transmits* – bez nich virtuální stroj aplikace (Home Assistant, Immich, Syncthing) síť nedostane.
+
 ## 1.63.11 (2.12.2026)
 Další opravy z testu Holboxu na VMware ESXi:
 - **Pooly po restartu bez sériových čísel disků:** když disky ve VMware nemají sériové číslo (bez `disk.EnableUUID`) a po restartu se prohodí jejich pořadí, pool se nepřipojil a bylo nutné ho ručně importovat. Holbox teď takové disky pozná podle místa na řadiči disků a pool se připojí sám – i pool vytvořený ve starší verzi (při prvním startu se přepne na stálé názvy disků).
