@@ -194,12 +194,23 @@ def usb_devices():
     return out
 
 
+def hypervisor():
+    """Holbox ve virtuálním stroji: "vmware" / "kvm" / "other" / "" (fyzický počítač) – pro radu, jak zapnout vnořenou virtualizaci."""
+    if not re.search(r"^flags\s*:.*\bhypervisor\b", open("/proc/cpuinfo").read(), re.M):
+        return ""
+    try:
+        vendor = (open("/sys/class/dmi/id/sys_vendor").read() + open("/sys/class/dmi/id/product_name").read()).upper()
+    except OSError:
+        vendor = ""
+    return "vmware" if "VMWARE" in vendor else "kvm" if "QEMU" in vendor or "KVM" in vendor else "other"
+
+
 def apps_checks():
     cpu = open("/proc/cpuinfo").read()
     st = net_state()
     phys = (st.get("bridge_ports") or [st["iface"]])[0]
     vm = psutil.virtual_memory()
-    return {"kvm": os.path.exists("/dev/kvm"), "vt": bool(re.search(r"\b(vmx|svm)\b", cpu)),
+    return {"kvm": os.path.exists("/dev/kvm"), "vt": bool(re.search(r"\b(vmx|svm)\b", cpu)), "vm": hypervisor(),
             "mem_total": vm.total, "mem_avail": vm.available, "cpus": psutil.cpu_count(),
             "bridge": os.path.isdir("/sys/class/net/br0/bridge"), "iface": phys,
             "wifi": os.path.isdir(f"/sys/class/net/{phys}/wireless"), "net_managed": st["managed_by_archa"],

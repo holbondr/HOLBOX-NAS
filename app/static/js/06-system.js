@@ -368,12 +368,20 @@ function haPage(a) {
   appBackBind();
   haBind(a);
 }
+function vmVirtHint(c) {                            // Holbox ve VM bez vnořené virtualizace – rada pro hypervizor místo BIOSu
+  if (c.vm === "vmware") return tr("Holbox běží ve virtuálním stroji VMware – zapni mu vnořenou virtualizaci: vypni VM, v Edit Settings → CPU zaškrtni „Expose hardware assisted virtualization to the guest OS“ a VM zase zapni",
+    "Holbox runs in a VMware virtual machine – turn on nested virtualization: shut the VM down, in Edit Settings → CPU tick “Expose hardware assisted virtualization to the guest OS” and start the VM again");
+  if (c.vm === "kvm") return tr("Holbox běží ve virtuálním stroji – v Proxmoxu mu nastav typ procesoru „host“ (Hardware → Processors → Type), VM vypni a zase zapni",
+    "Holbox runs in a virtual machine – in Proxmox set its CPU type to “host” (Hardware → Processors → Type), shut the VM down and start it again");
+  return tr("Holbox běží ve virtuálním stroji – zapni mu v hypervizoru vnořenou virtualizaci (nested virtualization)",
+    "Holbox runs in a virtual machine – turn on nested virtualization for it in the hypervisor");
+}
 function haIntro(a) {
   const c = a.checks, inst = a.ha.install || {};
   const memGB = c.mem_total / GB, best = a.pools.slice().sort((x, y) => y.avail - x.avail)[0];
   const chk = (ok, warn, text, extra = "") => `<li class="${ok ? "ok" : warn ? "warn" : "bad"}"><span>${ok ? "✓" : warn ? "!" : "✕"}</span><div>${text}${extra}</div></li>`;
   const checks = [
-    chk(c.kvm && c.vt, false, c.kvm ? "Procesor podporuje virtualizaci" : c.vt ? "Virtualizace je v procesoru, ale není zapnutá – zapni ji v BIOSu/UEFI (Intel VT-x / AMD-V)" : "Procesor nemá virtualizaci (VT-x / AMD-V) nebo je vypnutá v BIOSu/UEFI"),
+    chk(c.kvm && c.vt, false, c.kvm ? "Procesor podporuje virtualizaci" : c.vm ? vmVirtHint(c) : c.vt ? "Virtualizace je v procesoru, ale není zapnutá – zapni ji v BIOSu/UEFI (Intel VT-x / AMD-V)" : "Procesor nemá virtualizaci (VT-x / AMD-V) nebo je vypnutá v BIOSu/UEFI"),
     chk(memGB >= 6, memGB >= 3.5, `Paměť: <b>${ram(c.mem_total)}</b> (Home Assistant potřebuje 2–4 GB, NAS si nechá aspoň 1,5 GB)`),
     chk(best && best.avail >= 40 * GB, false, best ? `Volné místo: <b>${bytes(best.avail)}</b> na ${esc(best.label)} (Home Assistant potřebuje 32 GB)` : "Žádný pool – nejdřív ho vytvoř v Úložišti"),
     chk(c.bridge, false, c.bridge ? "Síť je připravená (most) – Home Assistant dostane vlastní IP adresu" : c.wifi ? "NAS je připojený přes Wi-Fi – pro Home Assistant ho připoj kabelem" : "Síť: Home Assistant potřebuje vlastní IP adresu v domácí síti",
