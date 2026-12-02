@@ -2,7 +2,7 @@
   <img src="docs/logo.svg" width="96" alt="Logo Holbox NAS">
 </p>
 
-<h1 align="center">Holbox NAS Home</h1>
+<h1 align="center">HOLBOX NAS Home</h1>
 
 <p align="center">
   <b>Domácí NAS, který se o sebe postará.</b><br>
