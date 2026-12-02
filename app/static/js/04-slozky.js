@@ -293,12 +293,12 @@ async function ftpCard(ip, again) {
     <p style="margin-top:0">${tr("Ke sdíleným složkám i programy jako FileZilla, WinSCP nebo Total Commander – se stejnými uživateli, hesly a oprávněními jako ve Windows. Každý uvidí jen své složky.", "Access shared folders with programs like FileZilla, WinSCP or Total Commander – with the same users, passwords and permissions as in Windows. Everyone sees only their own folders.")}</p>
     <div class="ftp-opts">
       <label class="check"><input type="checkbox" id="ftpOn" ${d.ftp ? "checked" : ""}> <span><b>FTP</b> ${tr("šifrované (FTPS) – port 21", "encrypted (FTPS) – port 21")}</span></label>
-      <label class="check ftp-sub"><input type="checkbox" id="ftpPlain" ${d.plain ? "checked" : ""} ${d.ftp ? "" : "disabled"}> <span>${tr("povolit i nešifrované FTP (heslo jde po síti čitelně – jen pro staré přístroje)", "also allow unencrypted FTP (the password travels readable over the network – only for old devices)")}</span></label>
+      <label class="check ftp-sub"><input type="checkbox" id="ftpPlain" ${d.plain ? "checked" : ""} ${d.ftp ? "" : "disabled"}> <span>${tr("povolit i nešifrované FTP (heslo jde po síti čitelně – jen pro staré zařízení)", "also allow unencrypted FTP (the password travels readable over the network – only for old devices)")}</span></label>
       <label class="check"><input type="checkbox" id="sftpOn" ${d.sftp ? "checked" : ""}> <span><b>SFTP</b> ${tr("(přes SSH, vždy šifrované) – port", "(over SSH, always encrypted) – port")}</span>
         <input id="sftpPort" type="number" min="1024" max="65535" value="${d.sftp_port}" class="ftp-port"></label>
     </div>
     <div class="row block"><button class="btn primary" id="ftpSave">${tr("Uložit", "Save")}</button>${d.busy && !d.installed ? `<span class="muted">${tr("Instaluji server FTP (poprvé asi minuta)…", "Installing the FTP server (about a minute the first time)…")}</span>` : ""}</div>
-    ${run ? `<div class="grid block ftp-how">
+    ${run ? `<div class="block ftp-how">
       ${d.ftp ? `<div><h3>FTP</h3><dl class="kv"><dt>${tr("Server", "Server")}</dt><dd><code>${esc(ip)}</code></dd><dt>Port</dt><dd>21</dd>
         <dt>${tr("Šifrování", "Encryption")}</dt><dd>${tr("„Vyžadovat explicitní FTP přes TLS“", "“Require explicit FTP over TLS”")}${d.plain ? tr(" (nebo bez šifrování)", " (or none)") : ""}</dd></dl></div>` : ""}
       ${d.sftp ? `<div><h3>SFTP</h3><dl class="kv"><dt>${tr("Adresa", "Address")}</dt><dd><code>sftp://${esc(ip)}:${d.sftp_port}</code></dd>

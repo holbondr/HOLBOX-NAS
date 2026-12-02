@@ -1378,5 +1378,8 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ftp-opts .ftp-sub { margin-left: 26px; color: var(--muted); font-size: 13px; }
 .ftp-opts .ftp-port { width: 90px; margin-left: 6px; padding: 4px 8px; }
 .ftp-how h3 { margin: 0 0 6px; font-size: 14px; }
-.ftp-how dd code:not(.ftp-fp) { white-space: nowrap; }
-.ftp-fp { font-size: 11.5px; word-break: break-all; }
+.ftp-how { display: flex; flex-wrap: wrap; gap: 16px 56px; }
+.ftp-how > div { flex: 0 1 auto; min-width: 280px; }
+.ftp-how dt, .ftp-how dd { white-space: nowrap; overflow-wrap: normal; }
+.ftp-fp { font-size: 11.5px; }
+@media (max-width: 600px) { .ftp-how dd { white-space: normal; } .ftp-fp { word-break: break-all; } }
