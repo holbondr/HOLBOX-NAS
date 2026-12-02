@@ -99,7 +99,7 @@
   <li><b>Zvětšení disku:</b> po zvětšení virtuálního disku nabídne Úložiště tlačítko <i>Využít teď</i>.</li>
   <li><b>Snapshoty a zálohy celé VM</b> jsou bezpečné – ZFS je na disku vždy konzistentní. Snapshoty po záloze maž.</li>
   <li><b>Plán zapnutí a vypnutí</b> a <b>UPS</b> nastav v hypervizoru, ne v Holboxu.</li>
-  <li><b>Aplikace</b> (Home Assistant, Immich, Syncthing) běží ve vlastním virtuálním stroji, takže Holbox potřebuje <b>vnořenou virtualizaci</b>: ve VMware <i>Edit Settings → CPU → Expose hardware assisted virtualization to the guest OS</i>, v Proxmoxu typ procesoru <i>host</i>. Aplikace dostanou vlastní adresu v síti – ve VMware proto na port group povol <i>Promiscuous mode</i>, <i>MAC address changes</i> a <i>Forged transmits</i>.</li>
+  <li><b>Aplikace</b> (Home Assistant, Immich, Syncthing) běží ve vlastním virtuálním stroji, takže Holbox potřebuje <b>vnořenou virtualizaci</b>: ve VMware <i>Edit Settings → CPU → Expose hardware assisted virtualization to the guest OS</i>, v Proxmoxu typ procesoru <i>host</i>. Aplikace dostanou vlastní adresu v síti – ve VMware proto na vSwitchi nebo port group (<i>Security</i>) povol <i>Promiscuous mode</i> a <i>Forged transmits</i> – bez nich aplikace síť nedostanou.</li>
 </ul>
 <details><summary>VMware ESXi – doporučené nastavení</summary><ul>
   <li>Typ hosta <i>Debian 12 64-bit</i> (nebo novější), firmware EFI.</li>

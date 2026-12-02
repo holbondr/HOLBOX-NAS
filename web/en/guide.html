@@ -334,7 +334,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
   <li><b>Growing a disk:</b> after you enlarge a virtual disk, Storage offers a <i>Use it now</i> button.</li>
   <li><b>Snapshots and backups of the whole VM</b> are safe – ZFS is always consistent on disk. Delete snapshots after the backup.</li>
   <li>Set the <b>power schedule</b> and the <b>UPS</b> in the hypervisor, not in Holbox.</li>
-  <li><b>Apps</b> (Home Assistant, Immich, Syncthing) run in their own virtual machine, so Holbox needs <b>nested virtualization</b>: in VMware <i>Edit Settings → CPU → Expose hardware assisted virtualization to the guest OS</i>, in Proxmox CPU type <i>host</i>. Apps get their own network address – in VMware allow <i>Promiscuous mode</i>, <i>MAC address changes</i> and <i>Forged transmits</i> on the port group.</li>
+  <li><b>Apps</b> (Home Assistant, Immich, Syncthing) run in their own virtual machine, so Holbox needs <b>nested virtualization</b>: in VMware <i>Edit Settings → CPU → Expose hardware assisted virtualization to the guest OS</i>, in Proxmox CPU type <i>host</i>. Apps get their own network address – in VMware allow <i>Promiscuous mode</i> and <i>Forged transmits</i> on the vSwitch or port group (<i>Security</i>) – without them the apps get no network.</li>
 </ul>
 <details><summary>VMware ESXi – recommended settings</summary><ul>
   <li>Guest OS <i>Debian 12 64-bit</i> (or newer), EFI firmware.</li>
