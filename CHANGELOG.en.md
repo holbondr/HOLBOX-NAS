@@ -2,7 +2,7 @@
 
 # November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
-## 1.63.12 (in preparation)
+## 1.63.12 (2 Dec 2026)
 - **Apps in VMware:** in the apps network check, Holbox in VMware reminds you to allow *Promiscuous mode* and *Forged transmits* on the vSwitch – without them the app virtual machine (Home Assistant, Immich, Syncthing) gets no network.
 
 ## 1.63.11 (2 Dec 2026)

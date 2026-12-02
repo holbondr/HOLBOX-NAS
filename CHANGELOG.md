@@ -2,7 +2,7 @@
 
 # Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
 
-## 1.63.12 (připravuje se)
+## 1.63.12 (2.12.2026)
 - **Aplikace ve VMware:** u kontroly sítě aplikací Holbox ve VMware připomene povolit na vSwitchi *Promiscuous mode* a *Forged transmits* – bez nich virtuální stroj aplikace (Home Assistant, Immich, Syncthing) síť nedostane.
 
 ## 1.63.11 (2.12.2026)
