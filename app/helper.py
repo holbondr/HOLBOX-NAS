@@ -3133,7 +3133,20 @@ def op_hlidac(q):
 FIND_BASE = "/run/archa-nas/hledani"                  # verze záloh připojené jen na dobu hledání (jen pro čtení)
 
 
+_FIND_LOCK = threading.Lock()
+
+
 def op_find(q):
+    """Jen jedno hledání naráz: dvě souběžná procházení .zfs/snapshot (automatické připojení stejného snapshotu
+    ze dvou vláken) shodí OpenZFS 2.3 (PANIC avl_add v zfsctl_snapshot_mount) a snapshoty pak visí až do restartu."""
+    need(_FIND_LOCK.acquire(blocking=False), "hledání už běží (třeba v jiném okně) – zkus to za chvíli znovu")
+    try:
+        return _op_find(q)
+    finally:
+        _FIND_LOCK.release()
+
+
+def _op_find(q):
     """Najdi soubor nebo složku podle části jména ve snapshotech, koši a zálohách na připojeném disku (USB).
     Vrací skupiny podle cesty: současný stav + rozdílné verze (zdroj, čas, velikost) – jen čtení, nic nemění.
     Časový limit ~40 s (velké složky × mnoho snapshotů) → partial."""
