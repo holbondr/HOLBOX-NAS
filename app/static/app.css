@@ -250,7 +250,7 @@ h2 .btn.ghost { padding: 0 6px; font-size: 13px; vertical-align: 1px; }
 /* aktualizace */
 .side { display: flex; flex-direction: column; }
 .side-foot { margin-top: auto; padding: 10px 12px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
-.upd-dot { width: 8px; height: 8px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 8px #3b82f6; margin-left: auto; }
+.upd-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bad); box-shadow: 0 0 8px var(--bad); margin-left: auto; }   /* nová verze – červený bod (uživatel 2.12.) */
 pre.log { background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 320px; overflow: auto; font-size: 12px; white-space: pre-wrap; margin: 0; }
 .changelog h3 { font-size: 14px; color: var(--accent2); margin: 14px 0 4px; }
 .changelog ul { margin: 0; padding-left: 20px; color: var(--muted); }
