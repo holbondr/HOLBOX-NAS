@@ -90,6 +90,9 @@ def hdds():
         asleep = bool(rc & 2) and "standby" in json.dumps((j.get("smartctl") or {}).get("messages") or []).lower()
         if (j.get("rotation_rate") or 0) <= 0 and not asleep:   # SSD / flash / čtečka karet bez média → ne
             continue
+        model = " ".join(str(x) for x in (j.get("model_name"), j.get("scsi_vendor"), j.get("scsi_model_name"), j.get("scsi_product")) if x).upper()
+        if any(x in model for x in ("QEMU", "VBOX", "VIRTUAL", "VMWARE")):   # virtuální disk (VMware hlásí 15000 ot./min) – nemá co uspat
+            continue
         rot = open(f"/sys/block/{name}/queue/rotational").read().strip() if os.path.exists(f"/sys/block/{name}/queue/rotational") else ""
         if asleep and rot == "0":                  # USB rámeček hlásí „spí“ i u SSD – jádro ví, že se netočí
             continue
