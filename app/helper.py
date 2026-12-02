@@ -88,7 +88,7 @@ RESERVED_POOLS = ("bin", "boot", "dev", "etc", "home", "lib", "lib32", "lib64", 
                   "root", "run", "sbin", "srv", "sys", "tmp", "usr", "var", "snap", "archa-bpool", "archa-rpool")   # /<pool> by překryl systém
 DS_RE = re.compile(rf"^{DS}\Z")
 SNAP_RE = re.compile(rf"^{DS}@[A-Za-z0-9_.:-]+\Z")
-DEV_RE = re.compile(r"^/dev/(disk/by-id/[A-Za-z0-9_.:-]+|sd[a-z]+|vd[a-z]+|nvme\d+n\d+)\Z")
+DEV_RE = re.compile(r"^/dev/(disk/by-(id|path)/[A-Za-z0-9_.:-]+|sd[a-z]+|vd[a-z]+|nvme\d+n\d+)\Z")   # by-path: disk bez sériového čísla (VMware)
 UNAME_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}\Z")
 HOST_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\Z")
 IFACE_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,15}\Z")
@@ -220,12 +220,12 @@ def check_cmd(a):
             return
         if sub in ("offline", "online"):
             need(len(args) == 2 and args[0] in pools() and (re.match(r"^/dev/(sd[a-z]+|vd[a-z]+|nvme\d+n\d+)(p?\d+)?\Z", args[1])
-                                                            or re.match(r"^/dev/disk/by-id/[A-Za-z0-9_.:-]+\Z", args[1])), "zpool offline/online")
+                                                            or re.match(r"^/dev/disk/by-(id|path)/[A-Za-z0-9_.:-]+\Z", args[1])), "zpool offline/online")
             return
         if sub in ("detach", "remove"):             # odebrání disku: ze zrcadla / náhradní / stripe (web hlídá, kdy to jde)
             need(len(args) == 2 and args[0] in pools()
                  and (re.match(r"^/dev/(sd[a-z]+|vd[a-z]+|nvme\d+n\d+)(p?\d+)?$", args[1])
-                      or re.match(r"^/dev/disk/by-id/[A-Za-z0-9_.:-]+$", args[1])), f"zpool {sub}")
+                      or re.match(r"^/dev/disk/by-(id|path)/[A-Za-z0-9_.:-]+$", args[1])), f"zpool {sub}")
             return
         if sub == "replace":
             need(len(args) == 4 and args[0] == "-f" and args[1] in pools() and DEV_RE.match(args[3])
@@ -250,7 +250,7 @@ def check_cmd(a):
             return
         if sub == "import":
             rest = list(args)
-            need(rest[:2] in (["-d", "/dev/disk/by-id"], ["-d", "/dev"]), "zpool import -d")   # /dev: disky bez by-id (VMware bez disk.EnableUUID)
+            need(rest[:2] in (["-d", "/dev/disk/by-id"], ["-d", "/dev/disk/by-path"], ["-d", "/dev"]), "zpool import -d")   # by-path, /dev: disky bez by-id (VMware bez disk.EnableUUID)
             rest = rest[2:]
             if rest and rest[0] == "-f":
                 rest = rest[1:]

@@ -1,0 +1,16 @@
+[Unit]
+Description=Holbox NAS – pojistka připojení poolů (disky bez stálého označení, např. VMware bez disk.EnableUUID)
+Documentation=file:///opt/mininas/poolimport.py
+DefaultDependencies=no
+After=zfs-import-cache.service zfs-import-scan.service
+Before=zfs-import.target zfs-mount.service
+ConditionPathExists=/etc/zfs/zpool.cache
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/python3 /opt/mininas/poolimport.py
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=zfs-import.target

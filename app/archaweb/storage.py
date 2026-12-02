@@ -207,6 +207,12 @@ def disk_info():
         for n in sorted(os.listdir(d)):
             if n.startswith(("scsi-0QEMU", "scsi-SQEMU", "ata-", "nvme-", "usb-", "scsi-")) and "-part" not in n:
                 byid.setdefault(os.path.realpath(os.path.join(d, n)), os.path.join(d, n))
+    bypath = {}                                 # disk bez by-id (VMware bez disk.EnableUUID): stálé jméno podle pozice na řadiči
+    d = "/dev/disk/by-path"
+    if os.path.isdir(d):
+        for n in sorted(os.listdir(d)):
+            if "-part" not in n:
+                bypath.setdefault(os.path.realpath(os.path.join(d, n)), os.path.join(d, n))
     disks = []
     for b in data["blockdevices"]:
         if b["type"] != "disk" or b["name"].startswith(("zd", "fd")):  # zd* = ZFS zvol (např. disk Home Assistantu), fd* = disketová mechanika (VM na VMware ESXi)
@@ -215,7 +221,8 @@ def disk_info():
         disks.append({
             "name": b["name"], "path": b["path"], "size": int(b["size"]),
             "model": (b.get("model") or "").strip(), "serial": (b.get("serial") or "").strip(),
-            "byid": byid.get(b["path"], ""),
+            "byid": byid.get(b["path"]) or ("" if (b.get("tran") or "") == "usb" else bypath.get(b["path"], "")),
+            "bypath": b["path"] not in byid and (b.get("tran") or "") != "usb" and b["path"] in bypath,
             "ssd": not b.get("rota"), "usb": (b.get("tran") or "") == "usb",
             "virtual": is_virtual_model(b.get("model")),
             # VMware bez disk.EnableUUID: disk nemá sériové číslo ani /dev/disk/by-id → pooly se po startu nemusí připojit
@@ -816,7 +823,7 @@ def api_pool_grow(name):
     errs = []
     for leaf in leaves:
         # disk přidělený poolu celý: ZFS potřebuje cestu k celému disku (u oddílu …-part1 nepřečte kapacitu disku)
-        whole = re.sub(r"-part\d+$", "", leaf) if "/by-id/" in leaf else re.sub(r"^(/dev/(?:sd[a-z]+|vd[a-z]+))\d+$|^(/dev/nvme\d+n\d+)p\d+$",
+        whole = re.sub(r"-part\d+$", "", leaf) if "/by-id/" in leaf or "/by-path/" in leaf else re.sub(r"^(/dev/(?:sd[a-z]+|vd[a-z]+))\d+$|^(/dev/nvme\d+n\d+)p\d+$",
                                                                                lambda m: m.group(1) or m.group(2), leaf)
         try:
             run("zpool", "online", "-e", name, whole)
@@ -967,8 +974,11 @@ def api_pool_create():
 def importable():
     """Pooly na připojených discích, které jde importovat (např. disky z jiného / přeinstalovaného NASu)."""
     dirs = ["/dev/disk/by-id"]
-    if any(not x["byid"] and not x["system"] for x in disk_info()):
-        dirs.append("/dev")                     # disk bez trvalého označení (VMware bez disk.EnableUUID) – jinak by pool nebyl vidět
+    info = [x for x in disk_info() if not x["system"]]
+    if any(x["bypath"] for x in info):
+        dirs.append("/dev/disk/by-path")        # disk bez sériového čísla (VMware bez disk.EnableUUID) – stálé jméno podle pozice
+    if any(not x["byid"] for x in info):
+        dirs.append("/dev")                     # disk bez jakéhokoli trvalého označení – jinak by pool nebyl vidět
     out, seen = [], set()
     for ddir in dirs:
         for st in _importable_in(ddir):
@@ -979,8 +989,13 @@ def importable():
     return out
 
 
+def import_dir(ddir):
+    """Složka pro zpool import -d – jen tyto tři (helper jiné nepovolí)."""
+    return ddir if ddir in ("/dev", "/dev/disk/by-path") else "/dev/disk/by-id"
+
+
 def _importable_in(ddir):
-    txt = run("zpool", "import", "-d", "/dev" if ddir == "/dev" else "/dev/disk/by-id", check=False)
+    txt = run("zpool", "import", "-d", "/dev" if ddir == "/dev" else "/dev/disk/by-path" if ddir == "/dev/disk/by-path" else "/dev/disk/by-id", check=False)
     out = []
     for block in re.split(r"(?m)^(?=\s*pool: )", txt):
         if not re.search(r"^\s*pool: ", block, re.M):
@@ -989,8 +1004,8 @@ def _importable_in(ddir):
 
         def leaf(n):                            # import vypisuje disky bez cesty (jen název z by-id)
             if not n["children"] and not n.get("group") and not n.get("dev"):
-                byid = "/dev/disk/by-id/" + n["name"]
-                n["dev"] = resolve(byid if os.path.exists(byid) else n["name"])
+                link = import_dir(ddir) + "/" + n["name"]
+                n["dev"] = resolve(link if ddir != "/dev" and os.path.exists(link) else n["name"])
             for c in n["children"]:
                 leaf(c)
         for v in st["vdevs"]:
@@ -1023,7 +1038,7 @@ def api_pool_import():
     need(target not in SYSTEM_POOL_NAMES, "názvy rpool a bpool patří systému – při importu zvol jiný název")
     need(target.lower() not in RESERVED_POOL_NAMES, f"název {target} patří systémové složce /{target} – při importu zvol jiný název")
     need(target not in have, f"pool {target} už v NASu je – zvol pro importovaný jiný název")
-    run("zpool", "import", "-d", "/dev" if p.get("dir") == "/dev" else "/dev/disk/by-id", *(["-f"] if d.get("force") or p["foreign"] else []), "-N",
+    run("zpool", "import", "-d", "/dev" if p.get("dir") == "/dev" else "/dev/disk/by-path" if p.get("dir") == "/dev/disk/by-path" else "/dev/disk/by-id", *(["-f"] if d.get("force") or p["foreign"] else []), "-N",
         pid, *([target] if target != p["name"] else []))
     # bez připojení: cizí pool může mít složky s přípojným bodem /etc, /root… – ty by překryly systém –
     # nebo přípojný bod poolu, který už v NASu je (dva NASy s výchozím POOL1, import pod jiným názvem): připojil by

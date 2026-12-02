@@ -16,7 +16,7 @@ trap 'rm -rf "$B"' EXIT
 P="$B/archa-nas"
 install -d "$P/DEBIAN" "$P/opt/mininas/static" "$P/lib/systemd/system" "$P/usr/share/archa-nas" \
     "$P/usr/share/doc/archa-nas" "$P/usr/share/keyrings" "$P/etc/apt/sources.list.d"
-install -m 755 "$ROOT/app/mininas.py" "$ROOT/app/autosnap.py" "$ROOT/app/backup.py" "$ROOT/app/helper.py" "$ROOT/app/kernelcheck.py" "$ROOT/app/updcheck.py" "$ROOT/app/vm.py" "$ROOT/app/tlscert.py" "$ROOT/app/updguard.py" "$ROOT/app/bootenv.py" "$ROOT/app/ups.py" "$ROOT/app/iscsi.py" "$ROOT/app/mok.py" "$ROOT/app/power.py" "$ROOT/app/spindown.py" "$ROOT/app/trim.py" "$ROOT/app/hlidac.py" "$ROOT/app/space.py" "$ROOT/app/cloudb2.py" "$ROOT/app/aplikace.py" "$ROOT/app/dlna.py" "$ROOT/app/fileops.py" "$P/opt/mininas/"
+install -m 755 "$ROOT/app/mininas.py" "$ROOT/app/autosnap.py" "$ROOT/app/backup.py" "$ROOT/app/helper.py" "$ROOT/app/kernelcheck.py" "$ROOT/app/updcheck.py" "$ROOT/app/vm.py" "$ROOT/app/tlscert.py" "$ROOT/app/updguard.py" "$ROOT/app/bootenv.py" "$ROOT/app/ups.py" "$ROOT/app/iscsi.py" "$ROOT/app/mok.py" "$ROOT/app/power.py" "$ROOT/app/spindown.py" "$ROOT/app/trim.py" "$ROOT/app/hlidac.py" "$ROOT/app/space.py" "$ROOT/app/cloudb2.py" "$ROOT/app/aplikace.py" "$ROOT/app/dlna.py" "$ROOT/app/fileops.py" "$ROOT/app/poolimport.py" "$P/opt/mininas/"
 install -d "$P/opt/mininas/archaweb" && install -m 644 "$ROOT"/app/archaweb/*.py "$P/opt/mininas/archaweb/"
 install -d "$P/etc/apt/apt.conf.d"
 install -m 644 "$ROOT/app/99archa-nas-zfscheck" "$P/etc/apt/apt.conf.d/"
@@ -40,7 +40,7 @@ install -m 644 "$ROOT"/app/static/*.{html,css,js,svg,png} "$P/opt/mininas/static
 install -d "$P/opt/mininas/static/js" && install -m 644 "$ROOT"/app/static/js/*.js "$P/opt/mininas/static/js/"
 install -m 644 "$ROOT/app/mininas.service" "$ROOT/app/mininas-autosnap.service" "$ROOT/app/mininas-autosnap.timer" \
     "$ROOT/app/archa-nas-backup.service" "$ROOT/app/archa-nas-backup.timer" "$ROOT/app/archa-nas-backup-plug.service" "$ROOT/app/archa-nas-helper.service" \
-    "$ROOT/app/archa-nas-zfsguard.service" "$ROOT/app/archa-nas-zfsretry.service" \
+    "$ROOT/app/archa-nas-zfsguard.service" "$ROOT/app/archa-nas-zfsretry.service" "$ROOT/app/archa-nas-poolimport.service" \
     "$ROOT/app/archa-nas-maint.service" "$ROOT/app/archa-nas-maint.timer" "$ROOT/app/archa-nas-hlidac.service" \
     "$ROOT/app/archa-nas-updcheck.service" "$ROOT/app/archa-nas-updcheck.timer" "$ROOT/app/archa-nas-zfsroot.service" "$ROOT/app/archa-nas-bootenv.service" \
     "$ROOT/app/archa-nas-iscsi.service" "$ROOT/app/archa-vm@.service" "$ROOT/app/archa-vm-snap.service" "$ROOT/app/archa-vm-snap.timer" "$ROOT/app/archa-power.service" "$ROOT/app/archa-nas-spindown.service" "$ROOT/app/archa-nas-spindown@.service" "$ROOT/app/archa-nas-trim.service" "$ROOT/app/archa-nas-trim@.service" "$ROOT/app/archa-nas-trim-monthly.service" "$ROOT/app/archa-nas-trim-monthly.timer" "$P/lib/systemd/system/"
