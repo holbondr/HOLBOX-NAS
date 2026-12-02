@@ -2,6 +2,9 @@
 
 # November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
+## 1.63.13 (2 Dec 2026)
+- **File search (Restore…, Snapshots):** two searches started at the same moment (e.g. in two browser windows) could freeze access to snapshots until the NAS was restarted – a ZFS bug when browsing snapshots concurrently. Holbox now runs only one search at a time; the second one immediately says a search is already running.
+
 ## 1.63.12 (2 Dec 2026)
 - **Apps in VMware:** in the apps network check, Holbox in VMware reminds you to allow *Promiscuous mode* and *Forged transmits* on the vSwitch – without them the app virtual machine (Home Assistant, Immich, Syncthing) gets no network.
 

@@ -2,7 +2,7 @@
   <img src="docs/logo.svg" width="96" alt="Logo Holbox NAS">
 </p>
 
-<h1 align="center">HOLBOX NAS Home</h1>
+<h1 align="center">HOLBOX NAS HOME</h1>
 
 <p align="center">
   <b>Domácí NAS, který se o sebe postará.</b><br>
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verze" src="https://img.shields.io/badge/verze-1.63.12-2563eb">
+  <img alt="Verze" src="https://img.shields.io/badge/verze-1.63.13-2563eb">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-a80030">
   <img alt="OpenZFS" src="https://img.shields.io/badge/OpenZFS-2.3-1f6feb">
   <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-22c55e">
