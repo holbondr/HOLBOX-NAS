@@ -1382,4 +1382,6 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ftp-how > div { flex: 0 1 auto; min-width: 280px; }
 .ftp-how dt, .ftp-how dd { white-space: nowrap; overflow-wrap: normal; }
 .ftp-fp { font-size: 11.5px; }
+.ftp-cp { display: inline-flex; gap: 6px; align-items: center; }
+.ftp-cp .btn.sm { padding: 1px 7px; line-height: 1.4; }
 @media (max-width: 600px) { .ftp-how dd { white-space: normal; } .ftp-fp { word-break: break-all; } }

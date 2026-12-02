@@ -289,6 +289,7 @@ async function ftpCard(ip, again) {
   $("#ftpBadge").className = "badge " + (d.error ? "bad" : run ? "ok" : on ? "info" : "");
   $("#ftpBadge").textContent = d.error ? tr("CHYBA", "ERROR") : !on ? tr("VYPNUTO", "OFF") : d.busy ? tr("NASTAVUJE SE", "SETTING UP") : run ? tr("BĚŽÍ", "RUNNING") : tr("SPOUŠTÍ SE", "STARTING");
   const users = Object.entries(d.users || {});
+  const cp = (v, cls) => `<span class="ftp-cp"><code class="${cls || ""}">${esc(v)}</code><button type="button" class="btn sm ghost" data-ftpcopy="${esc(v)}" title="${tr("Kopírovat", "Copy")}">⧉</button></span>`;
   $("#ftpBody").innerHTML = `${d.error ? `<div class="notice bad">${esc(d.error)}</div>` : ""}
     <p style="margin-top:0">${tr("Ke sdíleným složkám i programy jako FileZilla, WinSCP nebo Total Commander – se stejnými uživateli, hesly a oprávněními jako ve Windows. Každý uvidí jen své složky.", "Access shared folders with programs like FileZilla, WinSCP or Total Commander – with the same users, passwords and permissions as in Windows. Everyone sees only their own folders.")}</p>
     <div class="ftp-opts">
@@ -299,14 +300,22 @@ async function ftpCard(ip, again) {
     </div>
     <div class="row block"><button class="btn primary" id="ftpSave">${tr("Uložit", "Save")}</button>${d.busy && !d.installed ? `<span class="muted">${tr("Instaluji server FTP (poprvé asi minuta)…", "Installing the FTP server (about a minute the first time)…")}</span>` : ""}</div>
     ${run ? `<div class="block ftp-how">
-      ${d.ftp ? `<div><h3>FTP</h3><dl class="kv"><dt>${tr("Server", "Server")}</dt><dd><code>${esc(ip)}</code></dd><dt>Port</dt><dd>21</dd>
-        <dt>${tr("Šifrování", "Encryption")}</dt><dd>${tr("„Vyžadovat explicitní FTP přes TLS“", "“Require explicit FTP over TLS”")}${d.plain ? tr(" (nebo bez šifrování)", " (or none)") : ""}</dd></dl></div>` : ""}
-      ${d.sftp ? `<div><h3>SFTP</h3><dl class="kv"><dt>${tr("Adresa", "Address")}</dt><dd><code>sftp://${esc(ip)}:${d.sftp_port}</code></dd>
-        ${d.fingerprint ? `<dt>${tr("Otisk serveru", "Server fingerprint")}</dt><dd><code class="ftp-fp">${esc(d.fingerprint)}</code></dd>` : ""}</dl></div>` : ""}
+      ${d.ftp ? `<div><h3>${tr("FTP (šifrované FTPS)", "FTP (encrypted FTPS)")}</h3><dl class="kv"><dt>${tr("Server", "Server")}</dt><dd>${cp(ip)}</dd><dt>Port</dt><dd>21</dd>
+        <dt>${tr("Šifrování", "Encryption")}</dt><dd>${tr("„Vyžadovat explicitní FTP přes TLS“", "“Require explicit FTP over TLS”")}${d.plain ? tr(" (nebo bez šifrování)", " (or none)") : ""}</dd>
+        <dt>${tr("Celá adresa", "Full address")}</dt><dd>${cp("ftpes://" + ip)}</dd></dl></div>` : ""}
+      ${d.sftp ? `<div><h3>${tr("SFTP (přes SSH)", "SFTP (over SSH)")}</h3><dl class="kv"><dt>${tr("Server", "Server")}</dt><dd>${cp(ip)}</dd><dt>Port</dt><dd>${d.sftp_port}</dd>
+        ${d.fingerprint ? `<dt>${tr("Otisk serveru", "Server fingerprint")}</dt><dd>${cp(d.fingerprint, "ftp-fp")}</dd>` : ""}
+        <dt>${tr("Celá adresa", "Full address")}</dt><dd>${cp("sftp://" + ip + ":" + d.sftp_port)}</dd></dl></div>` : ""}
     </div>
     <p>${users.length ? `${tr("Přihlásí se", "Can sign in")}: ${users.map(([u, f]) => `<b>${esc(u)}</b> <span class="muted">(${f.length ? f.map(esc).join(", ") : tr("žádná složka", "no folder")})</span>`).join(" · ")}` : tr("Zatím se nepřihlásí nikdo.", "Nobody can sign in yet.")}${d.sessions ? ` · ${tr("připojeno", "connected")}: <b>${d.sessions}</b>` : ""}</p>` : ""}
     ${on && d.nopw.length ? `<div class="notice">${tr("Tito uživatelé se přes FTP/SFTP zatím nepřihlásí – nastav jim heslo znovu na stránce", "These users cannot sign in over FTP/SFTP yet – set their password again on the")} <a href="#users">${tr("Uživatelé", "Users")}</a>${tr("", " page")} (${tr("může být i stejné", "the same one is fine")}): <b>${d.nopw.map(esc).join(", ")}</b></div>` : ""}
     <p class="muted" style="font-size:12.5px">${tr("Koš, hlídač ransomwaru a protokol změn hlídají jen přístup přes sdílení (SMB) – soubor smazaný přes FTP vrátíš ze snapshotu. Složky s kvótou na uživatele jsou přes FTP jen pro čtení. Do internetu FTP nevystavuj – na přístup zvenku použij Vzdálený přístup (Tailscale).", "The recycle bin, ransomware guard and change log watch only access via sharing (SMB) – a file deleted over FTP is restored from a snapshot. Folders with per-user quotas are read-only over FTP. Do not expose FTP to the internet – for access from outside use Remote access (Tailscale).")}</p>`;
+  $$("[data-ftpcopy]", $("#ftpBody")).forEach(b => b.onclick = () => {
+    const v = b.dataset.ftpcopy, ok = () => toast(tr("Zkopírováno", "Copied") + ": " + v);
+    const old = () => { const t = document.createElement("textarea"); t.value = v; document.body.appendChild(t); t.select();
+      const r = document.execCommand("copy"); t.remove(); r ? ok() : toast(tr("Kopírování nejde – označ text ručně", "Copying failed – select the text manually"), true); };
+    navigator.clipboard ? navigator.clipboard.writeText(v).then(ok, old) : old();
+  });
   $("#ftpOn").onchange = () => { $("#ftpPlain").disabled = !$("#ftpOn").checked; if (!$("#ftpOn").checked) $("#ftpPlain").checked = false; };
   $("#ftpSave").onclick = () => act(() => api("/api/ftp", { method: "POST", body: { ftp: $("#ftpOn").checked, plain: $("#ftpPlain").checked, sftp: $("#sftpOn").checked, sftp_port: parseInt($("#sftpPort").value, 10) || 0 } }),
     tr("Uloženo – nastavuji FTP…", "Saved – setting up FTP…"));
