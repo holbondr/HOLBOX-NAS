@@ -1397,4 +1397,3 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ad-it:hover { border-color: var(--accent); }
 .ad-names { display: flex; flex-wrap: wrap; gap: 6px; }
 .ad-list { line-height: 1.7; padding-left: 18px; margin: 0 0 10px; }
-.acc-c.dom { border-style: dashed; }
