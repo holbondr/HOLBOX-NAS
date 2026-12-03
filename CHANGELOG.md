@@ -1,6 +1,9 @@
 # Holbox NAS – změny
 
-# Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
+# Listopad – prosinec 2026 (21. 11. – 3. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi a FTP/SFTP
+
+## 1.64.1 (připravuje se)
+- **Aktualizace:** v angličtině zůstával nadpis „Co je nového“ česky – opraveno.
 
 ## 1.64.0 (3.12.2026)
 - **FTP a SFTP:** ke sdíleným složkám se dá připojit i programy jako FileZilla, WinSCP nebo Total Commander. Zapíná se na stránce Sdílené složky (karta FTP a SFTP): šifrované FTP (FTPS, port 21), na přání i nešifrované pro staré zařízení, a SFTP (přes SSH, port 2222 – lze změnit). Přihlašují se stejní uživatelé se stejným heslem a oprávněními jako ve Windows; každý vidí jen své složky a zapisuje jen tam, kde má „čtení i zápis“. Pět špatných hesel za 10 minut adresu na půl hodiny zablokuje (FTP i SFTP); počítač zablokovaný hlídačem ransomwaru se nepřipojí a jeho otevřená spojení se ukončí. **Hlídač ransomwaru hlídá i FTP a SFTP** podle stejných pravidel – při útoku zablokuje uživatele i počítač a soubory vrátí ze snapshotu; hromadné změny přes FTP ve složce synchronizované Syncthingem si nesplete se Syncthingem. Koš, snapshoty a návnady hlídače nejsou přes FTP vidět. Přerušené nahrávání jde navázat. Server se nainstaluje až při prvním zapnutí. Uživatelé založení před zapnutím FTP si musí heslo jednou nastavit znovu (karta je vypíše).
@@ -194,6 +197,8 @@ Opravy po důkladném testu pohledem uživatele (složka, uživatel, síť, koš
 
 ## 1.55.4 (21.11.2026)
 - Stažené soubory mají název Holbox: záloha nastavení `holbox-nastaveni_<název>_<datum>.tar.gz` (dřív `archa-nas-config_…`), certifikát pro prohlížeč a záchranné kódy dvoufázového přihlášení. Starší zálohy nastavení jde obnovit dál.
+
+# Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
 
 ## 1.55.3 (20.11.2026)
 - **Přehled:** dlaždice (Zálohy, Snapshoty, Hlídač ransomwaru, Koš, Aktualizace, Home Assistant, UPS, Upozornění) mají místo emoji čárové ikony v barevném čtverečku – barva ikony odpovídá stavu (v pořádku / pozor / problém).

@@ -1,6 +1,9 @@
 # Holbox NAS – changes
 
-# November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
+# November – December 2026 (21 Nov – 3 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi and FTP/SFTP
+
+## 1.64.1 (in preparation)
+- **Updates:** in English the “What's new” heading stayed in Czech – fixed.
 
 ## 1.64.0 (3 Dec 2026)
 - **FTP and SFTP:** shared folders can now also be reached with programs like FileZilla, WinSCP or Total Commander. Turn it on on the Shared folders page (FTP and SFTP card): encrypted FTP (FTPS, port 21), optionally also unencrypted for old devices, and SFTP (over SSH, port 2222 – can be changed). The same users sign in with the same password and permissions as in Windows; everyone sees only their own folders and writes only where they have “read and write”. Five wrong passwords within 10 minutes block the address for half an hour (FTP and SFTP); a computer blocked by the ransomware guard cannot connect and its open connections are closed. **The ransomware guard watches FTP and SFTP too** with the same rules – on an attack it blocks the user and the computer and restores the files from a snapshot; mass changes over FTP in a folder synced by Syncthing are not mistaken for Syncthing. The recycle bin, snapshots and the guard's decoy files are not visible over FTP. Interrupted uploads can be resumed. The server is installed only when first turned on. Users created before FTP was turned on need to set their password once more (the card lists them).
@@ -194,6 +197,8 @@ Fixes after a thorough test from the user's point of view (folder, user, network
 
 ## 1.55.4 (21.11.2026)
 - Downloaded files carry the Holbox name: the settings backup `holbox-nastaveni_<name>_<date>.tar.gz` (previously `archa-nas-config_…`), the browser certificate and the two-factor recovery codes. Older settings backups can still be restored.
+
+# November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
 ## 1.55.3 (20.11.2026)
 - **Overview:** the tiles (Backups, Snapshots, Ransomware guard, Recycle bin, Updates, Home Assistant, UPS, Notifications) show line icons in a coloured square instead of emoji – the icon colour follows the state (OK / attention / problem).

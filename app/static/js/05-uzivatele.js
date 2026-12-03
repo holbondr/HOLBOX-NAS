@@ -252,7 +252,7 @@ pages.update = async quiet => {
     </div>
     <div class="grid upd-grid block upd-bottom">
     <div class="card upd-con"><div class="card-head"><h2>${u.running ? tr("Průběh aktualizace", "Update progress") : tr("Průběh poslední aktualizace", "Progress of the last update")}</h2>${u.running ? `<span class="badge info">probíhá…</span>` : ""}</div><pre class="log" id="updLog">${esc(u.log || "Zatím neproběhla žádná aktualizace.")}</pre></div>
-    <div class="card changelog upd-news"><div class="upd-news-in"><h2>Co je nového</h2>${u.changelog ? md(u.changelog) : `<p class="muted">Changelog není dostupný.</p>`}</div></div>
+    <div class="card changelog upd-news"><div class="upd-news-in"><h2>${tr("Co je nového", "What's new")}</h2>${u.changelog ? md(u.changelog) : `<p class="muted">${tr("Changelog není dostupný.", "Changelog not available.")}</p>`}</div></div>
     </div>
     ${updTiles(u, rb, g, ss)}
     <div class="set-pane" data-pane="maint">
