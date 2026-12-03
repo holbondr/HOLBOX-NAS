@@ -2,7 +2,9 @@
 
 # Listopad – prosinec 2026 (21. 11. – 3. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi a FTP/SFTP
 
-## 1.64.1 (připravuje se)
+## 1.64.1 (3.12.2026)
+- **Hlídač ransomwaru:** útok přes sdílení ve Windows ve složce synchronizované Syncthingem se při velké zátěži mohl připsat Syncthingu místo útočníkovi – teď se vždy zablokuje skutečný uživatel a počítač.
+- **Home Assistant:** instalace s diskem 32 GB s nejnovějším Home Assistant OS selhala a po neúspěchu zůstal založený disk, kvůli kterému nešlo instalaci zopakovat – opraveno.
 - **Aktualizace:** v angličtině zůstával nadpis „Co je nového“ česky – opraveno.
 
 ## 1.64.0 (3.12.2026)
