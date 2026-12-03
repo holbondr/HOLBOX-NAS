@@ -1134,7 +1134,7 @@ const I18N_EN = {
   "Odebrat a nainstalovat znovu": "Remove and install again",
   "Pozastavený pool:": "Suspended pool:",
   "Vzhled: tmavý → tyrkysový → světlý": "Theme: dark → teal → light",
-  "Doména (AD)": "Domain (AD)", "Z domény": "From domain",
+  "Doména": "Domain", "Z domény": "From domain",
   "Vzhled": "Appearance", "Tmavý": "Dark", "výchozí": "default", "Tyrkysový": "Teal", "tmavý s tyrkysovou": "dark with teal",
   "Světlý": "Light", "pro světlou místnost": "for a bright room", "Hercules jantar": "Hercules amber", "Hercules zelený": "Hercules green",
   "Černobílý": "Black and white", "retro monitor": "retro monitor", "retro 4 barvy": "retro 4 colours",
