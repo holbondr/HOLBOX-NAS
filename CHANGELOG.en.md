@@ -2,6 +2,9 @@
 
 # November – December 2026 (21 Nov – 3 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi and FTP/SFTP
 
+## 1.65.0 (in preparation)
+- **Appearance:** Settings → System now lets you pick the look of the admin – besides dark, teal and light also retro looks like old monitors: **Hercules amber**, **Hercules green**, **black and white** and **CGA**. Fixed-width font, sharp corners and subtle screen scanlines; errors blink so they stand out even in a single-colour look. The browser remembers the choice.
+
 ## 1.64.1 (3 Dec 2026)
 - **Ransomware guard:** an attack through Windows sharing in a folder synced by Syncthing could, under heavy load, be attributed to Syncthing instead of the attacker – now the real user and computer are always blocked.
 - **Home Assistant:** installing with a 32 GB disk failed with the newest Home Assistant OS and left the disk behind, so the install could not be retried – fixed.

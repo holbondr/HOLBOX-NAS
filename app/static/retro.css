@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+/* Copyright (C) 2026 Ondrej Holba */
+/* Retro vzhledy (1.65.0): Hercules jantar / zelený, černobílý, CGA – volí se v Nastavení → Systém → Vzhled.
+   Zapíná je setTheme() přes <html data-retro="amber|green|mono|cga"> (data-theme zůstává "dark"). */
+
+:root[data-retro] { --radius: 0px; --shadow: none; color-scheme: dark; }
+:root[data-retro] *, :root[data-retro] *::before, :root[data-retro] *::after {
+  font-family: Consolas, "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace !important;
+  border-radius: 0 !important; box-shadow: none !important; }
+:root[data-retro] body { letter-spacing: .02em; text-shadow: 0 0 4px var(--glowc, transparent); }
+/* řádkování jako na obrazovce CRT */
+:root[data-retro] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 2147483000;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+
+/* --- barvy --- */
+:root[data-retro="amber"] { --bg:#0b0700; --panel:#120b00; --panel2:#1a1000; --line:#7a4a00; --text:#ffb000; --muted:#b37a00;
+  --accent:#ffb000; --accent2:#ffcc4d; --ok:#ffcc4d; --warn:#ff9900; --bad:#ff6a00; --glowc: rgba(255,176,0,.5);
+  --c-rx:#ffcc4d; --c-tx:#b37a00; --c-dr:#ffcc4d; --c-dw:#b37a00; --mono-f: grayscale(1) sepia(1) saturate(5) hue-rotate(-12deg) brightness(.95); }
+:root[data-retro="green"] { --bg:#010a02; --panel:#031204; --panel2:#051a07; --line:#0f6b1c; --text:#33ff66; --muted:#1fa83f;
+  --accent:#33ff66; --accent2:#7dff9c; --ok:#7dff9c; --warn:#b5ff33; --bad:#eaffea; --glowc: rgba(51,255,102,.5);
+  --c-rx:#7dff9c; --c-tx:#1fa83f; --c-dr:#7dff9c; --c-dw:#1fa83f; --mono-f: grayscale(1) sepia(1) saturate(6) hue-rotate(70deg) brightness(.9); }
+:root[data-retro="mono"] { --bg:#050505; --panel:#0c0c0c; --panel2:#151515; --line:#6a6a6a; --text:#f2f2f2; --muted:#a8a8a8;
+  --accent:#ffffff; --accent2:#d9d9d9; --ok:#ffffff; --warn:#cfcfcf; --bad:#ffffff; --glowc: rgba(255,255,255,.35);
+  --c-rx:#ffffff; --c-tx:#8c8c8c; --c-dr:#ffffff; --c-dw:#8c8c8c; --mono-f: grayscale(1) brightness(1.15); }
+:root[data-retro="cga"] { --bg:#000000; --panel:#000000; --panel2:#0b0b0b; --line:#55ffff; --text:#ffffff; --muted:#55ffff;
+  --accent:#ff55ff; --accent2:#55ffff; --ok:#55ffff; --warn:#ff55ff; --bad:#ff55ff;
+  --c-rx:#55ffff; --c-tx:#ff55ff; --c-dr:#ff55ff; --c-dw:#55ffff; }
+
+/* jednobarevné vzhledy: obrázky, grafy a pevně barevné prvky do barvy luminoforu */
+:root[data-retro="amber"] :is(img, canvas, .ch-leg i, .sw, .ov-hero-icon, .ver-ed, .bay .slot, .mbay .slot, .space-bar, .sp-seg, svg [fill^="#"]),
+:root[data-retro="green"] :is(img, canvas, .ch-leg i, .sw, .ov-hero-icon, .ver-ed, .bay .slot, .mbay .slot, .space-bar, .sp-seg, svg [fill^="#"]),
+:root[data-retro="mono"] :is(img, canvas, .ch-leg i, .sw, .ov-hero-icon, .ver-ed, .bay .slot, .mbay .slot, .space-bar, .sp-seg, svg [fill^="#"]) { filter: var(--mono-f); }
+
+/* --- prvky s pevnými barvami → barvy vzhledu --- */
+:root[data-retro] .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--bg); text-shadow: none; }
+:root[data-retro] .btn.primary:hover { background: var(--accent2); }
+:root[data-retro] .btn.danger.solid { background: var(--bad); border-color: var(--bad); color: var(--bg); }
+:root[data-retro] :is(.badge, .pill).ok { border-color: var(--ok); background: transparent; }
+:root[data-retro] :is(.badge, .pill).warn { border-color: var(--warn); background: transparent; }
+:root[data-retro] :is(.badge, .pill).bad { border-color: var(--bad); background: var(--bad); color: var(--bg); }
+:root[data-retro] .badge.info { border-color: var(--accent2); background: transparent; }
+:root[data-retro] .notice.info, :root[data-retro] .notice.ok { background: transparent; border-color: var(--line); }
+:root[data-retro] .notice.bad { background: transparent; border: 2px solid var(--bad); }
+:root[data-retro] .bay .led.free, :root[data-retro] .mbay .led.free { background: var(--accent2); }
+:root[data-retro] .bay.busy, :root[data-retro] .mbay.busy { border-color: var(--accent2); }
+:root[data-retro] .bay.st-err, :root[data-retro] .mbay.st-err { border: 2px solid var(--bad); }
+:root[data-retro] .bay.st-free, :root[data-retro] .mbay.st-free { border-color: var(--warn); }
+:root[data-retro] .ov-tile.warn { border-color: var(--warn); }
+:root[data-retro] .ov-tile.bad { border: 2px solid var(--bad); }
+:root[data-retro] .ov-tile.info, :root[data-retro] .ov-tile.ha { border-color: var(--accent2); background: var(--panel); }
+:root[data-retro] .ov-tile.ha .ov-t-icon { background: transparent; color: var(--accent2); }
+:root[data-retro] .ov-tile.ha .ov-t-val { color: var(--accent2); }
+:root[data-retro] .ov-tile:hover { transform: none; }
+:root[data-retro] .ver-pill { border-color: var(--line); }
+:root[data-retro] .ver-ed { background: var(--accent); color: var(--bg); text-shadow: none; }
+:root[data-retro] .ver-no { background: transparent; }
+:root[data-retro] .side a.active { background: var(--accent); color: var(--bg); text-shadow: none; }
+:root[data-retro] .side a.active svg { color: var(--bg); }
+:root[data-retro] input:focus, :root[data-retro] select:focus, :root[data-retro] textarea:focus { outline: 2px solid var(--accent); }
+:root[data-retro] .login { background: var(--bg); }
+:root[data-retro] .net-bar { background: var(--warn); color: var(--bg); }
+:root[data-retro] #themeBtn .th-teal { color: inherit; }
+/* chyba bliká inverzně – i v jednobarevném vzhledu je hned vidět */
+:root[data-retro] .ov-hero-icon.bad, :root[data-retro] .bay.st-err, :root[data-retro] .mbay.st-err { animation: retroblink 1s steps(2, start) infinite; }
+@keyframes retroblink { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { :root[data-retro] .ov-hero-icon.bad, :root[data-retro] .bay.st-err, :root[data-retro] .mbay.st-err { animation: none; } }
+
+/* výběr vzhledu v Nastavení */
+.theme-pick { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.theme-opt { display: grid; gap: 6px; padding: 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--text); cursor: pointer; text-align: left; font: inherit; }
+.theme-opt.sel { border-color: var(--accent); }
+.theme-opt .tp-sw { height: 46px; border-radius: 6px; display: flex; align-items: center; gap: 6px; padding: 0 10px; font: 700 13px Consolas, "DejaVu Sans Mono", monospace; border: 1px solid rgba(128,128,128,.35); }
+.theme-opt .tp-sw i { width: 14px; height: 14px; display: inline-block; }
+.theme-opt small { color: var(--muted); }
+:root[data-retro] .theme-opt .tp-sw { filter: none !important; }
+:root[data-retro="cga"] .ov-hero-icon.ok { background: #55ffff; color: #000; }
+:root[data-retro="cga"] .ov-hero-icon.warn, :root[data-retro="cga"] .ov-hero-icon.bad { background: #ff55ff; color: #000; }

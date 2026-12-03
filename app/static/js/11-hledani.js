@@ -93,6 +93,7 @@ const SEARCH_IX = [
   ["Čas a časové pásmo", "Time and time zone", "settings", { k: "čas pásmo hodiny ntp", e: "time zone clock ntp", tab: "sys", f: "Čas a časové pásmo" }],
   ["Záloha nastavení (stáhnout)", "Settings backup (download)", "settings", { k: "stáhnout nastavení export konfigurace", e: "download settings export configuration", tab: "sys", f: "Záloha nastavení" }],
   ["Anonymní statistika", "Anonymous statistics", "settings", { k: "statistika soukromí", e: "statistics privacy", tab: "sys", f: "Anonymní statistika" }],
+  ["Vzhled (tmavý, světlý, retro)", "Appearance (dark, light, retro)", "settings", { k: "vzhled barvy téma tmavý světlý tyrkysový retro hercules jantar zelený černobílý cga monitor", e: "appearance theme colours dark light teal retro hercules amber green black white cga monitor", tab: "sys", f: "Vzhled", fe: "Appearance" }],
   ["Tovární nastavení", "Factory reset", "settings", { k: "reset tovární smazat nastavení", e: "reset factory erase settings", tab: "sys", f: "Tovární nastavení" }],
   ["UPS (záložní zdroj)", "UPS (backup power)", "ups", { k: "ups baterie výpadek proudu nut záložní zdroj", e: "ups battery power outage nut" }],
   ["Historie akcí", "Activity log", "audit", { k: "kdo co změnil audit přihlášení historie", e: "who changed what audit logins history" }],

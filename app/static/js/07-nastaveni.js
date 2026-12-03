@@ -87,6 +87,23 @@ async function loadTz() {
     catch (x) { $("#tzErr").textContent = x.message; e.target.disabled = false; }
   };
 }
+// Vzhled správy (pamatuje si ho prohlížeč): moderní tři + retro (retro.css)
+function themeCard() {
+  const opts = [
+    ["dark", "Tmavý", "výchozí", "#0f1420", "#e6ebf5", ["#3b82f6", "#22c55e"]],
+    ["teal", "Tyrkysový", "tmavý s tyrkysovou", "#0a1716", "#e6ebf5", ["#14b8a6", "#2dd4bf"]],
+    ["light", "Světlý", "pro světlou místnost", "#eef2f8", "#1b2333", ["#3b82f6", "#22c55e"]],
+    ["amber", "Hercules jantar", "retro monitor", "#0b0700", "#ffb000", ["#ffb000", "#b37a00"]],
+    ["green", "Hercules zelený", "retro monitor", "#010a02", "#33ff66", ["#33ff66", "#1fa83f"]],
+    ["mono", "Černobílý", "retro monitor", "#050505", "#f2f2f2", ["#ffffff", "#8c8c8c"]],
+    ["cga", "CGA", "retro 4 barvy", "#000000", "#ffffff", ["#55ffff", "#ff55ff"]]];
+  const cur = THEME();
+  return `<div class="card block"><h2>Vzhled</h2>
+    <div class="theme-pick">${opts.map(([k, name, sub, bg, fg, c]) => `<button type="button" class="theme-opt ${k === cur ? "sel" : ""}" data-theme="${k}">
+      <span class="tp-sw" style="background:${bg};color:${fg}" data-noi18n>Holbox ${c.map(x => `<i style="background:${x}"></i>`).join("")}</span>
+      <b>${name}</b><small>${sub}</small></button>`).join("")}</div></div>`;
+}
+
 pages.settings = async () => {
   let n = null, t = null;
   n = await api("/api/net").catch(unlessStale(null));
@@ -99,7 +116,7 @@ pages.settings = async () => {
   const tabs = [
     ["net", "🌐", "Síť", n ? `<span data-noi18n>${esc(ipOnly(n.address))}</span> · ${n.mode === "static" ? "pevná IP" : "DHCP"}` : ""],
     ["sec", "🔒", "Zabezpečení", `HTTPS · heslo · 2FA ${tf && tf.enabled ? "zapnuto" : "vypnuto"}`],
-    ["sys", "⚙️", "Systém", "záloha · statistika · tovární nastavení"]];
+    ["sys", "⚙️", "Systém", "vzhled · záloha · statistika · tovární nastavení"]];
   main().innerHTML = `<h1>Nastavení</h1><p class="sub">Síť, zabezpečení správy a údržba systému</p>
     <div class="set-tabs">${tabs.map(([k, ico, t, sub]) => `<button class="set-tab ${k === tab ? "sel" : ""}" data-stab="${k}"><span class="set-ico">${ico}</span><span><b data-noi18n>${LANG === "en" ? { net: "Network", sec: "Security", sys: "System" }[k] : t}</b><small>${sub}</small></span></button>`).join("")}</div>
     <div class="set-pane" data-pane="net">
@@ -135,6 +152,7 @@ pages.settings = async () => {
     ${t ? `<div class="block">${tlsCard(t)}</div>` : ""}
     </div>
     <div class="set-pane" data-pane="sys">
+    ${themeCard()}
     <div class="grid wide">
     <div class="card" id="tzCard"><h2>Čas a časové pásmo</h2><p class="muted">Načítám…</p></div>
     <div class="card"><h2>Záloha nastavení</h2>
@@ -156,6 +174,7 @@ pages.settings = async () => {
     try { localStorage.setItem("archa.setTab", k); } catch { }
   };
   $$(".set-tab").forEach(b => b.onclick = () => showTab(b.dataset.stab));
+  $$(".theme-opt").forEach(b => b.onclick = () => { setTheme(b.dataset.theme); $$(".theme-opt").forEach(x => x.classList.toggle("sel", x === b)); });
   showTab(tabs.some(x => x[0] === tab) ? tab : "net");
   loadTs();
   loadTz();

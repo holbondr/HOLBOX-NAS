@@ -183,6 +183,10 @@
   {
    "cs": "TRIM pro SSD: typ disku (HDD / SSD / NVMe) podle SMART, průběžný TRIM u poolů se SSD, měsíční úplný TRIM, zkouška USB adaptéru na prázdném disku (TRIM přes ověřený adaptér)",
    "en": "TRIM for SSDs: disk type (HDD / SSD / NVMe) from SMART, continuous TRIM for pools with SSDs, monthly full TRIM, USB adapter test on an empty disk (TRIM via a verified adapter)"
+  },
+  {
+   "cs": "Vzhled: kromě tmavého, tyrkysového a světlého i retro vzhledy Hercules jantar, Hercules zelený, černobílý a CGA (Nastavení → Systém)",
+   "en": "Appearance: besides dark, teal and light also retro looks Hercules amber, Hercules green, black and white and CGA (Settings → System)"
   }
  ],
  "todo": [

@@ -122,11 +122,11 @@ pages.overview = async quiet => {
       <div class="legend ch-leg">${chip(ACC, "programy", "ovMemApp", ram(memApp))}${chip(ACC + "66", "cache ZFS", "ovMemArc", ram(o.mem.arc))}</div>
       <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovMem"></canvas>${axis}
       <div class="ch-note">cache ZFS se uvolní sama, když paměť chybí</div></div>
-    <div class="card ov-perf"><div class="ov-perf-head"><span>Síť</span><b><span style="color:#22c55e">↓</span> <span id="ovRx">${rate(last.rx || 0)}</span></b></div>
-      <div class="legend ch-leg">${chip("#22c55e", "stahování", "ovRx2", rate(last.rx || 0))}${chip("#a78bfa", "odesílání", "ovTx", rate(last.tx || 0))}</div>
+    <div class="card ov-perf"><div class="ov-perf-head"><span>Síť</span><b><span style="color:${CC("rx", "#22c55e")}">↓</span> <span id="ovRx">${rate(last.rx || 0)}</span></b></div>
+      <div class="legend ch-leg">${chip(CC("rx", "#22c55e"), "stahování", "ovRx2", rate(last.rx || 0))}${chip(CC("tx", "#a78bfa"), "odesílání", "ovTx", rate(last.tx || 0))}</div>
       <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovNet"></canvas>${axis}</div>
-    <div class="card ov-perf"><div class="ov-perf-head"><span>Disky</span><b><span style="color:#f59e0b">▲</span> <span id="ovDr">${rate(last.dr || 0)}</span></b></div>
-      <div class="legend ch-leg">${chip("#f59e0b", "čtení", "ovDr2", rate(last.dr || 0))}${chip("#60a5fa", "zápis", "ovDw", rate(last.dw || 0))}</div>
+    <div class="card ov-perf"><div class="ov-perf-head"><span>Disky</span><b><span style="color:${CC("dr", "#f59e0b")}">▲</span> <span id="ovDr">${rate(last.dr || 0)}</span></b></div>
+      <div class="legend ch-leg">${chip(CC("dr", "#f59e0b"), "čtení", "ovDr2", rate(last.dr || 0))}${chip(CC("dw", "#60a5fa"), "zápis", "ovDw", rate(last.dw || 0))}</div>
       <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovDisk"></canvas>${axis}</div>`;
 
   // systém, jádro, ZFS a služby v jednom řádku vedle nadpisu Přehled (celé verze v bublině)
@@ -183,9 +183,9 @@ pages.overview = async quiet => {
   lineChart($("#ovMem"), { max: 100, series: [{ d: h.map(x => x.mem), c: ACC, solid: true, area: .28, dot: false },
     { d: h.map(x => Math.max(0, x.mem - (x.arc || 0))), c: ACC, solid: true, area: .95 }],
     tip: i => `${tm(i)}programy <span data-noi18n>${pctGB(Math.max(0, h[i].mem - (h[i].arc || 0)))}</span><br>cache ZFS <span data-noi18n>${pctGB(h[i].arc || 0)}</span>` });
-  lineChart($("#ovNet"), { series: [{ d: h.map(x => x.rx), c: "#22c55e", area: 1 }, { d: h.map(x => x.tx), c: "#a78bfa" }],
+  lineChart($("#ovNet"), { series: [{ d: h.map(x => x.rx), c: CC("rx", "#22c55e"), area: 1 }, { d: h.map(x => x.tx), c: CC("tx", "#a78bfa") }],
     tip: i => `${tm(i)}<span data-noi18n>↓ ${rate(h[i].rx)} · ↑ ${rate(h[i].tx)}</span>` });
-  lineChart($("#ovDisk"), { series: [{ d: h.map(x => x.dr), c: "#f59e0b", area: 1 }, { d: h.map(x => x.dw), c: "#60a5fa" }],
+  lineChart($("#ovDisk"), { series: [{ d: h.map(x => x.dr), c: CC("dr", "#f59e0b"), area: 1 }, { d: h.map(x => x.dw), c: CC("dw", "#60a5fa") }],
     tip: i => `${tm(i)}<span data-noi18n>▲ ${rate(h[i].dr)} · ▼ ${rate(h[i].dw)}</span>` });
 };
 function perfOpen() { try { return localStorage.getItem("mininas-ov-perf") === "1"; } catch { return false; } }
