@@ -183,6 +183,10 @@ def access():
     return acc
 
 
+HIDDEN_RE = r"^(\.recycle|\.zfs|_holbox_hlidac.*|\.holbox-.*)$"
+HIDDEN_DENY = r"(^|/)(\.recycle|\.zfs|_holbox_hlidac[^/]*|\.holbox-[^/]*)(/|$)"
+
+
 def q(s):
     return '"' + str(s).replace('"', "") + '"'
 
@@ -204,6 +208,17 @@ def hostkeys():
             sh("ssh-keygen", "-q", "-t", t, *extra, "-N", "", "-m", "PEM", "-C", "holbox-sftp", "-f", k)
         os.chmod(k, 0o600)
     return [f"{HOSTKEYS}/ed25519", f"{HOSTKEYS}/rsa"]
+
+
+def tz_posix():
+    """Časové pásmo NASu jako řetězec POSIX (konec souboru /etc/localtime, např. CET-1CEST,M3.5.0,M10.5.0/3) – ProFTPD
+    po chroot soubory pásem nevidí a časy ve výpisu LIST by byly v UTC."""
+    try:
+        data = open("/etc/localtime", "rb").read()
+        tz = data.rstrip(b"\n").rsplit(b"\n", 1)[-1].decode() if data[:4] == b"TZif" and data[4:5] >= b"2" else ""
+    except OSError:
+        return ""
+    return tz if re.match(r"^[A-Za-z0-9<>+,.:/-]{1,60}\Z", tz) else ""
 
 
 def blocked_ips():
@@ -243,11 +258,17 @@ def gen():
     deny = blocked_ips()
     common = ["AuthOrder mod_auth_file.c", f"AuthUserFile {PASSWD}", f"AuthGroupFile {GROUPF}", "RequireValidShell off",
               "RootLogin off", "UseFtpUsers off", "Umask 002", f"DefaultRoot {ROOTDIR}", "VRootEngine on", "AllowOverwrite on",
+              "AllowStoreRestart on",       # FileZilla navazuje přerušené nahrávání (APPE/REST)
+              *([f"SetEnv TZ {tz_posix()}", "TimesGMT off"] if tz_posix() else []),   # časy ve výpisu v místním čase
               # MaxLoginAttempts 1: každé špatné heslo ukončí spojení = událost pro mod_ban (i když se klient pokaždé připojí znovu);
               # 5 chyb za 10 min → 30 min blokace; v <Global> + MatchAnyServer, jinak by blokace z FTP neplatila pro SFTP a naopak
               "BanOnEvent MaxLoginAttempts 5/00:10:00 00:30:00", "BanOptions MatchAnyServer",
               "MaxLoginAttempts 1", "TimeoutIdle 1800", "TimeoutNoTransfer 1800", "TimeoutLogin 60",
-              "<Limit SYMLINK SITE_SYMLINK>", "  DenyAll", "</Limit>"]
+              "<Limit SYMLINK SITE_SYMLINK>", "  DenyAll", "</Limit>",
+              # koš Samby (.recycle/<uživatel> – smazané soubory ostatních), snapshoty (.zfs – souběžné procházení umí
+              # shodit ZFS; obnova je v Holboxu) a návnady hlídače (hlídač vidí jen Sambu): přes FTP ani SFTP nic
+              f"PathDenyFilter {q(HIDDEN_DENY)}",
+              '<Directory "/*">', f"  HideFiles {q(HIDDEN_RE)}", "  <Limit ALL>", "    IgnoreHidden on", "  </Limit>", "</Directory>"]
     if deny:
         common += ["<Limit LOGIN>", *[f"  Deny from {ip}" for ip in deny], "</Limit>"]
     for u, sh_ in sorted(acc.items()):
@@ -268,6 +289,14 @@ def gen():
         for p in ("/" + name, path, ROOTDIR + "/" + name):
             common += [f"<Directory {q(p)}>", "  <Limit WRITE SITE_CHMOD>"]
             common += ([f"    AllowUser {','.join(sorted(rw))}"] if rw else []) + ["    DenyAll", "  </Limit>", "</Directory>"]
+    # .recycle v kořeni složky, .zfs u složky i u každé vnořené (připojené) podsložky – výslovně pro každou podobu cesty
+    # (zástupné znaky v <Directory> SFTP u podsložek nechytí)
+    mps = sorted(mounted().values())
+    for (name, path), _ in sorted(shares_rw.items()):
+        subs = [""] + [m[len(path):] for m in mps if m.startswith(path + "/")]
+        for p in ("/" + name, path, ROOTDIR + "/" + name):
+            for d in [p + "/.recycle"] + [p + sub + "/.zfs" for sub in subs]:
+                common += [f"<Directory {q(d)}>", "  <Limit ALL>", "    DenyAll", "  </Limit>", "</Directory>"]
     tls = tls_lines()
     ftp_on = st["ftp"] and tls is not None
     lines = ["# Generuje Holbox NAS (ftp.py) – neupravovat ručně (Sdílené složky → FTP a SFTP)",
