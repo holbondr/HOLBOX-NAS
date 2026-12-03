@@ -183,6 +183,7 @@ def access():
     return acc
 
 
+LOG_TAG = "HOLBOX-FTP"                  # začátek řádku záznamu změny v deníku (čte hlídač)
 HIDDEN_RE = r"^(\.recycle|\.zfs|_holbox_hlidac.*|\.holbox-.*)$"
 HIDDEN_DENY = r"(^|/)(\.recycle|\.zfs|_holbox_hlidac[^/]*|\.holbox-[^/]*)(/|$)"
 
@@ -268,6 +269,7 @@ def gen():
               # koš Samby (.recycle/<uživatel> – smazané soubory ostatních), snapshoty (.zfs – souběžné procházení umí
               # shodit ZFS; obnova je v Holboxu) a návnady hlídače (hlídač vidí jen Sambu): přes FTP ani SFTP nic
               f"PathDenyFilter {q(HIDDEN_DENY)}",
+              "ExtendedLog syslog:info WRITE,!SFTP holbox",
               '<Directory "/*">', f"  HideFiles {q(HIDDEN_RE)}", "  <Limit ALL>", "    IgnoreHidden on", "  </Limit>", "</Directory>"]
     if deny:
         common += ["<Limit LOGIN>", *[f"  Deny from {ip}" for ip in deny], "</Limit>"]
@@ -306,7 +308,9 @@ def gen():
              "DeferWelcome on", "TransferLog none", "WtmpLog off",
              *[f"LoadModule {m}.c" for m in ("mod_ls", "mod_xfer", "mod_vroot", "mod_tls", "mod_sftp", "mod_ban", "mod_ifsession")],
              "BanEngine on", "BanTable /run/archa-nas-ftp.ban",
-             f"PassivePorts {PASV[0]} {PASV[1]}", "<Global>", *["  " + l for l in common], "</Global>"]
+             f"PassivePorts {PASV[0]} {PASV[1]}",
+             # změny (nahrání, smazání, přejmenování, složky) do deníku → hlídač ransomwaru (hlidac.py, ftp_follow)
+             f'LogFormat holbox "{LOG_TAG}|%u|%a|%m|%{{protocol}}|%s|%w|%f"', "<Global>", *["  " + l for l in common], "</Global>"]
     if ftp_on:
         lines += [*tls, f"TLSRequired {'off' if st['plain'] else 'on'}"]
     if st["sftp"]:

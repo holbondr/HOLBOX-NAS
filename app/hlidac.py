@@ -448,7 +448,7 @@ def _alarm(actor_key, a, why, test=False):
         step("upozornění", lambda: event("bad", f"Hlídač ransomwaru: poplach – {who}",
               f"{REASON[why].capitalize()}. " + (f"{machine} je zastavený (nic dalšího nepřenese) a všechny složky mají snapshot. "
               f"Zkontroluj počítače, které se synchronizují s NASem. Otevři Holbox → Hlídač ransomwaru: tam soubory obnovíš a {machine} zase spustíš."
-              if app else "Uživatel i počítač jsou na sdílených složkách zablokované a všechny složky mají "
+              if app else "Uživatel i počítač jsou na sdílených složkách i FTP zablokované a všechny složky mají "
               "snapshot. Otevři Holbox → Hlídač ransomwaru: tam soubory obnovíš, a až bude počítač vyčištěný, odblokuješ ho.")))
 
 
@@ -511,6 +511,169 @@ def _follow(p, actors, roots, roots_t, canary_t, st, st_t):
         if len(actors) > 500:
             actors = {k: v for k, v in actors.items() if v.ev and v.ev[-1][0] > t - WINDOW}
     return p.wait()
+
+
+# ---------------------------------------------------------------- FTP a SFTP (ProFTPD, zápisy mimo Sambu)
+# ftp.py: ExtendedLog → deník (identifikátor proftpd), řádek „HOLBOX-FTP|uživatel|IP|příkaz|protokol|kód|%w|%f“;
+# %w = původní cesta u přejmenování, %f = cesta (virtuální /Složka/… nebo uvnitř kořene FTP).
+FTP_TAG = "HOLBOX-FTP|"
+FTP_ROOT = "/var/lib/archa-nas/ftp-root"
+FTP_ACTS = {"STOR": "write", "APPE": "write", "STOU": "write", "DELE": "delete", "RNTO": "rename", "MKD": "mkdir", "XMKD": "mkdir"}
+FTP_MACHINES = ("FTP", "FTPS", "SFTP")
+FTP_RECENT = {}                                     # skutečná cesta → kdy ji změnilo FTP (změny Syncthingu se od nich odliší)
+FTP_GRACE = 6                                       # s – změnu ve složce Syncthingu vyhodnotit až po téhle době (záznam FTP přijde po dokončení)
+
+
+def share_roots():
+    """{název sdílení: kořen} – všechny připojené sdílené složky (i vyjmuté z hlídání; FTP promítá stejné názvy)."""
+    ds = H.datasets()
+    return {s["name"]: ds[s["dataset"]] for s in H.load_json(H.SHARES, []) or []
+            if isinstance(s, dict) and isinstance(s.get("name"), str) and s.get("dataset") in ds
+            and ds[s["dataset"]].startswith("/") and H.mounted_dir(ds[s["dataset"]])}
+
+
+def _ftp_split(p):
+    """Cesta z deníku ProFTPD → (sdílení, relativní cesta) nebo (None, None)."""
+    while p.startswith(FTP_ROOT + "/"):
+        p = p[len(FTP_ROOT):]
+    parts = os.path.normpath(p).lstrip("/").split("/", 1)
+    if len(parts) < 2 or not parts[0] or not parts[1] or parts[1].startswith(".."):
+        return None, None
+    return parts[0], parts[1]
+
+
+def ftp_entries(msg):
+    """Řádek deníku ProFTPD → seznam záznamů ve tvaru jako z protokolu Samby (jen úspěšné změny)."""
+    if not msg.startswith(FTP_TAG):
+        return []
+    f = msg.split("|", 6)
+    if len(f) < 7:
+        return []
+    _, user, ip, cmd, proto, code, rest = f
+    act = FTP_ACTS.get(cmd.upper())
+    if not act or not (code.startswith("2") or code == "-"):
+        return []
+    if act == "rename":                                 # „%w|%f“ – obě cesty začínají /, jméno souboru / neobsahuje
+        i = rest.find("|/", 1)
+        if i < 0:
+            return []
+        src, dst = rest[:i], rest[i + 1:]
+    else:
+        if not rest.startswith("-|"):
+            return []
+        src, dst = rest[2:], ""
+    base = {"user": user, "ip": ip, "machine": proto.upper() if proto.upper() in FTP_MACHINES else "FTP"}
+    sh1, r1 = _ftp_split(src)
+    if not sh1:
+        return []
+    if act != "rename":
+        return [dict(base, act=act, share=sh1, path=r1, to="")]
+    sh2, r2 = _ftp_split(dst)
+    if not sh2:
+        return []
+    if sh1 == sh2:
+        return [dict(base, act="rename", share=sh1, path=r1, to=r2)]
+    return [dict(base, act="delete", share=sh1, path=r1, to=""), dict(base, act="create", share=sh2, path=r2, to="")]
+
+
+def ftp_touched(full, t_ev):
+    """Změnilo tuto cestu FTP (kolem času události)? Pak to nebyl Syncthing."""
+    t = FTP_RECENT.get(full)
+    return t is not None and t_ev - 120 <= t <= time.time() + 1
+
+
+def ftp_follow():
+    """Vlákno: záznamy FTP/SFTP z deníku → stejná pravidla jako Samba (uživatel + počítač) a seznam změn pro Syncthing."""
+    while True:
+        p = None
+        try:
+            p = subprocess.Popen(["journalctl", "-t", "proftpd", "-f", "-n", "0", "-o", "json", "--output-fields", "MESSAGE"],
+                                 stdout=subprocess.PIPE, text=True, bufsize=1)
+            _ftp_follow(p)
+        except Exception as e:  # noqa – hlídač nesmí skončit
+            print("hlídač (FTP):", e, flush=True)
+        finally:
+            if p:
+                p.kill()
+                p.wait()
+        time.sleep(10)
+
+
+def _ftp_follow(p):
+    actors, roots, all_roots, roots_t, st, st_t = {}, {}, {}, 0, {}, 0
+    for line in p.stdout:
+        t = now()
+        try:
+            j = json.loads(line)
+        except ValueError:
+            continue
+        m = j.get("MESSAGE")
+        if isinstance(m, list):
+            m = bytes(x & 0xFF for x in m if isinstance(x, int)).decode("utf-8", "replace")
+        if not isinstance(m, str) or FTP_TAG not in m:
+            continue
+        m = m[m.index(FTP_TAG):]
+        if t - roots_t > 60:
+            roots, all_roots, roots_t = {n: r for n, (d, r) in watched_shares().items()}, share_roots(), t
+        evs = ftp_entries(m)
+        for e in evs:                               # pro vlákno Syncthingu: tyhle změny udělalo FTP
+            r = all_roots.get(e["share"])
+            if r:
+                for rel in (e["path"], e["to"]):
+                    if rel:
+                        FTP_RECENT[os.path.normpath(os.path.join(r, rel))] = time.time()
+        if len(FTP_RECENT) > 50000:
+            lim = time.time() - 600
+            for k in [k for k, v in FTP_RECENT.items() if v < lim]:
+                FTP_RECENT.pop(k, None)
+        if not conf()["enabled"]:
+            continue
+        if t - st_t >= 2:
+            st, st_t = state(), t
+        al_ = st.get("alarm")
+        et = int(j.get("__REALTIME_TIMESTAMP", "0") or 0) / 1e6
+        if (bool(al_) and not al_.get("test")) or et < (st.get("resumed") or 0):
+            actors.clear()
+            continue
+        for e in evs:
+            if e["share"] not in roots:
+                continue
+            c = classify(e, roots[e["share"]])
+            if not c:
+                continue
+            key = (e["user"], e["ip"], e["machine"])
+            a = actors.setdefault(key, Actor())
+            a.add(t, c[0], c[1], e)
+            why = a.verdict(conf()["sens"])
+            cur = state().get("alarm")
+            if why and (not cur or cur.get("test")):
+                alarm(key, a, why)
+                st, st_t = state(), now()
+                actors.clear()
+                break
+        if len(actors) > 500:
+            actors = {k: v for k, v in actors.items() if v.ev and v.ev[-1][0] > t - WINDOW}
+    return p.wait()
+
+
+def ftp_attack_events(al, lo, hi, shares):
+    """Změny FTP útočníka (uživatel + IP) z deníku ProFTPD v daném čase."""
+    r = H.sh(["journalctl", "--no-pager", "-t", "proftpd", "-o", "json", "--output-fields", "MESSAGE",
+              "--since", f"@{lo}", "--until", f"@{hi}"], timeout=300)
+    out = []
+    for line in r["out"].splitlines():
+        try:
+            m = json.loads(line).get("MESSAGE")
+        except ValueError:
+            continue
+        if isinstance(m, list):
+            m = bytes(x & 0xFF for x in m if isinstance(x, int)).decode("utf-8", "replace")
+        if not isinstance(m, str) or FTP_TAG not in m:
+            continue
+        for e in ftp_entries(m[m.index(FTP_TAG):]):
+            if e["share"] in shares and e["user"] == al["user"] and e["ip"] == al["ip"] and e["act"] != "mkdir":
+                out.append(e)
+    return out
 
 
 # ---------------------------------------------------------------- složky Syncthingu (zápisy mimo Sambu) – inotify
@@ -626,7 +789,7 @@ def _app_watch(key):
     except (OSError, ValueError):
         pass
     folders, ino, t_conf = {}, None, 0
-    actor, moved = Actor(), {}
+    actor, moved, pending = Actor(), {}, collections.deque()
     try:
         while True:
             t = now()
@@ -692,6 +855,14 @@ def _app_watch(key):
                     e = {"act": "write", "path": rel, "to": ""}
                 if not e:
                     continue
+                pending.append((time.time(), e, full, share, root))
+            # změnu vyhodnotit až za FTP_GRACE s: když ji mezitím ohlásí FTP (záznam přijde po dokončení přenosu),
+            # nebyl to Syncthing – jinak by hromadné mazání přes FTP v synchronizované složce vypadalo jako útok Syncthingu
+            while pending and (time.time() - pending[0][0] >= FTP_GRACE or len(pending) > 200000):
+                t_ev, e, full, share, root = pending.popleft()
+                if ftp_touched(full, t_ev) or (e.get("to") and ftp_touched(os.path.normpath(os.path.join(root, e["to"])), t_ev)):
+                    continue
+                t = now()
                 if is_canary(e["path"]) or is_canary(e.get("to")):
                     if own_canary_recent() or e["act"] == "create":
                         continue                        # návnadu právě zakládá / maže hlídač sám (obsah se ověří po zápisu)
@@ -719,6 +890,8 @@ def _app_watch(key):
                 if why and (not cur or cur.get("test")):
                     alarm(key, actor, why)
                     actor = Actor()
+                    al_ = state().get("alarm")          # další změny ve frontě už patří k útoku (obnova je musí vrátit)
+                    busy = bool(al_) and not al_.get("test")
     finally:
         if ino:
             ino.close()
@@ -726,6 +899,7 @@ def _app_watch(key):
 
 def serve():
     threading.Thread(target=app_watch, daemon=True, name="hlidac-syncthing").start()
+    threading.Thread(target=ftp_follow, daemon=True, name="hlidac-ftp").start()
     try:                                           # Samba: protokol změn na hlídaných složkách, skryté návnady, blokace
         H.op_apply_shares({})
     except Exception as e:  # noqa
@@ -759,6 +933,8 @@ def attack_events(al):
     for h in state().get("history") or []:
         if isinstance(h, dict) and isinstance(h.get("end"), (int, float)) and h["end"] < al["t"]:
             lo = max(lo, int(h["end"]))
+    if al.get("machine") in FTP_MACHINES:          # útok přes FTP/SFTP – změny z deníku ProFTPD
+        return ftp_attack_events(al, lo, al["t"] + 120, shares), shares
     r = H.sh(["journalctl", "--no-pager", "--namespace=archa-audit", "-t", "smbd_audit", "-o", "json", "--output-fields",
               "MESSAGE", "--since", f"@{lo}", "--until", f"@{al['t'] + 120}"], timeout=300)
     out = []
