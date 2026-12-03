@@ -372,7 +372,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 
 <section id="stav"><div class="wrap">
   <div class="status"><div class="big">🧪</div><div><h3>Holbox NAS is in development</h3>
-    <p>Currently version 1.64.1 – the installation ISO (1.63.11) can be downloaded and the NAS updates from the internet. Holbox is still in development: try it on a computer where you cannot lose anything and always back up your data. Source code is on the <a href="sources.html">Source code</a> page.</p></div></div>
+    <p>Currently version 1.65.0 – the installation ISO (1.63.11) can be downloaded and the NAS updates from the internet. Holbox is still in development: try it on a computer where you cannot lose anything and always back up your data. Source code is on the <a href="sources.html">Source code</a> page.</p></div></div>
 </div></section>
 
 <footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 or later</a>, without warranty. The Holbox NAS name and logo are not covered by the licence.</span><span><a href="guide.html">Guide</a> · <a href="#stav">Project status</a> · <a href="privacy.html">Privacy</a> · <a href="sources.html">Source code</a> · Built on Debian and OpenZFS</span></div></footer>
@@ -431,7 +431,7 @@ const SHOTS = [
   { id: "nastaveni", tab: "Settings", t: "Settings", p: "Three clear tabs – Network, Security and System: network with a lock-out safety net, a backup of all settings in one file and a factory reset.", l: ["Static IP with a 90 s safety net", "Restore settings after a reinstall", "Factory reset – network and pool data stay"] },
   { id: "vzdaleny", tab: "Remote access", t: "Remote access", p: "Manage the NAS from anywhere via Tailscale – turned on with one button, signed in by link or QR code. Nothing is opened on the router.", l: ["Encrypted connection between your devices", "Can be turned off or the NAS signed out at any time"] },
   { id: "napajeni", tab: "Power on & off", t: "Power on & off", p: "The NAS switches itself off and on by schedule – overnight or at the weekend.", l: ["Test whether the board can wake up by alarm", "Waits for a backup or update before switching off", "Missed backups and data checks run after power-on"] },
-  { id: "prehled-svetly", tab: "Light mode", t: "Light mode", p: "The whole interface in light mode too.", l: ["Switch with one button", "English and Czech"] },
+  { id: "prehled-svetly", tab: "Light mode", t: "Light mode", p: "The whole interface in light mode too – or in a retro look like old monitors.", l: ["Switch with one button", "Retro looks Hercules amber, Hercules green, black and white and CGA", "English and Czech"] },
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tabs = document.getElementById("tabs");

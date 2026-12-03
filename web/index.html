@@ -372,7 +372,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 
 <section id="stav"><div class="wrap">
   <div class="status"><div class="big">🧪</div><div><h3>Holbox NAS je ve vývoji</h3>
-    <p>Aktuálně verze 1.64.1 – instalační ISO (1.63.11) je ke stažení a NAS se aktualizuje z internetu. Holbox je zatím ve vývoji: zkoušejte ho na počítači, kde o nic nepřijdete, a data vždy zálohujte. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>.</p></div></div>
+    <p>Aktuálně verze 1.65.0 – instalační ISO (1.63.11) je ke stažení a NAS se aktualizuje z internetu. Holbox je zatím ve vývoji: zkoušejte ho na počítači, kde o nic nepřijdete, a data vždy zálohujte. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>.</p></div></div>
 </div></section>
 
 <footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home je svobodný software pod licencí <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 nebo novější</a>, bez záruky. Název a logo Holbox NAS licence nezahrnuje.</span><span><a href="navod.html">Návod</a> · <a href="#stav">Stav projektu</a> · <a href="soukromi.html">Ochrana soukromí</a> · <a href="zdroje.html">Zdrojové kódy</a> · Postaveno na Debianu a OpenZFS</span></div></footer>
@@ -431,7 +431,7 @@ const SHOTS = [
   { id: "nastaveni", tab: "Nastavení", t: "Nastavení", p: "Tři přehledné záložky – Síť, Zabezpečení a Systém: síť s pojistkou proti odstřihnutí, záloha celého nastavení do jednoho souboru a tovární nastavení.", l: ["Pevná IP s 90s pojistkou", "Obnova nastavení po přeinstalaci", "Tovární nastavení – síť a data v poolech zůstanou"] },
   { id: "vzdaleny", tab: "Vzdálený přístup", t: "Vzdálený přístup", p: "Správa NASu odkudkoli přes Tailscale – zapnutí jedním tlačítkem, přihlášení odkazem nebo QR kódem. Na routeru se nic neotevírá.", l: ["Šifrované spojení mezi tvými zařízeními", "Jde kdykoli vypnout nebo NAS odhlásit"] },
   { id: "napajeni", tab: "Zapnutí a vypnutí", t: "Zapnutí a vypnutí", p: "NAS se sám vypne a zapne podle plánu – třeba přes noc nebo o víkendu.", l: ["Zkouška, jestli deska umí zapnutí budíkem", "Před vypnutím počká na zálohu nebo aktualizaci", "Zmeškané zálohy a kontroly dat proběhnou po zapnutí"] },
-  { id: "prehled-svetly", tab: "Světlý režim", t: "Světlý režim", p: "Celá správa i ve světlém režimu.", l: ["Přepnutí jedním tlačítkem", "Čeština i angličtina"] },
+  { id: "prehled-svetly", tab: "Světlý režim", t: "Světlý režim", p: "Celá správa i ve světlém režimu – nebo v retro vzhledu jako na starých monitorech.", l: ["Přepnutí jedním tlačítkem", "Retro vzhledy Hercules jantar, Hercules zelený, černobílý a CGA", "Čeština i angličtina"] },
 ];
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const tabs = document.getElementById("tabs");

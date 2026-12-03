@@ -1,0 +1,32 @@
+/* Náhled retro vzhledů – jen zkouška, mimo Holbox */
+:root[data-retro] { --radius: 0px; --shadow: none; }
+:root[data-retro] *, :root[data-retro] *::before, :root[data-retro] *::after {
+  font-family: "DejaVu Sans Mono", "Liberation Mono", "Courier New", monospace !important;
+  border-radius: 0 !important; box-shadow: none !important; text-shadow: none; transition: none !important; }
+:root[data-retro] body { letter-spacing: .02em; }
+/* jemné řádkování jako na CRT */
+:root[data-retro] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99999;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px); }
+:root[data-retro] .card, :root[data-retro] .panel, :root[data-retro] dialog, :root[data-retro] .modal { border: 1px solid var(--line) !important; }
+:root[data-retro] img, :root[data-retro] svg image { filter: var(--rimg, none); }
+
+/* HERCULES – jantarový */
+:root[data-retro="amber"] { --bg:#0b0700; --panel:#120b00; --panel2:#1a1000; --line:#7a4a00; --text:#ffb000; --muted:#b37a00;
+  --accent:#ffb000; --accent2:#ffcc4d; --ok:#ffcc4d; --warn:#ff9900; --bad:#ff6a00; --rimg: sepia(1) saturate(4) hue-rotate(-10deg) brightness(.9); }
+:root[data-retro="amber"] body { text-shadow: 0 0 4px rgba(255,176,0,.55); }
+/* HERCULES – zelený fosfor */
+:root[data-retro="green"] { --bg:#010a02; --panel:#031204; --panel2:#051a07; --line:#0f6b1c; --text:#33ff66; --muted:#1fa83f;
+  --accent:#33ff66; --accent2:#7dff9c; --ok:#7dff9c; --warn:#b5ff33; --bad:#ffffff; --rimg: grayscale(1) sepia(1) saturate(6) hue-rotate(70deg) brightness(.85); }
+:root[data-retro="green"] body { text-shadow: 0 0 4px rgba(51,255,102,.55); }
+/* CGA – černá, azurová, purpurová, bílá */
+:root[data-retro="cga"] { --bg:#000000; --panel:#000000; --panel2:#0a0a0a; --line:#55ffff; --text:#ffffff; --muted:#55ffff;
+  --accent:#ff55ff; --accent2:#55ffff; --ok:#55ffff; --warn:#ff55ff; --bad:#ff55ff; }
+/* EGA / DOS – modrá jako Norton Commander */
+:root[data-retro="ega"] { --bg:#0000aa; --panel:#0000aa; --panel2:#000088; --line:#55ffff; --text:#ffffff; --muted:#aaaaaa;
+  --accent:#ffff55; --accent2:#55ffff; --ok:#55ff55; --warn:#ffff55; --bad:#ff5555; }
+:root[data-retro="ega"] body::after { opacity: .5; }
+
+#retroBar { position: fixed; right: 12px; bottom: 12px; z-index: 100000; display: flex; gap: 6px; padding: 8px;
+  background: #000; border: 2px solid #888; font: 13px monospace; color: #fff; }
+#retroBar button { font: 13px monospace !important; padding: 4px 8px; cursor: pointer; background: #222; color: #fff; border: 1px solid #888; }
+#retroBar button.on { background: #fff; color: #000; }

@@ -366,23 +366,27 @@ $("#advToggle").onclick = () => setAdv(!$("#side").classList.contains("adv-open"
 try { setAdv(localStorage.getItem("archa.adv") === "1", false); } catch { }
 window.addEventListener("hashchange", () => { const p = location.hash.slice(1); if (p && p !== page) go(p); });
 
-// Vzhled: dark (výchozí, modrý) → teal (tmavý s tyrkysovými akcenty, teal.css) → light
+// Vzhled: dark (výchozí, modrý) → teal (tmavý s tyrkysovými akcenty, teal.css) → light; retro vzhledy (retro.css) jen z Nastavení
+const RETRO = ["amber", "green", "mono", "cga"];
 function setTheme(t) {
-  if (!["dark", "teal", "light"].includes(t)) t = "dark";
+  if (!["dark", "teal", "light", ...RETRO].includes(t)) t = "dark";
   const r = document.documentElement;
   r.dataset.theme = t === "light" ? "light" : "dark";
   if (t === "teal") r.dataset.accent = "teal"; else delete r.dataset.accent;
+  if (RETRO.includes(t)) r.dataset.retro = t; else delete r.dataset.retro;
   const logo = t === "teal" ? "static/logo-teal.svg" : "static/logo.svg";
   document.querySelectorAll("img.logo").forEach(i => { if (!i.src.endsWith(logo)) i.src = logo; });
   const fav = document.querySelector("link[rel=icon]"); if (fav) fav.href = logo;
   try { localStorage.setItem("mininas-theme", t); } catch { }
 }
-const THEME = () => document.documentElement.dataset.accent === "teal" ? "teal" : document.documentElement.dataset.theme;
+const THEME = () => document.documentElement.dataset.retro || (document.documentElement.dataset.accent === "teal" ? "teal" : document.documentElement.dataset.theme);
+// barva grafu podle vzhledu (retro vzhledy mají vlastní --c-*), jinak výchozí
+const CC = (n, fb) => getComputedStyle(document.documentElement).getPropertyValue("--c-" + n).trim() || fb;
 // Nápis HOLBOX NAS: obě O jsou plotny disku, na druhé obíhá tečka a bliká kontrolka (při „omezit animace“ v klidu)
 const BRAND_WORD = `<span class="word hbx" aria-label="Holbox NAS">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X<b>NAS</b></span>`;
 try { setTheme(localStorage.getItem("mininas-theme") || "dark"); } catch { setTheme("dark"); }
 $$(".lang-btn").forEach(b => b.onclick = () => setLang(LANG === "en" ? "cs" : "en"));
-$("#themeBtn").onclick = () => { setTheme({ dark: "teal", teal: "light", light: "dark" }[THEME()] || "dark"); if (page === "overview") render(); };
+$("#themeBtn").onclick = () => { setTheme({ dark: "teal", teal: "light", light: "dark" }[THEME()] || "dark"); if (page === "overview" || page === "settings") render(); };
 
 const pages = {};
 let LABELS = {};

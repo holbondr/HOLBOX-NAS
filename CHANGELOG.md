@@ -2,7 +2,7 @@
 
 # Listopad – prosinec 2026 (21. 11. – 3. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi a FTP/SFTP
 
-## 1.65.0 (připravuje se)
+## 1.65.0 (3.12.2026)
 - **Vzhled:** v Nastavení → Systém se dá vybrat vzhled správy – kromě tmavého, tyrkysového a světlého i retro vzhledy jako staré monitory: **Hercules jantar**, **Hercules zelený**, **černobílý** a **CGA**. Písmo s pevnou šířkou, ostré rohy a jemné řádkování obrazovky; chyby blikají, aby byly vidět i v jednobarevném vzhledu. Vzhled si pamatuje prohlížeč.
 
 ## 1.64.1 (3.12.2026)
