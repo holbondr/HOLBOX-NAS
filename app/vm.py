@@ -141,7 +141,14 @@ def install(n):
         progress(n, 5, None, "Vytvářím disk virtuálního stroje…")
         if subprocess.run(["zfs", "list", c["zvol"]], capture_output=True).returncode == 0:
             raise RuntimeError(f"disk {c['zvol']} už existuje")
-        sh("zfs", "create", "-s", "-V", str(-(-int(c["disk_gb"]) * 10 ** 9 // 16384) * 16384), "-o", "volblocksize=16k", "-o", "compression=lz4", c["zvol"])
+        # aspoň velikost obrazu: Home Assistant OS 18 má disk 32 GiB (34,4 GB) – „32 GB“ by bylo menší a zápis selže
+        try:
+            vsize = int(json.loads(subprocess.run(["qemu-img", "info", "--output=json", qcow], capture_output=True,
+                                                  text=True, env=ENV).stdout or "{}").get("virtual-size") or 0)
+        except ValueError:
+            vsize = 0
+        size = max(int(c["disk_gb"]) * 10 ** 9, vsize)
+        sh("zfs", "create", "-s", "-V", str(-(-size // 16384) * 16384), "-o", "volblocksize=16k", "-o", "compression=lz4", c["zvol"])
         created = True
         for _ in range(60):
             if os.path.exists(zvol_dev(c)):
@@ -184,7 +191,11 @@ def install(n):
     except Exception as e:
         msg = str(e)[:300] or e.__class__.__name__
         if created and not c.get("installed"):
-            subprocess.run(["zfs", "destroy", "-r", c["zvol"]], capture_output=True)
+            for _ in range(10):                     # zařízení disku může chvíli po qemu-img držet udev → zkusit znovu
+                subprocess.run(["udevadm", "settle"], capture_output=True)
+                if subprocess.run(["zfs", "destroy", "-r", c["zvol"]], capture_output=True).returncode == 0:
+                    break
+                time.sleep(1)
         for f in os.listdir(CACHE) if os.path.isdir(CACHE) else []:
             os.remove(os.path.join(CACHE, f))
         if not c.get("installed"):
