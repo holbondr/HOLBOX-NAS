@@ -676,6 +676,32 @@ def ftp_attack_events(al, lo, hi, shares):
     return out
 
 
+def net_touched(lo):
+    """{(sdílení, relativní cesta)} změněné od času lo přes síť – sdílení Windows (Samba) nebo FTP/SFTP – podle jejich protokolů.
+    Hlídač Syncthingu se tím před poplachem ujistí, že změny nedělal uživatel přes síť (hlídání Samby může být pod zátěží
+    pozadu a FTP zapisuje záznam až po přenosu) – jinak by zastavil Syncthing a útočníka nechal pracovat."""
+    roots, out = share_roots(), set()
+    for cmd, smb in ((["journalctl", "--no-pager", "--namespace=archa-audit", "-t", "smbd_audit"], True),
+                     (["journalctl", "--no-pager", "-t", "proftpd"], False)):
+        r = H.sh(cmd + ["-o", "json", "--output-fields", "MESSAGE", "--since", f"@{int(lo)}"], timeout=60)
+        for line in (r.get("out") or "").splitlines():
+            try:
+                m = json.loads(line).get("MESSAGE")
+            except ValueError:
+                continue
+            if isinstance(m, list):
+                m = bytes(x & 0xFF for x in m if isinstance(x, int)).decode("utf-8", "replace")
+            if not isinstance(m, str):
+                continue
+            ents = [H.audit_entry(m, roots)] if smb else (ftp_entries(m[m.index(FTP_TAG):]) if FTP_TAG in m else [])
+            for e in ents:
+                if e:
+                    out.add((e["share"], e["path"]))
+                    if e.get("to"):
+                        out.add((e["share"], e["to"]))
+    return out
+
+
 # ---------------------------------------------------------------- složky Syncthingu (zápisy mimo Sambu) – inotify
 APLIKACE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "aplikace.py")
 APP_CONF = "/etc/archa-nas/vm/aplikace.json"
@@ -888,6 +914,11 @@ def _app_watch(key):
                 why = actor.verdict(conf()["sens"])
                 cur = state().get("alarm")
                 if why and (not cur or cur.get("test")):
+                    ev = list(actor.ev)
+                    nt = net_touched(min(x[0] for x in ev) - 30)
+                    if sum(1 for x in ev if (x[3], x[4]) in nt or (x[5] and (x[3], x[5]) in nt)) * 2 >= len(ev):
+                        actor = Actor()                 # změny udělal uživatel přes síť – poplach vyhlásí hlídání Samby / FTP
+                        continue
                     alarm(key, actor, why)
                     actor = Actor()
                     al_ = state().get("alarm")          # další změny ve frontě už patří k útoku (obnova je musí vrátit)
