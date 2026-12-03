@@ -1387,3 +1387,13 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ftp-cp .btn.sm { padding: 1px 7px; line-height: 1.4; }
 @media (max-width: 760px) { .ftp-how > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; } }
 @media (max-width: 600px) { .ftp-how dd { white-space: normal; } .ftp-fp { word-break: break-all; } }
+
+/* Doména AD (1.66.0): našeptávač v dialogu sdílení, seznamy jmen */
+.ad-add { position: relative; margin-top: 4px; }
+.ad-add input { width: 100%; }
+.ad-sug { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ad-sug:empty { display: none; }
+.ad-it { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel2); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
+.ad-it:hover { border-color: var(--accent); }
+.ad-names { display: flex; flex-wrap: wrap; gap: 6px; }
+.ad-list { line-height: 1.7; padding-left: 18px; margin: 0 0 10px; }
