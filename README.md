@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.63.13-2563eb">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.64.0-2563eb">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-a80030">
   <img alt="OpenZFS" src="https://img.shields.io/badge/OpenZFS-2.3-1f6feb">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e">
@@ -41,7 +41,7 @@
 |---|---|
 | ⛁ **ZFS pools & RAID wizard** | Mirror, RAIDZ1–3, hot spare. Start with one disk, add protection later, grow by replacing disks. |
 | 🗄️ **Disks like in a pro enclosure** | Bays with status, temperature and wear, SMART, spin-down, TRIM, *Find disk* LED blink. |
-| ⇄ **SMB, NFS, Time Machine** | Users, groups, folder permissions, per-user quotas. iSCSI disks for Windows. |
+| ⇄ **SMB, NFS, FTP, Time Machine** | Users, groups, folder permissions, per-user quotas. Encrypted FTP and SFTP. iSCSI disks for Windows. |
 | ⟲ **Snapshots & recycle bin** | Hourly and daily snapshots, *Previous Versions* in Windows, a recycle bin with one-click restore. |
 | 🛟 **Restore…** | Type part of a name – Holbox finds the file in the recycle bin, snapshots and USB backups. |
 | 🚨 **Ransomware guard** | Decoy files, alarm within 1–2 s, the infected computer blocked, affected files restored with one button. |
@@ -134,7 +134,7 @@ UEFI or legacy BIOS, Secure Boot supported. Holbox also runs as a virtual machin
 
 ## Built with
 
-Debian 13 · OpenZFS · Samba · NFS · LIO iSCSI · Network UPS Tools · QEMU/KVM · Python + Flask
+Debian 13 · OpenZFS · Samba · NFS · ProFTPD · LIO iSCSI · Network UPS Tools · QEMU/KVM · Python + Flask
 
 ## Building from source
 

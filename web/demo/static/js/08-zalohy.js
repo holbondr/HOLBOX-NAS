@@ -606,7 +606,7 @@ pages.hlidac = async quiet => {
     ${alCard}
     <div class="grid block hl-grid">
       <div class="card"><div class="card-head"><h2>${tr("Stav", "Status")}</h2>${!c.enabled ? `<span class="badge warn">${tr("vypnutý", "off")}</span>` : r.running ? `<span class="badge ok">${tr("hlídá", "watching")}</span>` : `<span class="badge bad">${tr("služba neběží", "service not running")}</span>`}</div>
-        <label class="check"><input type="checkbox" id="hlOn" ${c.enabled ? "checked" : ""}> <span class="ck"><span>${tr("Hlídat sdílené složky", "Watch shared folders")}</span><small class="hint">${tr("Doporučeno nechat zapnuté. Hlídá jen přístup přes síť (Windows, Mac, telefon).", "Recommended to keep on. Watches network access only (Windows, Mac, phone).")}</small></span></label>
+        <label class="check"><input type="checkbox" id="hlOn" ${c.enabled ? "checked" : ""}> <span class="ck"><span>${tr("Hlídat sdílené složky", "Watch shared folders")}</span><small class="hint">${tr("Doporučeno nechat zapnuté. Hlídá přístup přes síť (Windows, Mac, telefon) i přes FTP a SFTP.", "Recommended to keep on. Watches network access (Windows, Mac, phone) including FTP and SFTP.")}</small></span></label>
         <label style="margin-top:12px">${tr("Citlivost", "Sensitivity")}<select id="hlSens">${SENS.map(([v, l]) => `<option value="${v}" ${c.sens === v ? "selected" : ""}>${l}</option>`).join("")}</select></label>
         <p class="muted" id="hlSensHint" style="margin:6px 0 0"></p>
         <div class="u-sec" style="margin-top:12px"><span class="muted">${tr("Hlídané složky (odškrtni výjimku)", "Watched folders (untick an exception)")}</span>

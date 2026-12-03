@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verze" src="https://img.shields.io/badge/verze-1.63.13-2563eb">
+  <img alt="Verze" src="https://img.shields.io/badge/verze-1.64.0-2563eb">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-a80030">
   <img alt="OpenZFS" src="https://img.shields.io/badge/OpenZFS-2.3-1f6feb">
   <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-22c55e">
@@ -41,7 +41,7 @@
 |---|---|
 | ⛁ **ZFS pooly a průvodce RAIDem** | Zrcadlo, RAIDZ1–3, hot spare. Začni s jedním diskem, ochranu přidej později, místo zvětši výměnou disků. |
 | 🗄️ **Disky jako v profi skříni** | Pozice se stavem, teplotou a opotřebením, SMART, uspávání, TRIM, *Najít disk* blikne LED. |
-| ⇄ **SMB, NFS, Time Machine** | Uživatelé, skupiny, oprávnění ke složkám, kvóty. iSCSI disky pro Windows. |
+| ⇄ **SMB, NFS, FTP, Time Machine** | Uživatelé, skupiny, oprávnění ke složkám, kvóty. Šifrované FTP a SFTP. iSCSI disky pro Windows. |
 | ⟲ **Snapshoty a koš** | Snapshoty každou hodinu a den, *Předchozí verze* ve Windows, koš s obnovou jedním kliknutím. |
 | 🛟 **Obnovit…** | Napiš část názvu – Holbox najde soubor v koši, snapshotech i na USB záloze. |
 | 🚨 **Hlídač ransomwaru** | Návnady, poplach do 1–2 s, zablokovaný napadený počítač, soubory zpět jedním tlačítkem. |
@@ -134,7 +134,7 @@ UEFI i starší BIOS, funguje i se Secure Bootem. Holbox běží i jako virtuál
 
 ## Postaveno na
 
-Debian 13 · OpenZFS · Samba · NFS · LIO iSCSI · Network UPS Tools · QEMU/KVM · Python + Flask
+Debian 13 · OpenZFS · Samba · NFS · ProFTPD · LIO iSCSI · Network UPS Tools · QEMU/KVM · Python + Flask
 
 ## Sestavení ze zdrojů
 

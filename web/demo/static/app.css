@@ -1373,3 +1373,17 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 @media (max-width: 760px) { .fm-help-grid, .fm-kgrid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .fm-help { padding: 7px; font-size: 0; } .fm-help .ic { font-size: initial; } }
 @media (max-width: 1600px) { .fm-t kbd { display: none; } .fm-tools { gap: 6px; } }
+/* FTP a SFTP (Sdílené složky) */
+.ftp-opts { display: grid; gap: 8px; margin: 10px 0 4px; }
+.ftp-opts .ftp-sub { margin-left: 26px; color: var(--muted); font-size: 13px; }
+.ftp-opts .ftp-port { width: 90px; margin-left: 6px; padding: 4px 8px; }
+.ftp-how h3 { margin: 0 0 6px; font-size: 14px; }
+.ftp-how { display: flex; flex-wrap: wrap; gap: 16px 40px; }
+.ftp-how > div + div { border-left: 1px solid var(--line); padding-left: 40px; }   /* čára mezi FTP a SFTP */
+.ftp-how > div { flex: 0 1 auto; min-width: 280px; }
+.ftp-how dt, .ftp-how dd { white-space: nowrap; overflow-wrap: normal; }
+.ftp-fp { font-size: 11.5px; }
+.ftp-cp { display: inline-flex; gap: 6px; align-items: center; }
+.ftp-cp .btn.sm { padding: 1px 7px; line-height: 1.4; }
+@media (max-width: 760px) { .ftp-how > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; } }
+@media (max-width: 600px) { .ftp-how dd { white-space: normal; } .ftp-fp { word-break: break-all; } }

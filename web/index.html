@@ -231,7 +231,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
     <div class="point"><div class="ico">🛑</div><h3>Zastaví a zachrání</h3><p>Okamžitě udělá snapshot všech složek, <b>zablokuje napadený počítač i uživatele</b> (ostatní pracují dál) a podrží poslední snapshot před útokem. Do mobilu ti přijde zpráva na Telegram a e-mail, v Holboxu svítí červený pruh.</p></div>
     <div class="point"><div class="ico">↩️</div><h3>Soubory zpět jedním tlačítkem</h3><p>Holbox ukáže, které složky a soubory útok zasáhl, a <b>vrátí je ze snapshotu před útokem</b> – zašifrované kopie a vzkazy s výkupným uklidí. Snapshoty ransomware smazat nemůže, přes síť k nim nemá přístup.</p></div>
   </div>
-  <div class="note" style="margin-top:18px"><b>Bez planých poplachů:</b> kopírování a nahrávání fotek, přesuny a přejmenování složek ani úklid poplach nespustí – počítá se jen přepisování starých souborů a změna koncovek. Citlivost i výjimky pro složky jde nastavit a poplach si můžeš kdykoli vyzkoušet. Hlídač chrání data na NASu – napadený počítač je potřeba vyčistit.</div>
+  <div class="note" style="margin-top:18px"><b>Bez planých poplachů:</b> kopírování a nahrávání fotek, přesuny a přejmenování složek ani úklid poplach nespustí – počítá se jen přepisování starých souborů a změna koncovek. Hlídá sdílení i FTP a SFTP. Citlivost i výjimky pro složky jde nastavit a poplach si můžeš kdykoli vyzkoušet. Hlídač chrání data na NASu – napadený počítač je potřeba vyčistit.</div>
   <div class="shot-hero" style="margin-top:28px"><img src="img/hlidac.webp?v=__V__" alt="Hlídač ransomwaru v Holbox NAS – poplach, zablokovaný počítač a obnovené soubory" width="1440" height="857" loading="lazy"></div>
 </div></section>
 
@@ -241,7 +241,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
     <div class="feat"><div class="ico">🧭</div><h3>Průvodce prvním spuštěním</h3><p>Po instalaci tě NAS provede vším potřebným: jazyk, účet správce, název NASu, úložiště s doporučením RAIDu a první sdílená složka. Při přeinstalaci rovnou obnoví nastavení ze zálohy.</p></div>
     <div class="feat"><div class="ico">⛁</div><h3>ZFS pooly a průvodce RAIDem</h3><p>Zrcadlo, RAIDZ1–3, náhradní disk. Průvodce podle tvých disků doporučí rozložení a ukáže, kolik disků smí vypadnout. Začneš s jedním diskem, ochranu přidáš později a místo zvětšíš výměnou disků za větší.</p></div>
     <div class="feat"><div class="ico">🗄️</div><h3>Disky jako v profi skříni</h3><p>Šuplíky s barevným stavem, LED aktivity, teplotou a opotřebením. SMART, uspávání pevných disků, TRIM pro SSD a pravidelné testy. <b>Najdi disk</b> rozbliká kontrolku – před výměnou vytáhneš ten správný.</p></div>
-    <div class="feat"><div class="ico">⇄</div><h3>Sdílení SMB a NFS</h3><p>Pro Windows, Mac i Linux. Uživatelé, skupiny, oprávnění na složky a kvóty na uživatele. Záloha Macu přes Time Machine.</p></div>
+    <div class="feat"><div class="ico">⇄</div><h3>Sdílení SMB, NFS a FTP</h3><p>Pro Windows, Mac i Linux. Uživatelé, skupiny, oprávnění na složky a kvóty na uživatele. Záloha Macu přes Time Machine. Šifrované FTP a SFTP pro programy jako FileZilla nebo WinSCP.</p></div>
     <div class="feat"><div class="ico">🖴</div><h3>iSCSI disky pro Windows</h3><p>Síťový disk, který se ve Windows tváří jako vlastní. Tenké přidělení místa, jeden disk = jeden počítač s heslem CHAP, návod krok za krokem.</p></div>
     <div class="feat"><div class="ico">⟲</div><h3>Snapshoty</h3><p>Automaticky každou hodinu a den. Obnova jednotlivých souborů z webu nebo přes Předchozí verze ve Windows.</p></div>
     <div class="feat"><div class="ico">🗑️</div><h3>Koš</h3><p>Soubor smazaný ve sdílené složce se nemaže hned – v koši na NASu je vidět, kdo ho smazal a kdy, a jedním kliknutím se vrátí na původní místo. Po 30 dnech se maže sám (doba jde změnit), u nových složek je zapnutý automaticky.</p></div>
@@ -285,7 +285,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
   </div>
   <p class="sec-more">Na čem Holbox denně běží a jak je rychlý: <a href="#sestava">testovací sestava →</a></p>
   <p class="sec-more">Holbox běží i jako virtuální stroj – vyzkoušený na Proxmoxu a VMware ESXi 8: <a href="navod.html#vm">nastavení VM →</a></p>
-  <div class="tech"><span>Debian 13</span><span>OpenZFS</span><span>Samba</span><span>NFS</span><span>LIO iSCSI</span><span>Network UPS Tools</span><span>QEMU / KVM</span><span>Python + Flask</span></div>
+  <div class="tech"><span>Debian 13</span><span>OpenZFS</span><span>Samba</span><span>NFS</span><span>ProFTPD</span><span>LIO iSCSI</span><span>Network UPS Tools</span><span>QEMU / KVM</span><span>Python + Flask</span></div>
 </div></section>
 
 <section id="sestava"><div class="wrap">
@@ -372,7 +372,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 
 <section id="stav"><div class="wrap">
   <div class="status"><div class="big">🧪</div><div><h3>Holbox NAS je ve vývoji</h3>
-    <p>Aktuálně verze 1.63.13 – instalační ISO (1.63.11) je ke stažení a NAS se aktualizuje z internetu. Holbox je zatím ve vývoji: zkoušejte ho na počítači, kde o nic nepřijdete, a data vždy zálohujte. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>.</p></div></div>
+    <p>Aktuálně verze 1.64.0 – instalační ISO (1.63.11) je ke stažení a NAS se aktualizuje z internetu. Holbox je zatím ve vývoji: zkoušejte ho na počítači, kde o nic nepřijdete, a data vždy zálohujte. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>.</p></div></div>
 </div></section>
 
 <footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home je svobodný software pod licencí <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 nebo novější</a>, bez záruky. Název a logo Holbox NAS licence nezahrnuje.</span><span><a href="navod.html">Návod</a> · <a href="#stav">Stav projektu</a> · <a href="soukromi.html">Ochrana soukromí</a> · <a href="zdroje.html">Zdrojové kódy</a> · Postaveno na Debianu a OpenZFS</span></div></footer>
@@ -396,7 +396,7 @@ const SHOTS = [
   { id: "sifrovani", tab: "Šifrování", t: "Šifrované složky", p: "Zaškrtni „Šifrovat“ a data jsou na discích zašifrovaná – bez hesla je nikdo nepřečte, ani při krádeži NASu nebo u vyřazeného disku.", l: ["Výchozí složky zůstávají nešifrované – šifruje se jen to, co zaškrtneš", "Záchranný list s heslem ke stažení", "Volitelné automatické odemykání po startu", "Zálohy šifrované složky zůstávají zašifrované"] },
   { id: "misto", tab: "Využití místa", t: "Využití místa", p: "Kolik zabírají jednotlivé složky a jak se místo vyvíjí v čase.", l: ["Grafy vývoje obsazení", "Rozpad podle složek a snapshotů"] },
   { id: "prozkoumat", tab: "Co zabírá místo", t: "Co zabírá místo", p: "U každé složky tlačítko Prozkoumat – Holbox na pozadí projde všechny soubory a ukáže, které podsložky a soubory zabírají nejvíc. Proklikáš se hlouběji až k nim.", l: ["Podsložky seřazené podle velikosti, s počtem souborů", "Největší soubory ve složce i v celé složce", "Výsledek zůstane uložený, prohledat znovu jde kdykoli"] },
-  { id: "sdileni", tab: "Sdílení", t: "Sdílené složky", p: "Složky pro Windows (SMB) i Linux (NFS) s oprávněními pro všechny, vybrané uživatele nebo skupiny.", l: ["Návod k připojení ve Windows i Macu", "Záloha Macu přes Time Machine", "Kvóty a komprese"] },
+  { id: "sdileni", tab: "Sdílení", t: "Sdílené složky", p: "Složky pro Windows (SMB) i Linux (NFS) s oprávněními pro všechny, vybrané uživatele nebo skupiny.", l: ["Návod k připojení ve Windows i Macu", "Záloha Macu přes Time Machine", "Šifrované FTP a SFTP (FileZilla, WinSCP)", "Kvóty a komprese"] },
   { id: "dlna", tab: "Do televize (DLNA)", t: "Filmy do televize (DLNA)", p: "U sdílené složky zaškrtneš Pro televize (DLNA) a televize, Kodi nebo VLC v domácí síti ji najdou samy – bez aplikací a nastavování.", l: ["Jen pro čtení, koš a snapshoty se nezobrazují", "Nové soubory se objeví samy", "Vlastní název v televizi"] },
   { id: "timemachine", tab: "Time Machine", t: "Záloha Macu (Time Machine)", p: "U sdílené složky stačí zaškrtnout „Záloha Macu“ – Mac pak NAS sám najde v Nastavení systému → Time Machine a zálohuje do něj.", l: ["Volitelný limit místa pro zálohy", "Mac se přihlásí jako uživatel NASu"] },
   { id: "iscsi", tab: "iSCSI", t: "iSCSI disky", p: "Síťový disk pro Windows s tenkým přidělením místa – v poolu zabírá jen to, co je na něm.",

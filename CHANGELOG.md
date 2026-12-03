@@ -2,7 +2,7 @@
 
 # Listopad 2026 (17.–20. 11.) – obnova ze záloh, hlídač ransomwaru a průvodce Obnovit…
 
-## 1.64.0 (připravuje se)
+## 1.64.0 (3.12.2026)
 - **FTP a SFTP:** ke sdíleným složkám se dá připojit i programy jako FileZilla, WinSCP nebo Total Commander. Zapíná se na stránce Sdílené složky (karta FTP a SFTP): šifrované FTP (FTPS, port 21), na přání i nešifrované pro staré zařízení, a SFTP (přes SSH, port 2222 – lze změnit). Přihlašují se stejní uživatelé se stejným heslem a oprávněními jako ve Windows; každý vidí jen své složky a zapisuje jen tam, kde má „čtení i zápis“. Pět špatných hesel za 10 minut adresu na půl hodiny zablokuje (FTP i SFTP); počítač zablokovaný hlídačem ransomwaru se nepřipojí a jeho otevřená spojení se ukončí. **Hlídač ransomwaru hlídá i FTP a SFTP** podle stejných pravidel – při útoku zablokuje uživatele i počítač a soubory vrátí ze snapshotu; hromadné změny přes FTP ve složce synchronizované Syncthingem si nesplete se Syncthingem. Koš, snapshoty a návnady hlídače nejsou přes FTP vidět. Přerušené nahrávání jde navázat. Server se nainstaluje až při prvním zapnutí. Uživatelé založení před zapnutím FTP si musí heslo jednou nastavit znovu (karta je vypíše).
 
 ## 1.63.13 (2.12.2026)

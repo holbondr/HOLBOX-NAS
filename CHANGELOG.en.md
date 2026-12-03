@@ -2,7 +2,7 @@
 
 # November 2026 (17–20 Nov) – restore from backups, ransomware guard and the Restore… wizard
 
-## 1.64.0 (in preparation)
+## 1.64.0 (3 Dec 2026)
 - **FTP and SFTP:** shared folders can now also be reached with programs like FileZilla, WinSCP or Total Commander. Turn it on on the Shared folders page (FTP and SFTP card): encrypted FTP (FTPS, port 21), optionally also unencrypted for old devices, and SFTP (over SSH, port 2222 – can be changed). The same users sign in with the same password and permissions as in Windows; everyone sees only their own folders and writes only where they have “read and write”. Five wrong passwords within 10 minutes block the address for half an hour (FTP and SFTP); a computer blocked by the ransomware guard cannot connect and its open connections are closed. **The ransomware guard watches FTP and SFTP too** with the same rules – on an attack it blocks the user and the computer and restores the files from a snapshot; mass changes over FTP in a folder synced by Syncthing are not mistaken for Syncthing. The recycle bin, snapshots and the guard's decoy files are not visible over FTP. Interrupted uploads can be resumed. The server is installed only when first turned on. Users created before FTP was turned on need to set their password once more (the card lists them).
 
 ## 1.63.13 (2 Dec 2026)
