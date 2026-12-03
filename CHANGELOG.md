@@ -1,8 +1,8 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 3. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi a FTP/SFTP
+# Listopad – prosinec 2026 (21. 11. – 3. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP a doména Active Directory
 
-## 1.66.0 (připravuje se)
+## 1.66.0 (3.12.2026)
 - **Doména (Active Directory):** Holbox se dá připojit do firemní domény Active Directory (Pokročilé → Doména). Stačí zadat adresu řadiče domény a účet správce domény; Holbox nejdřív ukáže, co v síti našel, a teprve pak se připojí. Ve sdílených složkách pak jde přidat doménové uživatele a skupiny (hledání podle jména) a nastavit jim čtení i zápis nebo jen čtení. Počítače v doméně se ke složkám přihlásí bez zadávání hesla, ostatní firemním jménem a heslem. Místní uživatelé Holboxu fungují dál. Hlídač ransomwaru i protokol změn vidí doménové uživatele jejich jménem. Odpojení z domény vrátí původní nastavení. FTP a SFTP zůstávají jen pro místní uživatele.
 
 ## 1.65.0 (3.12.2026)

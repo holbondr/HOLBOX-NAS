@@ -1,8 +1,8 @@
 # Holbox NAS – changes
 
-# November – December 2026 (21 Nov – 3 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi and FTP/SFTP
+# November – December 2026 (21 Nov – 3 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP and Active Directory domain
 
-## 1.66.0 (in preparation)
+## 1.66.0 (3 Dec 2026)
 - **Domain (Active Directory):** Holbox can join a company Active Directory domain (Advanced → Domain). Enter the domain controller address and a domain admin account; Holbox first shows what it found on the network and only then joins. Shared folders then accept domain users and groups (search by name) with read & write or read-only access. Computers in the domain open the folders without typing a password, others sign in with their company name and password. Local Holbox users keep working. The ransomware guard and the change log show domain users by their name. Leaving the domain restores the original settings. FTP and SFTP stay for local users only.
 
 ## 1.65.0 (3 Dec 2026)
