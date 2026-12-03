@@ -31,7 +31,7 @@ from uiscan import PAGES, WS  # noqa: E402
 OUT = os.path.join(HERE, "demo-data")
 # cesty, které se do ukázky nenahrávají (soubory ke stažení, diagnostika, živé logy s citlivými údaji)
 SKIP = re.compile(r"^/api/(tls/ca\.crt|audit\.csv|update/backups/|files/(dl|raw|get|thumb|videothumbs)|diag|feedback|pair/in/)")
-SECRET_KEYS = re.compile(r"(token|secret|passw|apikey|api_key|app_key|account_key|key_id|application_key|otp|totp|salt|hash|private|chap|psk|auth_key)", re.I)
+SECRET_KEYS = re.compile(r"(token|secret|passw|apikey|api_key|app_key|account_key|key_id|application_key|otp|totp|salt|hash|private|chap|psk|auth_key|auth_url|auth_qr)", re.I)
 
 
 def env_host():
