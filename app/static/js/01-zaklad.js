@@ -9,6 +9,7 @@ const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const main = () => $("#main");
 // Ikony (vlastní, čárové 24×24 ve stylu ikon horní lišty) – menu a odznaky; <i data-ic="…"> se nahradí při startu
 const ICONS = {
+  domain: '<path d="M4 21V6l8-3 8 3v15"/><path d="M10 21v-4h4v4"/><path d="M8.5 8.5h1M14.5 8.5h1M8.5 12.5h1M14.5 12.5h1"/><path d="M2.5 21h19"/>',
   overview: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
   storage: '<ellipse cx="12" cy="5.5" rx="8" ry="2.8"/><path d="M4 5.5v13c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8v-13"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
@@ -355,7 +356,7 @@ $("#sideLogout").onclick = () => $("#logoutBtn").click();          // telefon: O
 $("#menuBtn").onclick = () => $("#side").classList.toggle("open");
 $$("#side a[data-page]").forEach(a => a.onclick = () => { $("#side").classList.remove("open"); go(a.dataset.page); });
 // Pokročilé (iSCSI, UPS, Historie akcí, Logy) – sbalené, rozbalení se pamatuje; stránka z této skupiny ji otevře sama
-const ADV_PAGES = ["iscsi", "ups", "audit", "logs"];
+const ADV_PAGES = ["domain", "iscsi", "ups", "audit", "logs"];
 function setAdv(open, save) {
   $("#side").classList.toggle("adv-open", open);
   $("#advToggle").setAttribute("aria-expanded", open ? "true" : "false");

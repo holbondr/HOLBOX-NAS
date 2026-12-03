@@ -355,3 +355,107 @@ function hlSet(a) {                      // poplach hlídače: pruh nahoře + č
 }
 // karta na pozadí se neptá – po návratu na ni hned ověřit verzi (jinak by až 20 s běžel starý kód stránky)
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { versionCheck(); if (typeof annLoad === "function" && PAGE_VERSION) annLoad(); } });
+
+// ---------------------------------------------------------------- Doména (Active Directory) – Holbox jako člen domény
+pages.domain = async () => {
+  const d = await api("/api/ad").catch(unlessStale(null));
+  if (!d) return;
+  const T = tr;
+  const head = `<h1 data-noi18n>${T("Doména (Active Directory)", "Domain (Active Directory)")}</h1>
+    <p class="sub" data-noi18n>${T("Firemní přihlášení do sdílených složek – Holbox jako člen domény", "Company sign-in to shared folders – Holbox as a domain member")}</p>`;
+  if (!d.joined) {
+    main().innerHTML = head + `<div class="grid wide" data-noi18n>
+      <div class="card"><h2>${T("Připojit Holbox do domény", "Join Holbox to a domain")}</h2>
+        <p class="muted">${T("Lidé se pak do sdílených složek přihlásí svým firemním jménem a heslem a oprávnění nastavíš firemním skupinám. Místní uživatelé Holboxu zůstanou.", "People then sign in to shared folders with their company name and password, and you set permissions for company groups. Local Holbox users stay.")}</p>
+        <div class="form-grid">
+          <label class="full">${T("Adresa řadiče domény", "Domain controller address")}<input id="adDc" autocomplete="off" placeholder="${T("např.", "e.g.")} 192.168.1.10"></label>
+          <div class="full"><button class="btn" id="adCheck">${T("Zkontrolovat", "Check")}</button></div>
+          <div class="full" id="adInfo"></div>
+          <label>${T("Účet správce domény", "Domain administrator account")}<input id="adUser" autocomplete="off" value="Administrator"></label>
+          <label>${T("Heslo", "Password")}<input id="adPw" type="password" autocomplete="new-password"></label>
+          <details class="full"><summary class="muted">${T("Pokročilé", "Advanced")}</summary>
+            <label style="margin-top:8px">${T("Organizační jednotka pro Holbox (nepovinné)", "Organizational unit for Holbox (optional)")}<input id="adOu" autocomplete="off" placeholder="${T("výchozí – Computers", "default – Computers")}"></label></details>
+          <div class="err full" id="adErr"></div>
+          <div class="full"><button class="btn primary" id="adJoin" disabled>${T("Připojit do domény", "Join the domain")}</button></div>
+        </div></div>
+      <div class="card"><h2>${T("Co se změní", "What changes")}</h2>
+        <ul class="muted ad-list">
+          <li>${T("Ve Windows přihlášených do domény se sdílené složky otevřou bez zadávání hesla.", "On Windows PCs signed in to the domain, shared folders open without a password.")}</li>
+          <li>${T("Z počítače mimo doménu se přihlásíš jako", "From a PC outside the domain, sign in as")} <b>${T("DOMÉNA\\jméno", "DOMAIN\\name")}</b>.</li>
+          <li>${T("Kdo odejde z firmy, toho stačí zablokovat v doméně – přístup k Holboxu skončí sám.", "When someone leaves the company, block them in the domain – their Holbox access ends by itself.")}</li>
+          <li>${T("Hlídač ransomwaru, koš a snapshoty fungují i pro doménové uživatele.", "The ransomware guard, recycle bin and snapshots work for domain users too.")}</li>
+          <li>${T("FTP a SFTP zůstávají jen pro místní uživatele Holboxu.", "FTP and SFTP stay for local Holbox users only.")}</li>
+          <li>${T("Když řadič domény neběží, místní uživatelé se přihlásí jako", "When the domain controller is down, local users sign in as")} <b>${esc(d.name)}\\${T("jméno", "name")}</b>.</li>
+        </ul>
+        <p class="muted">${T("Heslo správce domény se použije jen k připojení a nikam se neukládá.", "The domain administrator password is only used to join and is not stored anywhere.")}</p></div></div>`;
+    let ok = false;
+    const chk = async () => {
+      $("#adErr").textContent = ""; $("#adInfo").innerHTML = `<span class="muted">${T("Hledám řadič…", "Looking for the controller…")}</span>`; $("#adJoin").disabled = true; ok = false;
+      try {
+        const i = await api("/api/ad/check", { method: "POST", body: { dc: $("#adDc").value.trim() } });
+        const timeOk = Math.abs(i.offset) < 240;
+        ok = timeOk && i.name_ok;
+        $("#adInfo").innerHTML = `<dl class="kv">
+          <dt>${T("Doména", "Domain")}</dt><dd><b>${esc(i.realm)}</b> (${esc(i.workgroup)})</dd>
+          <dt>${T("Řadič", "Controller")}</dt><dd><span class="badge ok">${T("nalezen", "found")}</span> ${esc(i.dc_name)}</dd>
+          <dt>${T("Čas", "Time")}</dt><dd><span class="badge ${timeOk ? "ok" : "bad"}">${timeOk ? T("v pořádku", "OK") : T("liší se", "differs")}</span> ${T("rozdíl", "difference")} ${Math.abs(i.offset)} s</dd>
+          <dt>${T("Holbox v doméně jako", "Holbox in the domain as")}</dt><dd><span class="badge ${i.name_ok ? "ok" : "bad"}">${i.name_ok ? "OK" : T("název je dlouhý", "name too long")}</span> ${esc(i.name)}</dd></dl>`;
+        $("#adJoin").disabled = !ok;
+      } catch (e) { $("#adInfo").innerHTML = ""; $("#adErr").textContent = e.message; }
+    };
+    $("#adCheck").onclick = chk;
+    $("#adDc").onkeydown = e => { if (e.key === "Enter") chk(); };
+    $("#adJoin").onclick = async () => {
+      const b = $("#adJoin"); b.disabled = true; $("#adErr").textContent = "";
+      b.textContent = T("Připojuji… (až minuta)", "Joining… (up to a minute)");
+      try {
+        await api("/api/ad/join", { method: "POST", body: { dc: $("#adDc").value.trim(), user: $("#adUser").value.trim(), password: $("#adPw").value, ou: $("#adOu").value.trim() } });
+        toast(T("Holbox je v doméně", "Holbox joined the domain")); render();
+      } catch (e) { $("#adErr").textContent = e.message; b.disabled = !ok; b.textContent = T("Připojit do domény", "Join the domain"); }
+    };
+    return;
+  }
+  main().innerHTML = head + `<div data-noi18n>
+    <div class="card"><div class="card-head"><h2>${T("Doména", "Domain")} ${esc(d.realm)}</h2>
+      <span class="badge ${d.trust ? "ok" : "bad"}">${d.trust ? T("připojeno", "connected") : T("řadič neodpovídá", "controller not responding")}</span></div>
+      <div class="grid wide">
+        <dl class="kv"><dt>${T("Řadič", "Controller")}</dt><dd>${esc(d.dc_name || d.dc)}</dd><dt>${T("Holbox v doméně", "Holbox in the domain")}</dt><dd>${esc(d.name)}</dd>
+          <dt>${T("Připojeno od", "Joined since")}</dt><dd>${d.since ? new Date(d.since * 1000).toLocaleString(LANG === "en" ? "en-GB" : "cs-CZ") : "–"}</dd></dl>
+        <dl class="kv"><dt>${T("Uživatelé z domény", "Domain users")}</dt><dd><b>${d.users}</b></dd><dt>${T("Skupiny z domény", "Domain groups")}</dt><dd><b>${d.groups}</b></dd>
+          <dt>${T("Přihlášení mimo doménu", "Sign-in outside the domain")}</dt><dd><b>${esc(d.workgroup)}\\${T("jméno", "name")}</b></dd></dl></div>
+      ${d.trust ? "" : `<div class="notice bad" style="margin-top:10px">${T("Holbox se teď nespojí s řadičem domény – doménoví uživatelé se nepřihlásí. Místní uživatelé Holboxu se zatím přihlásí jako", "Holbox cannot reach the domain controller right now – domain users cannot sign in. Local Holbox users can meanwhile sign in as")} <b>${esc(d.name)}\\${T("jméno", "name")}</b>. ${T("Zkontroluj, že řadič běží.", "Check that the controller is running.")}</div>`}
+      <div class="row" style="margin-top:12px"><button class="btn" id="adRe">${T("Ověřit spojení", "Check connection")}</button>
+        <a class="btn" href="#shares">${T("Nastavit oprávnění u sdílených složek →", "Set permissions on shared folders →")}</a>
+        <span class="spacer"></span><button class="btn danger" id="adLeave">${T("Odpojit od domény…", "Leave the domain…")}</button></div></div>
+    <div class="card"><div class="card-head"><h2>${T("Uživatelé a skupiny z domény", "Domain users and groups")}</h2>
+      <input id="adQ" autocomplete="off" placeholder="${T("Hledat…", "Search…")}" style="max-width:260px"></div>
+      <div class="grid wide" id="adLists"><p class="muted">${T("Načítám…", "Loading…")}</p></div>
+      <p class="muted" style="margin:10px 0 0">${T("Uživatele a skupiny spravuješ v doméně (ve Windows: Uživatelé a počítače služby Active Directory). Do sdílené složky je přidáš v jejím nastavení.", "Users and groups are managed in the domain (on Windows: Active Directory Users and Computers). Add them to a shared folder in its settings.")}</p></div></div>`;
+  const lists = async () => {
+    const q = encodeURIComponent($("#adQ").value.trim());
+    try {
+      const [g, u] = await Promise.all([api("/api/ad/list?kind=groups&q=" + q), api("/api/ad/list?kind=users&q=" + q)]);
+      const col = (t, r, icn) => `<div><h3>${t} <span class="muted">${r.total}</span></h3><div class="ad-names">${r.items.map(n => `<span class="acc-c ${icn === "users" ? "grp" : "usr"}">${ic(icn, "sm")}${esc(n)}</span>`).join("") || `<span class="muted">–</span>`}${r.total > r.items.length ? `<span class="muted">${T("… a další – upřesni hledání", "… and more – refine the search")}</span>` : ""}</div></div>`;
+      $("#adLists").innerHTML = col(T("Skupiny", "Groups"), g, "users") + col(T("Uživatelé", "Users"), u, "user");
+    } catch (e) { $("#adLists").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  };
+  let tmr = 0;
+  $("#adQ").oninput = () => { clearTimeout(tmr); tmr = setTimeout(lists, 300); };
+  lists();
+  $("#adRe").onclick = () => render();
+  $("#adLeave").onclick = () => {
+    const box = modal(`<h2 data-noi18n>${T("Odpojit Holbox od domény", "Remove Holbox from the domain")}</h2><div data-noi18n>
+      <p>${T("Doménoví uživatelé a skupiny ztratí přístup ke sdíleným složkám. Místní uživatelé Holboxu fungují dál.", "Domain users and groups lose access to shared folders. Local Holbox users keep working.")}</p>
+      <p class="muted">${T("S účtem správce domény se Holbox z domény i řádně odhlásí. Bez něj se odpojí jen tady a jeho účet v doméně smaže správce sám.", "With a domain administrator account Holbox also signs out of the domain properly. Without it, it only disconnects here and the administrator deletes its account in the domain.")}</p>
+      <div class="form-grid"><label>${T("Účet správce domény (nepovinné)", "Domain administrator (optional)")}<input id="alUser" autocomplete="off"></label>
+        <label>${T("Heslo", "Password")}<input id="alPw" type="password" autocomplete="new-password"></label></div></div>
+      <div class="err" id="alErr"></div><div class="modal-actions"><button class="btn" data-x>${T("Zrušit", "Cancel")}</button><button class="btn danger solid" id="alOk">${T("Odpojit", "Leave")}</button></div>`);
+    box.querySelector("[data-x]").onclick = closeModal;
+    $("#alOk").onclick = async () => {
+      $("#alOk").disabled = true;
+      try { const r = await api("/api/ad/leave", { method: "POST", body: { user: $("#alUser").value.trim(), password: $("#alPw").value } });
+        closeModal(); toast(r.warning ? r.warning : T("Holbox už není v doméně", "Holbox left the domain"), !!r.warning); render();
+      } catch (e) { $("#alErr").textContent = e.message; $("#alOk").disabled = false; }
+    };
+  };
+};

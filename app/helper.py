@@ -476,6 +476,313 @@ def op_ftp(q):
     raise Deny("neznámý příkaz")
 
 
+# ---------------------------------------------------------------- doména Active Directory (Holbox jako člen domény)
+# Samba + winbind (oba v systému už jsou). Připojení: řadič zadá uživatel (IP), doménu a název zjistí net ads info.
+# Holbox zůstává souborovým serverem: soubory dál patří účtu nas (force user), doménoví uživatelé a skupiny se jen
+# objeví v oprávněních sdílení. Místní uživatelé Holboxu fungují dál.
+AD_STATE = ROOT_STATE + "/ad.json"                # {"joined", "realm", "workgroup", "dc", "dc_name", "since", "prev"}
+AD_SMB = "/etc/samba/holbox-ad.conf"
+AD_RESOLVED = "/etc/systemd/resolved.conf.d/holbox-ad.conf"
+AD_KRB = "/etc/krb5.conf"
+AD_MARK = "   include = " + AD_SMB             # řádek v [global] smb.conf místo server role = standalone server
+AD_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,14}\\[^\"\\\r\n,@%:*?<>|]{1,64}\Z")   # DOMÉNA\jméno
+AD_USER_RE = re.compile(r"^[^\"\\\r\n,@%:*?<>|/\[\]=+;]{1,64}\Z")
+REALM_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,62}\.)+[A-Za-z]{2,63}\Z")
+IP4_RE = re.compile(r"^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}\Z")
+
+
+_AD_CACHE = [None, {}]
+
+
+def ad_state():
+    """Stav domény (hlídač se ptá u každého řádku protokolu – soubor čte znovu jen po změně)."""
+    try:
+        m = os.stat(AD_STATE).st_mtime_ns
+    except OSError:
+        return {}
+    if _AD_CACHE[0] != m:
+        s = load_json(AD_STATE, {})
+        _AD_CACHE[:] = [m, s if isinstance(s, dict) else {}]
+    return dict(_AD_CACHE[1])
+
+
+def ad_joined():
+    return bool(ad_state().get("joined"))
+
+
+def ad_info(dc):
+    """Řadič na adrese dc → {realm, workgroup, dc_name, offset} (net ads info funguje i bez připojení)."""
+    r = sh(["net", "ads", "info", "-S", dc], timeout=25)
+    out = {}
+    for line in r["out"].splitlines():
+        k, _, v = line.partition(":")
+        out[k.strip()] = v.strip()
+    need(r["rc"] == 0 and out.get("Realm"), "řadič domény na této adrese neodpovídá (zkontroluj adresu a že je zapnutý)")
+    try:
+        off = int(out.get("Server time offset", "0"))
+    except ValueError:
+        off = 0
+    return {"realm": out["Realm"].upper(), "workgroup": out.get("Workgroup", "").upper(),
+            "dc_name": out.get("LDAP server name", "").lower(), "offset": off}
+
+
+def ad_netbios():
+    return socket.gethostname().split(".")[0].upper()[:15]
+
+
+def ad_smb_lines(realm, wg):
+    return ["# Generuje Holbox NAS – doména Active Directory", "[global]",
+            f"   workgroup = {wg}", f"   realm = {realm}", "   security = ads", "   server role = member server",
+            "   idmap config * : backend = tdb", "   idmap config * : range = 3000-7999",
+            f"   idmap config {wg} : backend = rid", f"   idmap config {wg} : range = 100000-999999",
+            "   winbind use default domain = no", "   winbind enum users = no", "   winbind enum groups = no",
+            "   winbind refresh tickets = yes", "   template shell = /usr/sbin/nologin", "   template homedir = /nonexistent",
+            "   dns proxy = no", ""]
+
+
+def ad_write_config(realm, wg, dc):
+    """Samba (include v [global] místo server role), Kerberos, DNS domény přes řadič. Vrací starý smb.conf."""
+    smb = open("/etc/samba/smb.conf").read()
+    new = smb
+    if AD_MARK not in new:
+        new, n = re.subn(r"^\s*server role\s*=\s*standalone server\s*$", AD_MARK, new, count=1, flags=re.M)
+        if not n:
+            new = re.sub(r"^\[global\][^\n]*\n", lambda m: m.group(0) + AD_MARK + "\n", new, count=1, flags=re.M)
+    with open(AD_SMB, "w") as f:
+        f.write("\n".join(ad_smb_lines(realm, wg)) + "\n")
+    tmp = "/etc/samba/smb.conf.holbox-ad"
+    with open(tmp, "w") as f:
+        f.write(new)
+    r = sh(["testparm", "-s", tmp], timeout=30)
+    if r["rc"] != 0:
+        os.remove(tmp)
+        raise Deny("nastavení Samby pro doménu neprošlo kontrolou: " + (r["err"] or "").strip()[-200:])
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, "/etc/samba/smb.conf")
+    with open(AD_KRB, "w") as f:
+        f.write(f"# Generuje Holbox NAS – doména Active Directory\n[libdefaults]\n\tdefault_realm = {realm}\n"
+                "\tdns_lookup_realm = false\n\tdns_lookup_kdc = true\n\trdns = false\n")
+    os.makedirs(os.path.dirname(AD_RESOLVED), exist_ok=True)
+    with open(AD_RESOLVED, "w") as f:           # dotazy na doménu jdou na řadič, ostatní dál přes router
+        f.write(f"# Generuje Holbox NAS – doména Active Directory\n[Resolve]\nDNS={dc}\nDomains=~{realm.lower()}\n")
+    sh(["systemctl", "restart", "systemd-resolved"], timeout=30)
+    return smb
+
+
+def ad_remove_config(old_smb=None):
+    smb = old_smb if old_smb is not None else open("/etc/samba/smb.conf").read().replace(AD_MARK, "   server role = standalone server")
+    with open("/etc/samba/smb.conf", "w") as f:
+        f.write(smb)
+    for p in (AD_SMB, AD_RESOLVED):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    try:
+        if open(AD_KRB).read().startswith("# Generuje Holbox NAS"):
+            os.remove(AD_KRB)
+    except OSError:
+        pass
+    sh(["systemctl", "restart", "systemd-resolved"], timeout=30)
+
+
+def ad_net(args, user, password, timeout=90):
+    """net ads … s heslem přes proměnnou PASSWD (ne na příkazové řádce – tu vidí všichni)."""
+    env = dict(os.environ, PASSWD=password, LANG="C", LC_ALL="C")
+    p = subprocess.run(["net", "ads", *args, "-U", user], capture_output=True, text=True, timeout=timeout, env=env,
+                       stdin=subprocess.DEVNULL)
+    return {"rc": p.returncode, "out": p.stdout, "err": p.stderr}
+
+
+def ad_err(r):
+    t = ((r.get("err") or "") + "\n" + (r.get("out") or "")).strip()
+    for k, msg in (("LOGON_FAILURE", "špatné jméno nebo heslo správce domény"), ("Invalid credentials", "špatné jméno nebo heslo správce domény"),
+                   ("ACCESS_DENIED", "tento účet nemá právo přidávat počítače do domény"),
+                   ("Clock skew", "čas Holboxu a řadiče se liší víc než o 5 minut"),
+                   ("No logon servers", "řadič domény neodpovídá"), ("Insufficient access", "tento účet nemá právo přidávat počítače do domény")):
+        if k.lower() in t.lower():
+            return msg
+    return "připojení do domény selhalo: " + t[-200:]
+
+
+AD_PKGS = ("winbind", "libnss-winbind")
+
+
+def ad_packages():
+    """Doplňky pro doménu (winbind) – v instalaci z ISO nejsou, doinstalují se při prvním připojení; + winbind v nsswitch."""
+    def missing():
+        return [p for p in AD_PKGS if subprocess.run(["dpkg-query", "-W", "-f=${Status}", p], capture_output=True,
+                                                     text=True).stdout != "install ok installed"]
+    if missing():
+        env = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
+        end = time.time() + 600
+        for args in (["install", "-y", "--no-install-recommends", *AD_PKGS], ["update"],
+                     ["install", "-y", "--no-install-recommends", *AD_PKGS]):
+            while True:
+                p = subprocess.run(["apt-get", "-o", "DPkg::Lock::Timeout=300", *args], capture_output=True, text=True,
+                                   timeout=900, env=env, stdin=subprocess.DEVNULL)
+                if p.returncode and "/lock" in (p.stderr or p.stdout) and time.time() < end:
+                    time.sleep(10)
+                    continue
+                break
+            if args[0] == "install" and p.returncode == 0:
+                break
+        need(not missing(), "doplňky pro doménu se nepodařilo nainstalovat – je Holbox připojený k internetu?")
+    ns = open("/etc/nsswitch.conf").read()
+    new = re.sub(r"^((?:passwd|group):[ \t]*)(.*)$", lambda m: m.group(0) if re.search(r"\bwinbind\b", m.group(2))
+                 else m.group(1) + m.group(2).rstrip() + " winbind", ns, flags=re.M)
+    if new != ns:
+        with open("/etc/nsswitch.conf.holbox", "w") as f:
+            f.write(new)
+        os.chmod("/etc/nsswitch.conf.holbox", 0o644)
+        os.replace("/etc/nsswitch.conf.holbox", "/etc/nsswitch.conf")
+
+
+def wb(args, timeout=30):
+    """wbinfo – když winbind není nainstalovaný, vrátí chybu místo výjimky."""
+    if not shutil.which("wbinfo"):
+        return {"rc": 127, "out": "", "err": "wbinfo chybí"}
+    return sh(["wbinfo", *args], timeout=timeout)
+
+
+def ad_restart():
+    sh(["systemctl", "enable", "winbind"], timeout=30)
+    sh(["systemctl", "restart", "winbind"], timeout=60)
+    sh(["systemctl", "restart", "smbd"], timeout=60)
+    sh(["net", "cache", "flush"], timeout=30)
+
+
+def ad_list(kind, q="", limit=60):
+    """Doménoví uživatelé / skupiny: [DOMÉNA\\jméno] (bez počítačů a vestavěných účtů Kerbera)."""
+    r = wb(["-u" if kind == "users" else "-g"], timeout=60)
+    wg = ad_state().get("workgroup", "")
+    out = []
+    for n in r["out"].splitlines():
+        n = n.strip()
+        if not n.upper().startswith(wg + "\\") or n.endswith("$"):
+            continue
+        short = n.split("\\", 1)[1]
+        if short.lower() in ("krbtgt", "guest") or (q and q.lower() not in n.lower()):
+            continue
+        out.append(n)
+    out.sort(key=str.lower)
+    return out[:limit], len(out)
+
+
+def op_ad(q):
+    """Doména AD: status · check {dc} · join {dc, user, password, ou} · leave {user, password} · list {kind, q}."""
+    cmd = q.get("cmd")
+    st = ad_state()
+    if cmd == "status":
+        if not st.get("joined"):
+            return {"rc": 0, "joined": False, "name": ad_netbios()}
+        t = wb(["-t"], timeout=30)
+        users, nu = ad_list("users", limit=0)
+        groups, ng = ad_list("groups", limit=0)
+        return {"rc": 0, "joined": True, "name": ad_netbios(), "realm": st.get("realm"), "workgroup": st.get("workgroup"),
+                "dc": st.get("dc"), "dc_name": st.get("dc_name"), "since": st.get("since"), "trust": t["rc"] == 0,
+                "users": nu, "groups": ng}
+    if cmd == "check":
+        dc = str(q.get("dc", "")).strip()
+        need(IP4_RE.match(dc), "zadej IP adresu řadiče domény, např. 192.168.1.10")
+        i = ad_info(dc)
+        i["name"] = ad_netbios()
+        i["name_ok"] = len(socket.gethostname().split(".")[0]) <= 15
+        return {"rc": 0, **i}
+    if cmd == "list":
+        need(st.get("joined"), "Holbox není v doméně")
+        kind = "groups" if q.get("kind") == "groups" else "users"
+        items, n = ad_list(kind, str(q.get("q", ""))[:64])
+        return {"rc": 0, "items": items, "total": n}
+    if cmd == "join":
+        need(not st.get("joined"), "Holbox už je v doméně")
+        dc = str(q.get("dc", "")).strip()
+        user, password = str(q.get("user", "")).strip(), str(q.get("password", ""))
+        ou = str(q.get("ou", "")).strip()
+        need(IP4_RE.match(dc), "zadej IP adresu řadiče domény")
+        need(AD_USER_RE.match(user) and password and len(password) < 256, "vyplň jméno a heslo správce domény")
+        need(not ou or re.match(r"^[^\"\r\n\\]{1,200}\Z", ou), "neplatná organizační jednotka")
+        need(len(socket.gethostname().split(".")[0]) <= 15, "název Holboxu je delší než 15 znaků – zkrať ho v Nastavení → Síť")
+        i = ad_info(dc)
+        need(REALM_RE.match(i["realm"]) and re.match(r"^[A-Z0-9][A-Z0-9-]{0,14}\Z", i["workgroup"]), "řadič vrátil neplatný název domény")
+        need(abs(i["offset"]) < 240, f"čas Holboxu a řadiče se liší o {abs(i['offset'])} s – Kerberos snese nejvýš 5 minut")
+        ad_packages()
+        old = ad_write_config(i["realm"], i["workgroup"], dc)
+        args = ["join", "-S", dc] + ([f"createcomputer={ou}"] if ou else [])
+        r = ad_net(args, user, password)
+        if r["rc"] != 0:
+            ad_remove_config(old)
+            sh(["systemctl", "restart", "smbd", "winbind"], timeout=60)
+            raise Deny(ad_err(r))
+        save_json(AD_STATE, {"joined": True, "realm": i["realm"], "workgroup": i["workgroup"], "dc": dc,
+                             "dc_name": i["dc_name"], "since": int(time.time())})
+        ad_restart()
+        for _ in range(20):                         # winbind po startu chvíli navazuje spojení s řadičem
+            if wb(["-t"], timeout=20)["rc"] == 0:
+                break
+            time.sleep(1)
+        op_apply_shares({})
+        return {"rc": 0}
+    if cmd == "leave":
+        need(st.get("joined"), "Holbox není v doméně")
+        user, password = str(q.get("user", "")).strip(), str(q.get("password", ""))
+        msg = ""
+        if user and password:                        # s účtem správce se Holbox z domény i odhlásí (účet počítače se smaže)
+            need(AD_USER_RE.match(user), "neplatné jméno")
+            r = ad_net(["leave"], user, password)
+            if r["rc"] != 0:
+                msg = ad_err(r).replace("připojení do domény selhalo", "odhlášení z řadiče selhalo")
+        ad_remove_config()
+        try:
+            os.remove(AD_STATE)
+        except OSError:
+            pass
+        sh(["net", "cache", "flush"], timeout=30)
+        sh(["systemctl", "restart", "winbind"], timeout=60)
+        sh(["systemctl", "restart", "smbd"], timeout=60)
+        op_apply_shares({})
+        return {"rc": 0, "warning": msg}
+    raise Deny("neznámý příkaz")
+
+
+_LOCAL_CACHE = [None, set()]
+
+
+def local_smb_users():
+    """Místní uživatelé Holboxu přímo z /etc/passwd a /etc/group (bez doménových přes winbind) – s mezipamětí."""
+    try:
+        key = (os.stat("/etc/passwd").st_mtime_ns, os.stat("/etc/group").st_mtime_ns)
+    except OSError:
+        return {SMB_USER}
+    if _LOCAL_CACHE[0] != key:
+        gid, mem = None, set()
+        for line in open("/etc/group", encoding="utf-8", errors="replace"):
+            f = line.rstrip("\n").split(":")
+            if len(f) >= 4 and f[0] == SMB_GROUP:
+                gid, mem = f[2], {m for m in f[3].split(",") if m}
+        names = {f[0] for f in (l.split(":") for l in open("/etc/passwd", encoding="utf-8", errors="replace")) if len(f) > 3 and f[3] == gid}
+        _LOCAL_CACHE[:] = [key, names | mem | {SMB_USER}]
+    return set(_LOCAL_CACHE[1])
+
+
+def ad_qualify(user):
+    """Jméno z protokolu Samby (%U = jak ho zadal počítač) → v doméně „FIRMA\\jméno“, když to není místní uživatel."""
+    if "\\" in user:
+        dom, _, short = user.partition("\\")
+        if not dom or dom.upper() == ad_netbios() or not ad_joined():
+            return short
+        return dom.upper() + "\\" + short
+    if not user or user in ("nobody", "guest") or not ad_joined() or user in local_smb_users():
+        return user
+    return ad_state().get("workgroup", "") + "\\" + user
+
+
+def ad_valid(names):
+    """Doménová jména a skupiny pro smb.conf (jen když je Holbox v doméně)."""
+    wg = ad_state().get("workgroup", "") if ad_joined() else ""
+    return [n for n in names if wg and AD_NAME_RE.match(n) and n.upper().startswith(wg + "\\")]
+
+
 # ---------------------------------------------------------------- sdílení (konfiguraci skládá pomocník sám)
 
 def group_members():
@@ -528,8 +835,10 @@ def op_apply_shares(q):
     fruit = bool(tm_names)          # Mac vyjedná rozšíření Apple (AAPL) na první připojené složce → podpora Macu na všech
     hst = load_json(HLIDAC_STATE, {})
     deny = [ip for ip in (hst.get("blocked_ips") or [] if isinstance(hst, dict) else []) if re.match(r"^[0-9a-fA-F.:]{3,45}\Z", str(ip))]
-    if fruit or deny:               # hlídač ransomwaru: počítač, ze kterého šel útok, se na sdílení nepřipojí
-        smb += ["[global]", *(FRUIT_GLOBAL if fruit else []), *([f"   hosts deny = {' '.join(deny)}"] if deny else []), ""]
+    adblk = ad_valid([str(u) for u in (hst.get("blocked_ad_users") or [] if isinstance(hst, dict) else [])])
+    if fruit or deny or adblk:      # hlídač ransomwaru: počítač, ze kterého šel útok, se na sdílení nepřipojí (doménový účet taky ne)
+        smb += ["[global]", *(FRUIT_GLOBAL if fruit else []), *([f"   hosts deny = {' '.join(deny)}"] if deny else []),
+                *(["   invalid users = " + " ".join(f'"{u}"' for u in adblk)] if adblk else []), ""]
     for s in shares:
         name, d = str(s.get("name", "")), str(s.get("dataset", ""))
         if not NAME_RE.match(name) or name.lower() in ("global", "homes", "printers", "print$", "ipc$") \
@@ -552,6 +861,15 @@ def op_apply_shares(q):
                     for u in groups.get(g, ()) if v in ("rw", "ro") else ():
                         sel[u] = "rw" if "rw" in (sel.get(u), v) else "ro"
                 rw = [u for u, v in sel.items() if v == "rw"] if not ro else []
+                # doména AD: "DOMÉNA\\jméno" a @"DOMÉNA\\skupina" (v uvozovkách – názvy můžou mít mezery a diakritiku)
+                adacc = {k: v for k, v in (acc.get("ad") or {}).items() if v in ("rw", "ro") and isinstance(k, str)}
+                for k in ad_valid([k.lstrip("@") for k in adacc]):
+                    for key in ("@" + k, k):
+                        if key in adacc:
+                            ent = ("@" if key.startswith("@") else "") + f'"{k}"'
+                            sel[ent] = adacc[key]
+                            if adacc[key] == "rw" and not ro:
+                                rw.append(ent)
                 lines = ["   read only = yes", "   guest ok = no", "   valid users = " + (" ".join(sorted(sel)) or "nikdo-archa"),
                          "   write list = " + " ".join(sorted(rw))]
             # složka s kvótou na uživatele: soubor patří přihlášenému uživateli (kvóta ZFS počítá podle vlastníka),
@@ -850,6 +1168,7 @@ def op_timezone(q):
 def op_hostname(q):
     name = str(q.get("name", ""))
     need(HOST_RE.match(name), "neplatný název")
+    need(not ad_joined() or name.split(".")[0].upper()[:15] == ad_netbios(), "Holbox je v doméně – název změníš až po odpojení od domény")
     sh(["hostnamectl", "set-hostname", name])
     h = open("/etc/hosts").read()
     h = re.sub(r"^127\.0\.1\.1\s.*$", f"127.0.1.1\t{name}", h, flags=re.M) if re.search(r"^127\.0\.1\.1\s", h, re.M) \
@@ -1312,13 +1631,17 @@ def hlidac_on(s):
         and s.get("name") not in (c.get("exclude") or [])
 
 
+def audit_lines(lines):
+    return lines
+
+
 def smb_vfs(s, fruit=False):
     tm = bool(s.get("timemachine"))                 # zálohy Macu: koš ani protokol změn (tisíce dílů zálohy) se nezapínají
     full, trash = s.get("audit") and not tm, s.get("trash") and not tm
     audit = (full or hlidac_on(s)) and not tm
     mods = (["full_audit"] if audit else []) + (["catia", "fruit", "streams_xattr"] if fruit else []) \
         + (["recycle"] if trash else []) + ["shadow_copy2"]
-    return ["   vfs objects = " + " ".join(mods), *((AUDIT_SMB if full else AUDIT_HL) if audit else []), *(TRASH_SMB if trash else []),
+    return ["   vfs objects = " + " ".join(mods), *(audit_lines(AUDIT_SMB if full else AUDIT_HL) if audit else []), *(TRASH_SMB if trash else []),
             *(["   hide files = /_holbox_hlidac*/"] if hlidac_on(s) else [])]
 
 
@@ -1349,6 +1672,7 @@ def audit_entry(msg, roots):
     if len(f) < 7 or f[5] != "ok":
         return None
     user, ip, machine, share, op = f[:5]
+    user = ad_qualify(user)
     root = roots.get(share, "")
     rest = "|".join(f[6:])                             # cesty můžou obsahovat „|“ (NFS, Mac) – skládat zpět
 
@@ -3194,6 +3518,7 @@ def op_hlidac(q):
         need(not running, "počkej, až obnova doběhne")
         hlidac.unblock(al)
         s["blocked_ips"] = [ip for ip in s.get("blocked_ips") or [] if ip != al.get("blocked_ip")]
+        s["blocked_ad_users"] = [u for u in s.get("blocked_ad_users") or [] if u != al.get("blocked_user")]
         al["end"] = int(time.time())
         s["resumed"] = time.time()                  # hlídač zahodí záznamy z doby poplachu
         al["resolution"] = str(q.get("note") or "")[:40]
@@ -3990,7 +4315,7 @@ OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_u
        "ups_apply": op_ups_apply, "ups_cmd": op_ups_cmd, "ups_sim": op_ups_sim,
        "iscsi_apply": op_iscsi_apply, "iscsi_status": op_iscsi_status, "iscsi_create": op_iscsi_create,
        "iscsi_resize": op_iscsi_resize, "iscsi_destroy": op_iscsi_destroy,
-       "tailscale": op_tailscale, "pair_accept": op_pair_accept, "pair_in_remove": op_pair_in_remove, "pair_pin": op_pair_pin, "pair_view": op_pair_view, "hlidac": op_hlidac, "find": op_find, "ftp": op_ftp, "backup_view": op_backup_view,
+       "tailscale": op_tailscale, "pair_accept": op_pair_accept, "pair_in_remove": op_pair_in_remove, "pair_pin": op_pair_pin, "pair_view": op_pair_view, "hlidac": op_hlidac, "find": op_find, "ftp": op_ftp, "ad": op_ad, "backup_view": op_backup_view,
        "enc_create": op_enc_create, "enc_unlock": op_enc_unlock, "enc_lock": op_enc_lock, "enc_password": op_enc_password,
        "enc_auto": op_enc_auto, "enc_info": op_enc_info, "enc_unguard": op_enc_unguard, "vol_restore": op_vol_restore,
        "fileops_start": op_fileops_start, "fileops_list": op_fileops_list, "fileops_cancel": op_fileops_cancel,

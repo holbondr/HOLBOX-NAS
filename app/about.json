@@ -21,6 +21,10 @@
  },
  "done": [
   {
+   "cs": "Připojení do domény Active Directory – přihlášení firemním účtem a oprávnění ke složkám pro doménové uživatele a skupiny; místní uživatelé fungují dál",
+   "en": "Joining an Active Directory domain – sign in with the company account and folder permissions for domain users and groups; local users keep working"
+  },
+  {
    "cs": "FTP a SFTP ke sdíleným složkám (FileZilla, WinSCP…) – šifrované FTPS i SFTP, stejní uživatelé, hesla a oprávnění jako ve Windows; hlídač ransomwaru hlídá i FTP a SFTP",
    "en": "FTP and SFTP to shared folders (FileZilla, WinSCP…) – encrypted FTPS and SFTP, the same users, passwords and permissions as in Windows; the ransomware guard watches FTP and SFTP too"
   },

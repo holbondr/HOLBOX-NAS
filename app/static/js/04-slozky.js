@@ -246,6 +246,7 @@ pages.shares = async () => {
       <td>${x.locked ? `<span class="badge warn" title="Šifrovaná složka je zamčená – sdílení funguje až po odemčení na stránce Složky">${ic("lock","sm")}<span>zamčeno</span></span> ` : ""}${x.smb ? "<span class='badge info'>SMB</span> " : ""}${x.nfs ? "<span class='badge info'>NFS</span>" : ""}${x.smb && x.timemachine ? ` <span class="badge info" title="Mac sem zálohuje přes Time Machine">Time Machine</span>` : ""}${x.dlna ? ` <span class="badge info" data-noi18n title="${tr("Televize a přehrávače v síti vidí tuto složku (DLNA)", "TVs and players in the network see this folder (DLNA)")}">${tr("TV (DLNA)", "TV (DLNA)")}</span>` : ""}${x.smb && x.trash ? ` <a class="badge" href="#trash" data-audit-link title="Koš je zapnutý – smazané soubory jdou obnovit">${ic("trash","sm")}<span>koš</span></a>` : ""}${x.smb && x.audit ? ` <a class="badge" href="#logs" data-audit-link title="Protokol změn je zapnutý – zobrazit v Logách systému">${ic("log","sm")}<span>protokol</span></a>` : ""}</td>
       <td>${x.readonly ? "<span class='badge'>jen čtení</span> " : "<span class='badge ok'>čtení i zápis</span> "}${!x.smb ? "" : x.guest ? "<span class='badge warn'>veřejné</span>"
         : x.access && x.access.mode === "custom" ? `<div class="acc-who">${[...Object.entries(x.access.groups || {}).map(([g, a]) => `<span class="acc-c grp" title="${LANG === "en" ? "group" : "skupina"}">${ic("users","sm")}<span data-noi18n>${esc(g)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
+            ...Object.entries(x.access.ad || {}).map(([k, a]) => `<span class="acc-c ${k.startsWith("@") ? "grp" : "usr"} dom" title="${k.startsWith("@") ? tr("skupina z domény", "domain group") : tr("uživatel z domény", "domain user")}">${ic(k.startsWith("@") ? "users" : "user", "sm")}<span data-noi18n>${esc(k.replace(/^@/, ""))}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.users).sort((a, b) => (b[0] === s.smb_user) - (a[0] === s.smb_user)).map(([u, a]) => `<span class="acc-c ${u === s.smb_user ? "main" : "usr"}" title="${u === s.smb_user ? (LANG === "en" ? "main NAS account" : "hlavní účet NASu") : (LANG === "en" ? "user" : "uživatel")}">${ic("user","sm")}<span data-noi18n>${esc(u)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`)].join("")}</div>`
           : `<div class="acc-who"><span class="acc-c usr">${ic("users","sm")}všichni uživatelé</span></div>`}${x.nfs ? `<div class="acc-who">${nfsWho(x.nfs_clients)}</div>` : ""}</td>
       <td style="font-size:12.5px">${x.smb ? `<div><code>\\\\${esc(ip)}\\${esc(x.name)}</code></div><div><code>smb://${esc(ip)}/${esc(x.name)}</code></div>` : ""}${x.nfs ? `<div><code>${esc(ip)}:${esc(x.path)}</code></div>` : ""}</td>
@@ -272,10 +273,10 @@ pages.shares = async () => {
     };
   };
   $("#smbPw")?.addEventListener("click", pw); $("#smbPw2")?.addEventListener("click", pw);
-  $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares.map(x => x.dataset));
+  $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares.map(x => x.dataset), s.ad_domain);
   if ($("#dlnaCard")) dlnaCard();
   ftpCard(ip);
-  $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups));
+  $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups, null, s.ad_domain));
   $$("[data-audit-link][href='#logs']").forEach(a => a.onclick = () => { LOGF.source = "smbaudit"; LOGF.q = ""; });
   $$("[data-del]").forEach(b => b.onclick = () => confirmBox("Zrušit sdílení " + b.dataset.del, "Složka přestane být dostupná ze sítě. <b>Data zůstanou</b> na disku.", "Zrušit sdílení",
     () => api("/api/shares", { method: "DELETE", body: { name: b.dataset.del } })));
@@ -349,12 +350,13 @@ function nfsWho(c) {
   const pc = (t, x) => `<span class="acc-c pc" title="${en ? "NFS – access by computer address" : "NFS – přístup podle adresy počítače"}">${ic("pc", "sm")}${t}${x ? ` <span data-noi18n>${esc(x)}</span>` : ""}</span>`;
   return parts.map(x => x === "*" ? pc(en ? "all computers" : "všechny počítače") : one(x) ? pc("", x) : pc(en ? "network" : "síť", x)).join("");
 }
-function shareDialog(ds, x, users, groups, shared) {
+function shareDialog(ds, x, users, groups, shared, adDom) {
   const free = ds.find(d => !d.root && !(shared || []).includes(d.name));
   x = x || { name: "", dataset: (free || ds.find(d => !d.root) || ds[0]).name, comment: "", smb: true, nfs: false, readonly: false, guest: false, trash: true, nfs_clients: NFS_DEFAULT };
   users = users || []; groups = groups || [];
-  const acc = x.access && x.access.mode === "custom" ? Object.assign({ groups: {} }, x.access) : { mode: "all", users: {}, groups: {} };
+  const acc = x.access && x.access.mode === "custom" ? Object.assign({ groups: {}, ad: {} }, x.access) : { mode: "all", users: {}, groups: {}, ad: {} };
   const accSel = (attr, key, cur) => `<select ${attr}="${esc(key)}"><option value="">bez přístupu</option><option value="ro" ${cur === "ro" ? "selected" : ""}>jen čtení</option><option value="rw" ${cur === "rw" ? "selected" : ""}>čtení i zápis</option></select>`;
+  const adRow = (k, v) => `<tr><td>${ic(k.startsWith("@") ? "users" : "user", "sm")}<b data-noi18n>${esc(k.replace(/^@/, ""))}</b> <span class="muted">${k.startsWith("@") ? tr("skupina z domény", "domain group") : tr("z domény", "domain user")}</span></td><td>${accSel("data-adacc", k, v || "rw")}</td></tr>`;
   const box = modal(`<h2>${x.name ? "Upravit sdílení" : "Nové sdílení"}</h2><div class="form-grid">
     <label>Název sdílení<input id="sName" value="${esc(x.name)}" placeholder="např. Dokumenty"></label>
     <label>Složka<select id="sDs">${x.name ? "" : ds.filter(d => d.root && !d.locked).map(d => `<option value="new:${esc(d.name)}" ${!free && d === ds.find(y => y.root) ? "selected" : ""}>➕ ${LANG === "en" ? "New folder in" : "Nová složka v"} ${esc(DL(d.name))}</option>`).join("")}${ds.map(d => `<option value="${esc(d.name)}" ${(free || x.name) && d.name === x.dataset ? "selected" : ""}>${esc(DL(d.name))}</option>`).join("")}</select></label>
@@ -376,7 +378,11 @@ function shareDialog(ds, x, users, groups, shared) {
       <table class="acc-tbl"><tbody>
         ${groups.length ? `<tr class="acc-sec"><td colspan="2">Skupiny</td></tr>` + groups.map(g => `<tr><td>${ic("users","sm")}<b data-noi18n>${esc(g.name)}</b><div class="muted acc-mem" data-noi18n>${esc(g.members.join(", ") || "–")}</div></td><td>${accSel("data-gacc", g.name, acc.groups[g.name])}</td></tr>`).join("")
           + `<tr class="acc-sec"><td colspan="2">Uživatelé</td></tr>` : ""}
-        ${users.map(u => `<tr><td><b>${esc(u)}</b></td><td>${accSel("data-acc", u, acc.users[u])}</td></tr>`).join("")}</tbody></table>
+        ${users.map(u => `<tr><td><b>${esc(u)}</b></td><td>${accSel("data-acc", u, acc.users[u])}</td></tr>`).join("")}
+        ${adDom ? `<tr class="acc-sec"><td colspan="2"><span data-noi18n>${tr("Z domény", "From domain")} ${esc(adDom)}</span></td></tr></tbody>
+          <tbody class="acc-ad">${Object.entries(acc.ad || {}).map(([k, v]) => adRow(k, v)).join("")}</tbody>
+          <tbody><tr><td colspan="2"><div class="ad-add"><input id="adFind" autocomplete="off" placeholder="${tr("Přidat uživatele nebo skupinu z domény – začni psát jméno", "Add a domain user or group – start typing a name")}">
+            <div class="ad-sug" id="adSug"></div></div></td></tr>` : ""}</tbody></table>
       <p class="muted" style="margin:6px 0 0">Uživatele a skupiny přidáš na stránce <b>Uživatelé</b>. Má-li uživatel přístup sám i přes skupinu, platí vyšší oprávnění. NFS přístup se řídí jen adresou počítače.</p></div></div>
     <div class="err" id="sErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="sOk">Uložit</button></div>`);
   box.querySelector("[data-x]").onclick = closeModal;
@@ -400,8 +406,24 @@ function shareDialog(ds, x, users, groups, shared) {
     if (r.value === "custom" && acc.mode === "all" && $$("[data-acc]", box).every(x => !x.value) && $$("[data-gacc]", box).every(x => !x.value))
       $$("[data-acc]", box).forEach(x => x.value = $("#sRo").checked ? "ro" : "rw");
     syncAcc(); }); $("#sGuest").onchange = syncAcc; $("#sSmb").onchange = syncAcc; $("#sTm").onchange = syncAcc; $("#sNfs").onchange = syncAcc; syncAcc();
+  if (adDom) {                                      // doména AD: našeptávač uživatelů a skupin z řadiče
+    let tmr = 0, seq = 0;
+    const sug = $("#adSug"), find = $("#adFind");
+    const add = k => { if (!$(`[data-adacc="${CSS.escape(k)}"]`, box)) $(".acc-ad", box).insertAdjacentHTML("beforeend", adRow(k, $("#sRo").checked ? "ro" : "rw"));
+      find.value = ""; sug.innerHTML = ""; };
+    find.oninput = () => { clearTimeout(tmr); const q = find.value.trim(); if (q.length < 2) { sug.innerHTML = ""; return; }
+      tmr = setTimeout(async () => { const my = ++seq;
+        try { const [g, u] = await Promise.all([api("/api/ad/list?kind=groups&q=" + encodeURIComponent(q)), api("/api/ad/list?kind=users&q=" + encodeURIComponent(q))]);
+          if (my !== seq) return;
+          const items = [...g.items.slice(0, 8).map(n => "@" + n), ...u.items.slice(0, 12)];
+          sug.innerHTML = items.length ? items.map(k => `<button type="button" class="ad-it" data-k="${esc(k)}">${ic(k.startsWith("@") ? "users" : "user", "sm")}<span data-noi18n>${esc(k.replace(/^@/, ""))}</span></button>`).join("")
+            : `<div class="muted">${tr("Nic nenalezeno", "Nothing found")}</div>`;
+          $$(".ad-it", sug).forEach(b => b.onclick = () => add(b.dataset.k));
+        } catch (e) { sug.innerHTML = `<div class="err">${esc(e.message)}</div>`; } }, 250); };
+  }
   $("#sOk").onclick = async () => {
-    const access = { mode: $("input[name=sAcc]:checked", box).value, users: {}, groups: {} };
+    const access = { mode: $("input[name=sAcc]:checked", box).value, users: {}, groups: {}, ad: {} };
+    $$("[data-adacc]", box).forEach(sel => { if (sel.value) access.ad[sel.dataset.adacc] = sel.value; });
     $$("[data-acc]", box).forEach(sel => { if (sel.value) access.users[sel.dataset.acc] = sel.value; });
     $$("[data-gacc]", box).forEach(sel => { if (sel.value) access.groups[sel.dataset.gacc] = sel.value; });
     try {

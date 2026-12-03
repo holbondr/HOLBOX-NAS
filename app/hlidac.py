@@ -23,6 +23,7 @@ Použití: hlidac.py            – služba
 import collections
 import ctypes
 import json
+import re
 import select
 import struct
 import threading
@@ -373,14 +374,31 @@ def pre_attack(shares, since, first=None):
 
 
 def block(user, ip):
-    if user:
+    if user and "\\" in user:                      # doménový účet: zakáže ho invalid users (op_apply_shares), tady odpojit
+        kick_user(user)
+    elif user:
         H.sh(["smbpasswd", "-d", user], timeout=30)
     if ip:
         H.sh(["smbcontrol", "smbd", "kill-client-ip", ip], timeout=30)
 
 
+def kick_user(user):
+    """Doménový uživatel: odpojit všechna jeho spojení (z jakéhokoli počítače)."""
+    try:
+        st = json.loads(H.sh(["smbstatus", "-j", "-b"], timeout=30)["out"] or "{}")
+    except ValueError:
+        return
+    ips = {(x.get("remote_machine") or "").strip() for x in (st.get("sessions") or {}).values()
+           if str(x.get("username", "")).lower() == user.lower()}
+    for ip in ips:
+        if re.match(r"^[0-9a-fA-F.:]{3,45}\Z", ip):
+            H.sh(["smbcontrol", "smbd", "kill-client-ip", ip], timeout=30)
+
+
 def unblock(al):
-    if al.get("blocked_user"):
+    if al.get("blocked_user") and "\\" in al["blocked_user"]:
+        pass                                        # doménový účet: invalid users zruší op_hlidac + op_apply_shares
+    elif al.get("blocked_user"):
         H.sh(["smbpasswd", "-e", al["blocked_user"]], timeout=30)
     if al.get("blocked_app"):                       # Syncthing zastavený při poplachu → znovu spustit
         H.sh(["/usr/bin/python3", APLIKACE, "start", al["blocked_app"]], timeout=330)
@@ -422,8 +440,12 @@ def _alarm(actor_key, a, why, test=False):
     if not test:
         # 1) nejdřív zastavit škodu: zakázat účet a odpojit počítač (každá vteřina = další zašifrované soubory)
         bu = user if user not in ("", "nobody", "guest", H.SMB_USER) and not app else ""
-        if bu and "D" in H.sh(["pdbedit", "-L", "-v", bu], timeout=30)["out"].split("Account Flags:")[-1].split("]")[0]:
+        if bu and "\\" not in bu and "D" in H.sh(["pdbedit", "-L", "-v", bu], timeout=30)["out"].split("Account Flags:")[-1].split("]")[0]:
             bu = ""                                 # už zakázaný správcem – odblokování ho nesmí povolit
+        if bu and "\\" in bu:                      # doménový účet (FIRMA\\jnovak): Holbox ho nepustí na sdílení
+            s.setdefault("blocked_ad_users", [])
+            if bu not in s["blocked_ad_users"]:
+                s["blocked_ad_users"].append(bu)
         al["blocked_user"], al["blocked_ip"] = bu, ip
         if app:                                     # Syncthing: hned zastavit – zašifrované soubory se dál nešíří
             al["blocked_app"] = app

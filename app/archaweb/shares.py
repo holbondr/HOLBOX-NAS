@@ -225,16 +225,33 @@ def apply_shares(skip_pool=None):
     priv("apply_shares", skip_pool=skip_pool)
 
 
+AD_STATE = "/var/lib/archa-nas/ad.json"            # doména AD – zapisuje pomocník (op "ad")
+AD_NAME_RE = re.compile(r"^@?[A-Za-z0-9][A-Za-z0-9-]{0,14}\\[^\"\\\r\n,@%:*?<>|]{1,64}$")   # [@]DOMÉNA\\jméno
+
+
+def ad_domain():
+    """Krátký název domény (FIRMA), když je Holbox v doméně, jinak ""."""
+    st = load_json(AD_STATE, {})
+    return str(st.get("workgroup") or "").upper() if isinstance(st, dict) and st.get("joined") else ""
+
+
+def ad_access(a):
+    """Doménoví uživatelé a skupiny (@) ve sdílení – jen v doméně, ve které Holbox je."""
+    wg = ad_domain()
+    return {k: v for k, v in (a.get("ad") or {}).items()
+            if wg and isinstance(k, str) and AD_NAME_RE.match(k) and k.lstrip("@").upper().startswith(wg + "\\") and v in ("rw", "ro")}
+
+
 def share_access(s):
     """Přístup ke sdílení: {"mode": "all"} = všichni uživatelé NASu, nebo
-    {"mode": "custom", "users": {jméno: "rw"|"ro"}, "groups": {skupina: "rw"|"ro"}}."""
+    {"mode": "custom", "users": {jméno: "rw"|"ro"}, "groups": {skupina: "rw"|"ro"}, "ad": {"[@]DOMÉNA\\jméno": "rw"|"ro"}}."""
     a = s.get("access") or {"mode": "all"}
     if a.get("mode") != "custom":
-        return {"mode": "all", "users": {}, "groups": {}}
+        return {"mode": "all", "users": {}, "groups": {}, "ad": {}}
     known = {u["name"] for u in users()}
     gk = {g["name"] for g in groups()}
     return {"mode": "custom", "users": {u: v for u, v in (a.get("users") or {}).items() if u in known and v in ("rw", "ro")},
-            "groups": {g: v for g, v in (a.get("groups") or {}).items() if g in gk and v in ("rw", "ro")}}
+            "groups": {g: v for g, v in (a.get("groups") or {}).items() if g in gk and v in ("rw", "ro")}, "ad": ad_access(a)}
 
 
 def effective_access(s, user):
@@ -328,7 +345,7 @@ def api_shares():
         sessions = 0
     return jsonify({"shares": out, "smb_user": SMB_USER, "sessions": sessions, "nfs_default": lan_subnet(),
                     "smb_password_set": SMB_USER in smb_users(), "users": [u["name"] for u in users()],
-                    "groups": [{"name": g["name"], "members": g["members"]} for g in groups()]})
+                    "groups": [{"name": g["name"], "members": g["members"]} for g in groups()], "ad_domain": ad_domain()})
 
 
 def tm_gb(v):
@@ -367,8 +384,9 @@ def api_share_save():
         known = {u["name"] for u in users()}
         gk = {g["name"] for g in groups()}
         acc = {"mode": "custom", "users": {u: v for u, v in (acc.get("users") or {}).items() if u in known and v in ("rw", "ro")},
-               "groups": {g: v for g, v in (acc.get("groups") or {}).items() if g in gk and v in ("rw", "ro")}}
-        need(acc["users"] or acc["groups"] or d.get("guest"), "vyber aspoň jednoho uživatele nebo skupinu s přístupem")
+               "groups": {g: v for g, v in (acc.get("groups") or {}).items() if g in gk and v in ("rw", "ro")},
+               "ad": ad_access(acc)}
+        need(acc["users"] or acc["groups"] or acc["ad"] or d.get("guest"), "vyber aspoň jednoho uživatele nebo skupinu s přístupem")
     else:
         acc = {"mode": "all"}
     shares.append({"name": name, "dataset": d["dataset"], "comment": comment,
