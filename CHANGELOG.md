@@ -1,6 +1,11 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 3. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP a doména Active Directory
+# Listopad – prosinec 2026 (21. 11. – 5. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP a doména Active Directory
+
+## 1.66.2 (5.12.2026)
+- **Doména (Active Directory):** účet správce domény jde při připojení zadat i ve tvaru `FIRMA\jméno` nebo `jméno@firma.cz` – dřív se odmítl s matoucí hláškou „vyplň jméno a heslo“.
+- **FTP a SFTP:** port SFTP už nejde nastavit na port, který používá jiná služba NASu (třeba NFS nebo iSCSI) – FTP i SFTP by pak nenaběhly. Holbox rovnou řekne, ať se zvolí jiný.
+- **Logy systému:** při každém startu se v deníku zbytečně objevovala chyba nepotřebné služby NFS (blkmapd) – služba je vypnutá.
 
 ## 1.66.1 (3.12.2026)
 - **Sdílené složky:** doménoví uživatelé a skupiny měli v seznamu sdílení rušivý bílý rámeček – opraveno.

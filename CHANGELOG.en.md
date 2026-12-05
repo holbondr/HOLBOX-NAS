@@ -1,6 +1,11 @@
 # Holbox NAS – changes
 
-# November – December 2026 (21 Nov – 3 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP and Active Directory domain
+# November – December 2026 (21 Nov – 5 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP and Active Directory domain
+
+## 1.66.2 (5 Dec 2026)
+- **Domain (Active Directory):** the domain admin account can now be entered as `DOMAIN\name` or `name@company.com` when joining – it used to be rejected with a confusing “enter name and password” message.
+- **FTP and SFTP:** the SFTP port can no longer be set to a port used by another NAS service (such as NFS or iSCSI) – FTP and SFTP would then fail to start. Holbox tells you to pick another one.
+- **System logs:** an unneeded NFS service (blkmapd) logged a pointless error at every start – the service is now disabled.
 
 ## 1.66.1 (3 Dec 2026)
 - **Shared folders:** domain users and groups had a distracting white frame in the share list – fixed.

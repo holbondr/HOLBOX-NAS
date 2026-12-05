@@ -19,3 +19,4 @@ web/zdroje/
 __pycache__/
 *.pyc
 ZPRAVA_*
+PRISPEVEK_*
