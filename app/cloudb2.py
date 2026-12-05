@@ -117,7 +117,6 @@ def list_files(a, bid, prefix, names_only=False):
     """Soubory v bucketu s předponou → (počet, velikost) nebo seznam názvů (stránkování po 10 000).
     Velikost počítá všechny verze souborů (b2_list_file_versions) – B2 účtuje i skryté (smazané) verze."""
     if a.get("test"):
-        root = os.path.join(TEST_DIR, prefix)
         n, size, names = 0, 0, []
         for d, _ds, fs in os.walk(os.path.join(TEST_DIR)):
             for f in fs:

@@ -142,6 +142,11 @@ mkdir -p /etc/systemd/system-generators
 sysctl -q -p /usr/lib/sysctl.d/90-archa-nas-console.conf >/dev/null 2>&1 || true
 systemctl --no-reload mask sleep.target suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target >/dev/null 2>&1 || true
 systemctl kill -s HUP systemd-logind >/dev/null 2>&1 || true
+# pNFS block layout (blkmapd) je jen pro klienta NFS s blokovými disky – NAS ho nepotřebuje a při každém startu hlásí chybu
+if [ "$(systemctl is-enabled nfs-blkmap.service 2>/dev/null)" != masked ] && systemctl cat nfs-blkmap.service >/dev/null 2>&1; then
+    systemctl stop nfs-blkmap.service >/dev/null 2>&1 || true
+    systemctl --no-reload mask nfs-blkmap.service >/dev/null 2>&1 || true
+fi
 # přesný čas (zálohy, snapshoty, okno údržby): NTP přes systemd-timesyncd
 timedatectl set-ntp true >/dev/null 2>&1 || systemctl enable --now systemd-timesyncd >/dev/null 2>&1 || true
 # každou zvlášť – jedna zamaskovaná/chybějící jednotka nesmí zabránit povolení ostatních
