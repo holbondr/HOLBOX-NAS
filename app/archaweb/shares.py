@@ -955,6 +955,24 @@ def api_dlna_set():
 
 
 # ---------------------------------------------------------------- FTP a SFTP – ftp.py přes pomocníka
+# porty služeb NASu, které nemusí zrovna běžet (NFS, web, iSCSI, UPS, DLNA, aplikace, Syncthing, LLMNR)
+FTP_RESERVED_PORTS = {2049, 8080, 3260, 3493, 8200, 2283, 8384, 22000, 21027, 5355, 5357}
+
+
+def listening_ports():
+    """TCP porty, na kterých NAS právě poslouchá (/proc/net/tcp a tcp6, stav LISTEN)."""
+    out = set()
+    for f in ("/proc/net/tcp", "/proc/net/tcp6"):
+        try:
+            for line in open(f).read().splitlines()[1:]:
+                p = line.split()
+                if len(p) > 3 and p[3] == "0A":
+                    out.add(int(p[1].rsplit(":", 1)[1], 16))
+        except (OSError, ValueError):
+            pass
+    return out
+
+
 @app.get("/api/ftp")
 @login_required
 def api_ftp():
@@ -968,9 +986,11 @@ def api_ftp_set():
     port = d.get("sftp_port", 2222)
     need(isinstance(port, int) and 1024 <= port <= 65535 and not 50000 <= port <= 50100,
          "port SFTP: 1024–65535 (kromě 50000–50100, ty patří pasivnímu FTP)")
-    need(port not in (8200, 2283, 8384), "tento port už používá jiná služba NASu")
+    need(not d.get("sftp") or port not in FTP_RESERVED_PORTS, f"port {port} patří jiné službě NASu – zvol jiný, např. 2222")
     with _cfg_write_lock:
         c = config()
+        mine = c.get("sftp_port") if c.get("sftp_enabled") else None    # port, na kterém SFTP běží už teď, je náš
+        need(not d.get("sftp") or port == mine or port not in listening_ports(), f"port {port} už na NASu používá jiný program – zvol jiný, např. 2222")
         c["ftp_enabled"], c["ftp_plain"], c["sftp_enabled"] = bool(d.get("ftp")), bool(d.get("ftp")) and bool(d.get("plain")), bool(d.get("sftp"))
         c["sftp_port"] = port
         save_json(CONF, c)
