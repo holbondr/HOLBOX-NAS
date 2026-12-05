@@ -487,6 +487,18 @@ AD_KRB = "/etc/krb5.conf"
 AD_MARK = "   include = " + AD_SMB             # řádek v [global] smb.conf místo server role = standalone server
 AD_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]{0,14}\\[^\"\\\r\n,@%:*?<>|]{1,64}\Z")   # DOMÉNA\jméno
 AD_USER_RE = re.compile(r"^[^\"\\\r\n,@%:*?<>|/\[\]=+;]{1,64}\Z")
+
+
+def ad_admin_name(user):
+    """Účet správce domény tak, jak ho lidé píšou: „Administrator“, „FIRMA\\Administrator“ i „admin@firma.cz“ → jméno účtu."""
+    user = str(user or "").strip()
+    if "\\" in user:
+        user = user.rsplit("\\", 1)[1]
+    elif "@" in user:
+        user = user.split("@", 1)[0]
+    return user.strip()
+
+
 REALM_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9-]{0,62}\.)+[A-Za-z]{2,63}\Z")
 IP4_RE = re.compile(r"^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}\Z")
 
@@ -697,10 +709,11 @@ def op_ad(q):
     if cmd == "join":
         need(not st.get("joined"), "Holbox už je v doméně")
         dc = str(q.get("dc", "")).strip()
-        user, password = str(q.get("user", "")).strip(), str(q.get("password", ""))
+        user, password = ad_admin_name(q.get("user", "")), str(q.get("password", ""))
         ou = str(q.get("ou", "")).strip()
         need(IP4_RE.match(dc), "zadej IP adresu řadiče domény")
-        need(AD_USER_RE.match(user) and password and len(password) < 256, "vyplň jméno a heslo správce domény")
+        need(user and password and len(password) < 256, "vyplň jméno a heslo správce domény")
+        need(AD_USER_RE.match(user), "neplatné jméno správce domény (zadej např. Administrator nebo FIRMA\\Administrator)")
         need(not ou or re.match(r"^[^\"\r\n\\]{1,200}\Z", ou), "neplatná organizační jednotka")
         need(len(socket.gethostname().split(".")[0]) <= 15, "název Holboxu je delší než 15 znaků – zkrať ho v Nastavení → Síť")
         i = ad_info(dc)
@@ -725,7 +738,7 @@ def op_ad(q):
         return {"rc": 0}
     if cmd == "leave":
         need(st.get("joined"), "Holbox není v doméně")
-        user, password = str(q.get("user", "")).strip(), str(q.get("password", ""))
+        user, password = ad_admin_name(q.get("user", "")), str(q.get("password", ""))
         msg = ""
         if user and password:                        # s účtem správce se Holbox z domény i odhlásí (účet počítače se smaže)
             need(AD_USER_RE.match(user), "neplatné jméno")
