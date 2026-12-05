@@ -400,9 +400,10 @@ async function stats(req, env) {
       // verze za 7 dní (i dočasně vypnuté NASy) – pro srovnání
       by_version_week: obj(await all(`SELECT version k, COUNT(*) n FROM (SELECT sid, version FROM active a WHERE day >= ?1
         AND day = (SELECT MAX(day) FROM active b WHERE b.sid = a.sid AND b.day >= ?1)) GROUP BY version`, w)),
+      // mapa „Běžící NASy“: jen NASy běžící teď (ohlášené za posledních 7 h), každý jednou, místo z posledního ohlášení
       places: places(await all(`SELECT country, region, city, AVG(lat) lat, AVG(lon) lon, COUNT(*) n FROM
-        (SELECT sid, country, region, city, lat, lon FROM active a WHERE day >= ?1
-         AND day = (SELECT MAX(day) FROM active b WHERE b.sid = a.sid AND b.day >= ?1)) GROUP BY country, region, city`, w)),
+        (SELECT sid, country, region, city, lat, lon FROM active a WHERE ts >= ?1
+         AND ts = (SELECT MAX(ts) FROM active b WHERE b.sid = a.sid AND b.ts >= ?1)) GROUP BY country, region, city`, Date.now() - 7 * 3600e3)),
     },
     visits: {
       // návštěvník = jedno zařízení za den (dnešní otisk); za více dní se denní počty sčítají
