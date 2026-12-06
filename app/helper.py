@@ -3051,7 +3051,9 @@ def op_tailscale(q):
                    tailnet=(st.get("CurrentTailnet") or {}).get("Name", ""),
                    peers=sorted([{"name": x.get("HostName", ""), "dns": (x.get("DNSName") or "").rstrip("."), "os": x.get("OS", ""),
                                   "ip": next((i for i in x.get("TailscaleIPs") or [] if "." in i), ""), "online": bool(x.get("Online"))}
-                                 for x in (st.get("Peer") or {}).values()], key=lambda x: (not x["online"], x["name"])))
+                                 for x in (st.get("Peer") or {}).values()
+                                 if "tag:ingress" not in (x.get("Tags") or []) and x.get("HostName") != "funnel-ingress-node"],
+                                key=lambda x: (not x["online"], x["name"])))   # vstupní uzly Funnelu (odkazy z internetu) nejsou zařízení
         return out
     if a == "install":
         need(not installed, "Tailscale už je nainstalovaný")

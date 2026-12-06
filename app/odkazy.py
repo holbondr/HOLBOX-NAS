@@ -41,6 +41,7 @@ FREE_RESERVE = 2 << 30                 # na poolu musí zůstat aspoň 2 GB voln
 NOTIFY_IDLE = 120                       # po 2 min bez dalšího nahrání / stažení se pošle jedno souhrnné upozornění
 FAIL_MAX, FAIL_WIN = 10, 900
 AV_SOCK = "/run/clamav/clamd.ctl"
+DRAIN_MAX = 256 << 20
 AV_TIMEOUT = 1800
 AV_MAX = 2000 * 1024 * 1024           # větší soubory clamd nezkontroluje (ClamAV umí nejvýš 2 GiB, MaxFileSize 2000M)            # 10 špatných hesel z jedné adresy za 15 min → chvíli stop
 
@@ -250,8 +251,8 @@ T = {
            "up_b": "Vybrat soubory", "up_note": "Soubory uvidí jen majitel NASu. Nahrané soubory ani obsah složky tu neuvidíte.",
            "up_lim": "Max. velikost souboru", "up_left": "zbývá", "done": "hotovo", "err": "Chyba", "sent": "Odesláno a uloženo",
            "wait": "čeká ve frontě", "saving": "ukládám na NAS…", "scanning": "kontroluji antivirem…",
-           "virus": "Soubor obsahuje virus – nebyl přijat", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
-           "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, nepovedlo se {bad} – zkuste je poslat znovu",
+           "virus": "Soubor obsahuje virus – nebyl přijat", "too_big": "soubor je větší než povolených", "full": "schránka je plná – zbývá jen", "conn": "spojení se přerušilo", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
+           "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, neodesláno {bad} – důvod je u souboru",
            "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
            "by": "Sdíleno přes Holbox NAS", "about": "NAS na vlastním PC – sdílení souborů, zálohy a ochrana dat v přehledné správě.",
            "more": "Více na www.holbox.cz", "web": "https://holbox.cz/", "up": "Nahoru", "valid": "Platí do"},
@@ -262,8 +263,8 @@ T = {
            "up_b": "Choose files", "up_note": "Only the NAS owner sees the files. You will not see uploaded files or the folder content here.",
            "up_lim": "Max. file size", "up_left": "left", "done": "done", "err": "Error", "sent": "Sent and saved",
            "wait": "waiting in queue", "saving": "saving to the NAS…", "scanning": "checking with antivirus…",
-           "virus": "The file contains a virus – not accepted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
-           "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, {bad} failed – try sending them again",
+           "virus": "The file contains a virus – not accepted", "too_big": "the file is larger than the allowed", "full": "the drop box is full – only left:", "conn": "the connection was interrupted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
+           "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, not sent {bad} – the reason is shown next to the file",
            "leave": "Files are still being sent – closing the page stops the upload.",
            "by": "Shared via Holbox NAS", "about": "A NAS on your own PC – file sharing, backups and data protection in a clear web interface.",
            "more": "More at www.holbox.cz", "web": "https://holbox.cz/en/", "up": "Up", "valid": "Valid until"},
@@ -431,8 +432,8 @@ class H(BaseHTTPRequestHandler):
         if self.headers.get("X-Holbox") != "1":
             return self.jerr(400, "neplatný požadavek")
         name = (q.get("name") or [""])[0].strip().replace("\\", "/").split("/")[-1]
-        name = re.sub(r"[\x00-\x1f\x7f]", "", name)[:200]
-        if not safe_name(name) or len(name.encode()) > 240:
+        name = short_name(re.sub(r"[\x00-\x1f\x7f]", "", name))
+        if not safe_name(name):
             return self.jerr(400, "neplatný název souboru")
         try:
             size = int(self.headers.get("Content-Length") or -1)
@@ -452,6 +453,7 @@ class H(BaseHTTPRequestHandler):
         if sv.f_bavail * sv.f_frsize - size < FREE_RESERVE:
             return self.jerr(507, "na NASu není místo")
         tmp = os.path.join(d, f".holbox-prijem-{secrets.token_hex(6)}.part")
+        self._body_read = True                        # od teď se tělo čte (chyba uprostřed = přerušené spojení)
         fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o664)
         try:
             left = size
@@ -497,7 +499,22 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def jerr(self, code, msg):
-        # zbytek těla (nenahraný soubor) nečíst – spojení se po odpovědi zavře
+        """Chyba nahrání. Nepřečtené tělo do 256 MB se dočte a zahodí – jinak by nginx místo naší odpovědi
+        („schránka je plná“) vrátil 502; větší se nečte a spojení se zavře (stránka schránky limity hlídá předem)."""
+        if self.command == "PUT" and not getattr(self, "_body_read", False):
+            try:
+                left = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                left = 0
+            if 0 < left <= DRAIN_MAX:
+                try:
+                    while left > 0:
+                        b = self.rfile.read(min(CHUNK, left))
+                        if not b:
+                            break
+                        left -= len(b)
+                except OSError:
+                    pass
         self.close_connection = True
         return self.jsend(code, {"error": msg})
 
@@ -643,9 +660,10 @@ class H(BaseHTTPRequestHandler):
                 f"<div class='dz' id='dz'><p>{t['up_t']}</p><input type='file' id='fi' multiple hidden>"
                 f"<button class='b' id='pick' type='button'>{t['up_b']}</button><p class='m'>{' · '.join(lim)}</p></div>"
                 f"<div id='sum' class='sum' hidden></div><div id='list'></div></div>")
-        tx = {k: t[k] for k in ("err", "sent", "wait", "virus", "vir_sum", "left", "sending", "of", "all_ok", "some_bad", "leave", "files")}
+        tx = {k: t[k] for k in ("err", "sent", "wait", "virus", "vir_sum", "too_big", "full", "conn", "left", "sending", "of", "all_ok", "some_bad", "leave", "files")}
         tx["saving"] = t["scanning"] if av_on() else t["saving"]
-        js = ("const U=" + json.dumps(f"/s/{link['id']}/up") + ",TX=" + json.dumps(tx, ensure_ascii=False) + ";" + UP_JS)
+        lims = {"maxf": link.get("max_file") or 0, "left": max(0, link["max_total"] - c.get("up_bytes", 0)) if link.get("max_total") else -1}
+        js = ("const U=" + json.dumps(f"/s/{link['id']}/up") + ",TX=" + json.dumps(tx, ensure_ascii=False) + ",LIM=" + json.dumps(lims) + ";" + UP_JS)
         page(self, L, body, script=js)
 
 
@@ -666,12 +684,15 @@ function sum(){const el=$('#sum'),n=all.length,ok=all.filter(x=>x.st=='ok').leng
 function fin(it,ok,msg){const r=it.r;it.st=ok?'ok':msg.startsWith('VIRUS:')?'vir':'bad';r.querySelector('.bar').remove();const s=r.querySelector('.fs');
  s.textContent=ok?'✓ '+TX.sent:msg.startsWith('VIRUS:')?'⛔ '+TX.virus+' ('+msg.slice(6)+')':TX.err+(msg?': '+msg:'');s.className='fs '+(ok?'ok':'e');busy=false;cur=null;sum();run()}
 function run(){if(busy||!q.length)return;busy=true;const it=q.shift();cur=it;it.st='up';const {f,r}=it,x=new XMLHttpRequest(),t0=Date.now(),s=r.querySelector('.fs');
+ if(LIM.maxf&&f.size>LIM.maxf)return fin(it,false,TX.too_big+' '+fb(LIM.maxf));
+ if(LIM.left>=0&&f.size>LIM.left)return fin(it,false,TX.full+' '+fb(LIM.left));
  x.open('PUT',U+'?name='+encodeURIComponent(f.name));x.setRequestHeader('X-Holbox','1');
  x.upload.onprogress=e=>{if(!e.lengthComputable)return;it.ld=e.loaded;const p=e.loaded*100/e.total,sec=(Date.now()-t0)/1000,v=e.loaded/Math.max(sec,.1);
   r.querySelector('.bar>div').style.width=p+'%';
   s.textContent=e.loaded>=e.total?TX.saving:Math.floor(p)+' % · '+fb(e.loaded)+' / '+fb(e.total)+' · '+fb(v)+'/s'+(sec>2?' · '+TX.left+' '+ft((e.total-e.loaded)/v):'');sum()};
- x.onload=()=>{let m='';try{m=JSON.parse(x.responseText).error||''}catch(e){}fin(it,x.status==200,m||(x.status==200?'':'HTTP '+x.status))};
- x.onerror=()=>fin(it,false,'');s.textContent='0 %';x.send(f)}
+ x.onload=()=>{let m='';try{m=JSON.parse(x.responseText).error||''}catch(e){}if(x.status==200&&LIM.left>=0)LIM.left-=f.size;
+  fin(it,x.status==200,m||(x.status==200?'':x.status>=502?TX.conn:'HTTP '+x.status))};
+ x.onerror=()=>fin(it,false,TX.conn);s.textContent='0 %';x.send(f)}
 $('#pick').onclick=()=>$('#fi').click();$('#fi').onchange=e=>{add(e.target.files);e.target.value=''};
 const dz=$('#dz');
 ['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{e.preventDefault();dz.classList.add('on')}));
@@ -706,6 +727,27 @@ class _Chunked:
         self.w.write(b"0\r\n\r\n")
 
 
+def short_name(name, limit=200):
+    """Dlouhé jméno zkrátit tak, aby zůstala přípona (limit v bajtech – ZFS dovolí 255, rezerva na „ (12)“)."""
+    if len(name.encode()) <= limit:
+        return name
+    stem, ext = os.path.splitext(name)
+    if len(ext.encode()) > 20:
+        stem, ext = name, ""
+    b = stem.encode()[:limit - len(ext.encode())]
+    return b.decode(errors="ignore").rstrip() + ext
+
+
+class Server(ThreadingHTTPServer):
+    def handle_error(self, request, client_address):
+        """Klient zavřel spojení (zavřená stránka, přerušené stahování) – běžné, do deníku nepatří."""
+        import sys
+        e = sys.exc_info()[1]
+        if isinstance(e, (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError)):
+            return
+        super().handle_error(request, client_address)
+
+
 def place(tmp, d, name):
     """Hotový soubor pod jeho jménem – existující se nepřepíše („foto (2).jpg“)."""
     stem, ext = os.path.splitext(name)
@@ -725,7 +767,7 @@ def main():
     os.makedirs(STATE_DIR, exist_ok=True)
     secret()
     threading.Thread(target=notifier, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    srv = Server(("127.0.0.1", PORT), H)
     srv.daemon_threads = True
     srv.serve_forever()
 
