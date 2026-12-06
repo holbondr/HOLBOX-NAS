@@ -83,13 +83,14 @@ function linkNetHint(f) {
 }
 
 pages.links = async () => {
-  const d = await api("/api/links"), f = d.funnel, en = LANG === "en";
+  const d = await api("/api/links"), f = d.funnel, av = d.av, en = LANG === "en";
   const state = x => !x.exists ? `<span class="badge bad">${tr("cíl neexistuje", "target missing")}</span>`
     : x.expired ? `<span class="badge warn">${tr("vypršel", "expired")}</span>`
     : x.used_up ? `<span class="badge warn">${tr("vyčerpán", "used up")}</span>`
     : !x.enabled ? `<span class="badge">${tr("vypnutý", "off")}</span>` : `<span class="badge ok">${tr("platí", "active")}</span>`;
   const stats = x => x.kind === "up"
     ? `${x.up_files} ${en ? (x.up_files === 1 ? "file" : "files") : x.up_files === 1 ? "soubor" : x.up_files >= 2 && x.up_files <= 4 ? "soubory" : "souborů"} · ${bytes(x.up_bytes)}${x.max_total ? " / " + bytes(x.max_total) : ""}`
+    + (x.av_hits ? ` · <span class="badge bad">${tr("viry zachyceny", "viruses caught")}: ${x.av_hits}</span>` : "")
     : `${tr("staženo", "downloaded")} ${x.dl}×${x.max_dl ? " / " + x.max_dl : ""}`;
   const links = [...d.links].sort((a, b) => b.created - a.created);
   main().innerHTML = `<div class="row"><div><h1>${tr("Odkazy ke sdílení", "Share links")}</h1><p class="sub">${tr("Pošli soubor nebo složku odkazem komukoli – nebo si nech poslat soubory do schránky", "Send a file or folder to anyone with a link – or let people send files into a drop box")}</p></div><span class="spacer"></span>
@@ -104,6 +105,14 @@ pages.links = async () => {
         : tr("Vypnuto – odkazy fungují jen v domácí síti. Po zapnutí jdou otevřít odkudkoli (přes Tailscale Funnel tvého účtu); z internetu je vidět jen stránka odkazů, ne správa NASu.",
           "Off – links only work in the home network. Once on, they open from anywhere (via your account's Tailscale Funnel); only the link pages are visible from the internet, not the NAS admin.")}</p>
       <div id="lkFunnelMsg"></div></div>
+    <div class="card block"><div class="row"><h2 style="margin:0">${ic("shield", "sm")} ${tr("Antivirus pro schránky", "Antivirus for drop boxes")}</h2><span class="spacer"></span>
+      <label class="check"><input type="checkbox" id="lkAv" ${av.on ? "checked" : ""} ${av.installing ? "disabled" : ""}> ${tr("zapnuto", "on")}</label></div>
+      <p class="muted">${!av.on
+        ? tr("Vypnuto. Po zapnutí se každý soubor přijatý do schránky zkontroluje antivirem (ClamAV); soubor s virem se zahodí, odesílatel uvidí chybu a tobě přijde upozornění. Antivirus se při prvním zapnutí doinstaluje a stáhne databázi virů (pár minut, asi 1–1,5 GB paměti).",
+          "Off. Once on, every file received into a drop box is checked with an antivirus (ClamAV); an infected file is discarded, the sender sees an error and you get a notification. The antivirus is installed on first use and downloads the virus database (a few minutes, about 1–1.5 GB of memory).")
+        : av.installing ? `⏳ ${tr("Instaluji antivirus a stahuji databázi virů – může to trvat několik minut…", "Installing the antivirus and downloading the virus database – this can take a few minutes…")}`
+        : av.ready ? `<span class="badge ok">${tr("kontroluje", "checking")}</span> ${tr("Přijaté soubory se kontrolují antivirem ClamAV.", "Received files are checked with ClamAV.")} ${av.db ? tr("Databáze virů z", "Virus database from") + " " + dt(av.db) + " " + tr("(aktualizuje se sama).", "(updates itself).") : ""} ${tr("Soubory nad 2 GB se nekontrolují.", "Files over 2 GB are not checked.")}`
+        : `<span class="badge warn">${tr("neběží", "not running")}</span> ${tr("Antivirus je zapnutý, ale neběží – soubory se přijímají bez kontroly (v upozornění to uvidíš). Zkus ho vypnout a znovu zapnout.", "The antivirus is on but not running – files are accepted unchecked (the notification says so). Try turning it off and on again.")}${av.log ? `<pre class="log" style="max-height:160px;overflow:auto">${esc(av.log)}</pre>` : ""}`}</p></div>
     <div class="card block">${links.length ? `<div class="table-wrap"><table><thead><tr><th>${tr("Název", "Name")}</th><th>${tr("Složka / soubor", "Folder / file")}</th><th>${tr("Stav", "Status")}</th><th>${tr("Využití", "Usage")}</th><th>${tr("Platí do", "Valid until")}</th><th></th></tr></thead><tbody>
       ${links.map(x => `<tr data-id="${esc(x.id)}"><td>${ic(x.kind === "up" ? "inbox" : "link", "sm")} <b data-noi18n>${esc(x.name)}</b>${x.has_pw ? ` ${ic("lock", "sm")}` : ""}<div class="muted" style="font-size:12px">${x.kind === "up" ? tr("schránka pro příjem", "drop box") : tr("ke stažení", "download")}</div></td>
         <td data-noi18n class="muted">${esc(x.path)}</td><td>${state(x)}</td><td>${stats(x)}</td><td>${x.exp ? dt(x.exp) : tr("bez omezení", "no limit")}</td>
@@ -124,6 +133,9 @@ pages.links = async () => {
   $$("[data-del]").forEach(b => b.onclick = () => { const x = byId(b.closest("tr").dataset.id);
     confirmBox(tr("Zrušit odkaz?", "Delete the link?"), tr(`Odkaz „${esc(x.name)}“ přestane fungovat. Soubory na NASu zůstanou.`, `The link “${esc(x.name)}” stops working. Files on the NAS stay.`), tr("Zrušit odkaz", "Delete link"),
       () => api("/api/links/" + x.id, { method: "DELETE" })); });
+  $("#lkAv").onchange = e => act(() => api("/api/links/av", { method: "POST", body: { on: e.target.checked } }),
+    e.target.checked ? tr("Antivirus se zapíná…", "Antivirus is switching on…") : tr("Antivirus vypnut", "Antivirus off"));
+  if (av.installing) { const nav = NAV; setTimeout(() => { if (nav === NAV && page === "links") render(true); }, 5000); }
   const fu = $("#lkFunnel");
   if (fu) fu.onchange = async () => {
     fu.disabled = true; $("#lkFunnelMsg").innerHTML = "";

@@ -4395,11 +4395,12 @@ def op_links(q):
             c = st.get(x["id"], {}) if isinstance(st, dict) else {}
             y = {k: v for k, v in x.items() if k not in ("pw", "abs", "root")}
             y.update(has_pw=bool(x.get("pw")), dl=c.get("dl", 0), up_files=c.get("up_files", 0), up_bytes=c.get("up_bytes", 0),
+                     av_hits=c.get("av_hits", 0), av_skip=c.get("av_skip", 0),
                      last=c.get("last"), exists=os.path.lexists(x.get("abs", "")),
                      expired=bool(x.get("exp") and now > x["exp"]),
                      used_up=bool(x["kind"] == "down" and x.get("max_dl") and c.get("dl", 0) >= x["max_dl"]))
             out.append(y)
-        return {"rc": 0, "links": out, "funnel": funnel_state(), "server": unit_busy("archa-nas-odkazy")}
+        return {"rc": 0, "links": out, "funnel": funnel_state(), "server": unit_busy("archa-nas-odkazy"), "av": av_state(d)}
     if a == "create":
         kind = q.get("kind")
         need(kind in ("down", "up"), "neznámý druh odkazu")
@@ -4442,6 +4443,16 @@ def op_links(q):
             x["enabled"] = bool(q.get("enabled"))
         links_save(d)
         return {"rc": 0}
+    if a in ("av_on", "av_off"):
+        d = links_load()
+        d["av"] = a == "av_on"
+        links_save(d)
+        if a == "av_off":                             # paměť zpátky – balíčky zůstanou, zapnutí je pak hned
+            sh(["systemctl", "disable", "--now", "clamav-daemon.service", "clamav-freshclam.service"], timeout=60)
+            return {"rc": 0, "av": av_state(d)}
+        if not unit_busy(AV_INSTALL_UNIT):
+            sh(["systemd-run", f"--unit={AV_INSTALL_UNIT}", "--collect", "--quiet", "/bin/sh", "-c", AV_SCRIPT], timeout=30)
+        return {"rc": 0, "av": av_state(d)}
     if a in ("funnel_on", "funnel_off"):
         f = funnel_state()
         need(f["installed"] and f["running"], "nejdřív zapni vzdálený přístup (Tailscale)")
@@ -4456,6 +4467,36 @@ def op_links(q):
             return {"rc": 0, **f, "enable_url": m.group(0) if m else "", "msg": txt.strip()[-400:]}
         return {"rc": 0, **f}
     raise Deny("neznámá akce")
+
+
+# antivirus pro schránky (ClamAV): instaluje se až po zapnutí; server odkazů posílá clamd otevřený soubor (FILDES),
+# clamd tak nepotřebuje práva ke sdíleným složkám
+AV_INSTALL_UNIT = "archa-nas-av-install"
+AV_LOG = "/var/log/archa-nas-av-install.log"
+AV_CONF = "/etc/clamav/clamd.conf"
+AV_SET = (("MaxFileSize", "2000M"), ("MaxScanSize", "2000M"), ("StreamMaxLength", "2000M"), ("ConcurrentDatabaseReload", "no"))
+AV_SCRIPT = (f"exec >{AV_LOG} 2>&1; set -e; "
+             "if ! command -v clamd >/dev/null; then "
+             "apt-get -o DPkg::Lock::Timeout=300 update; "
+             "DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=300 install -y --no-install-recommends clamav-daemon clamav-freshclam; fi; "
+             + "".join(f"if grep -q '^{k} ' {AV_CONF}; then sed -i 's/^{k} .*/{k} {v}/' {AV_CONF}; else echo '{k} {v}' >> {AV_CONF}; fi; " for k, v in AV_SET)
+             + "systemctl stop clamav-freshclam.service || true; "
+             "ls /var/lib/clamav/daily.c[lv]d >/dev/null 2>&1 || freshclam --stdout; "
+             "systemctl enable clamav-freshclam.service clamav-daemon.service; "
+             "systemctl restart clamav-freshclam.service; systemctl restart clamav-daemon.service; "
+             "for i in $(seq 120); do [ -S /run/clamav/clamd.ctl ] && break; sleep 2; done; echo HOTOVO")
+
+
+def av_state(d=None):
+    d = d if d is not None else links_load()
+    inst = bool(shutil.which("clamd"))
+    db = [f"/var/lib/clamav/{n}" for n in ("daily.cld", "daily.cvd") if os.path.exists(f"/var/lib/clamav/{n}")]
+    out = {"on": bool(d.get("av")), "installed": inst, "installing": unit_busy(AV_INSTALL_UNIT),
+           "running": unit_busy("clamav-daemon"), "ready": os.path.exists("/run/clamav/clamd.ctl") and unit_busy("clamav-daemon"),
+           "db": int(max(os.path.getmtime(x) for x in db)) if db else 0}
+    if out["on"] and not out["installing"] and not out["ready"] and os.path.exists(AV_LOG):
+        out["log"] = open(AV_LOG, errors="replace").read()[-800:]
+    return out
 
 
 def links_events():

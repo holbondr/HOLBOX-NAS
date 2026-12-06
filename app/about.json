@@ -21,8 +21,8 @@
  },
  "done": [
   {
-   "cs": "Odkazy ke sdílení – soubor nebo složku pošleš odkazem komukoli (bez účtu, volitelně s heslem, platností a počtem stažení) a schránka pro příjem souborů, kam ti kdokoli s odkazem pošle soubory; z internetu přes vlastní Tailscale Funnel",
-   "en": "Share links – send a file or folder to anyone with a link (no account, optional password, expiry and download limit) and a file drop box where anyone with the link can send you files; from the internet via your own Tailscale Funnel"
+   "cs": "Odkazy ke sdílení – soubor nebo složku pošleš odkazem komukoli (bez účtu, volitelně s heslem, platností a počtem stažení) a schránka pro příjem souborů, kam ti kdokoli s odkazem pošle soubory (volitelně kontrola antivirem ClamAV); z internetu přes vlastní Tailscale Funnel",
+   "en": "Share links – send a file or folder to anyone with a link (no account, optional password, expiry and download limit) and a file drop box where anyone with the link can send you files (optionally checked with ClamAV antivirus); from the internet via your own Tailscale Funnel"
   },
   {
    "cs": "Připojení do domény Active Directory – přihlášení firemním účtem a oprávnění ke složkám pro doménové uživatele a skupiny; místní uživatelé fungují dál",

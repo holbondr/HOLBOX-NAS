@@ -17,7 +17,9 @@ import json
 import os
 import re
 import secrets
+import socket
 import stat as _st
+import struct
 import threading
 import time
 import zipfile
@@ -37,9 +39,12 @@ ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,40}\Z")
 CHUNK = 1 << 20
 FREE_RESERVE = 2 << 30                 # na poolu musí zůstat aspoň 2 GB volno
 NOTIFY_IDLE = 120                       # po 2 min bez dalšího nahrání / stažení se pošle jedno souhrnné upozornění
-FAIL_MAX, FAIL_WIN = 10, 900            # 10 špatných hesel z jedné adresy za 15 min → chvíli stop
+FAIL_MAX, FAIL_WIN = 10, 900
+AV_SOCK = "/run/clamav/clamd.ctl"
+AV_TIMEOUT = 1800
+AV_MAX = 2000 * 1024 * 1024           # větší soubory clamd nezkontroluje (ClamAV umí nejvýš 2 GiB, MaxFileSize 2000M)            # 10 špatných hesel z jedné adresy za 15 min → chvíli stop
 
-_conf = {"mt": None, "links": {}}
+_conf = {"mt": None, "links": {}, "av": False}
 _state_lock = threading.Lock()
 _fails = {}
 _fail_lock = threading.Lock()
@@ -55,8 +60,9 @@ def links():
         try:
             d = json.load(open(CONF))
             _conf["links"] = {x["id"]: x for x in d.get("links", []) if isinstance(x, dict) and ID_RE.match(str(x.get("id", "")))}
+            _conf["av"] = bool(d.get("av"))
         except (OSError, ValueError, KeyError):
-            _conf["links"] = {}
+            _conf["links"], _conf["av"] = {}, False
         _conf["mt"] = mt
     return _conf["links"]
 
@@ -82,7 +88,7 @@ def bump(lid, **kw):
         x = s.setdefault(lid, {})
         for k, v in kw.items():
             x[k] = x.get(k, 0) + v
-            if k in ("dl", "up_files", "up_bytes"):
+            if k in ("dl", "up_files", "up_bytes", "av_skip"):
                 x["p_" + k] = x.get("p_" + k, 0) + v
         x["last"] = int(time.time())
         save_state(s)
@@ -150,6 +156,42 @@ def resolve(link, rel):
     return p
 
 
+def av_on():
+    links()
+    return _conf["av"]
+
+
+def av_scan(path):
+    """Kontrola souboru antivirem: obsah se pošle do clamd (INSTREAM) – clamd nepotřebuje práva ke složkám
+    a nevadí mu ani izolace této služby (AppArmor u předaného souboru hlásí „disconnected path“).
+    → ("ok"|"virus"|"error", podrobnost)"""
+    try:
+        with open(path, "rb") as f, socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as c:
+            c.settimeout(AV_TIMEOUT)
+            c.connect(AV_SOCK)
+            c.sendall(b"zINSTREAM\0")
+            while True:
+                b = f.read(CHUNK)
+                if not b:
+                    break
+                c.sendall(struct.pack("!I", len(b)) + b)
+            c.sendall(struct.pack("!I", 0))
+            buf = b""
+            while not buf.endswith(b"\0"):
+                b = c.recv(4096)
+                if not b:
+                    break
+                buf += b
+    except OSError as e:
+        return "error", str(e)
+    r = buf.rstrip(b"\0").decode(errors="replace").split(": ", 1)[-1].strip()
+    if r == "OK":
+        return "ok", ""
+    if r.endswith(" FOUND"):
+        return "virus", r[:-6].strip()
+    return "error", r[:200]
+
+
 def event(title, text, level="info"):
     try:
         with open(EVENTS, "a") as f:
@@ -179,11 +221,14 @@ def notifier():
                     lk = links().get(lid, {})
                     name = lk.get("name") or lid[:6]
                     if x.get("p_up_files"):
+                        skip = x.get("p_av_skip", 0)
                         event(f"Schránka „{name}“: přijato {x['p_up_files']} {plural(x['p_up_files'])} ({fmt_bytes(x.get('p_up_bytes', 0))})",
-                              f"Uloženo do {lk.get('path', '')}. Přehled na stránce Odkazy ke sdílení.")
+                              f"Uloženo do {lk.get('path', '')}."
+                              + (f" Antivirem nezkontrolováno: {skip} (antivirus neběží nebo soubor nad 2 GB)." if skip else "")
+                              + " Přehled na stránce Odkazy ke sdílení.", "warn" if skip else "info")
                     if x.get("p_dl"):
                         event(f"Odkaz „{name}“: staženo {x['p_dl']}×", f"Celkem staženo {x.get('dl', 0)}×. Přehled na stránce Odkazy ke sdílení.")
-                    for k in ("p_dl", "p_up_files", "p_up_bytes"):
+                    for k in ("p_dl", "p_up_files", "p_up_bytes", "p_av_skip"):
                         x.pop(k, None)
                     ch = True
                 if ch:
@@ -204,7 +249,8 @@ T = {
            "folder": "Složka", "empty": "Složka je prázdná.", "up_h": "Pošlete soubory", "up_t": "Přetáhněte soubory sem nebo je vyberte.",
            "up_b": "Vybrat soubory", "up_note": "Soubory uvidí jen majitel NASu. Nahrané soubory ani obsah složky tu neuvidíte.",
            "up_lim": "Max. velikost souboru", "up_left": "zbývá", "done": "hotovo", "err": "Chyba", "sent": "Odesláno a uloženo",
-           "wait": "čeká ve frontě", "saving": "ukládám na NAS…", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
+           "wait": "čeká ve frontě", "saving": "ukládám na NAS…", "scanning": "kontroluji antivirem…",
+           "virus": "Soubor obsahuje virus – nebyl přijat", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
            "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, nepovedlo se {bad} – zkuste je poslat znovu",
            "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
            "by": "Sdíleno přes Holbox NAS", "up": "Nahoru", "valid": "Platí do"},
@@ -214,7 +260,8 @@ T = {
            "folder": "Folder", "empty": "The folder is empty.", "up_h": "Send files", "up_t": "Drag files here or choose them.",
            "up_b": "Choose files", "up_note": "Only the NAS owner sees the files. You will not see uploaded files or the folder content here.",
            "up_lim": "Max. file size", "up_left": "left", "done": "done", "err": "Error", "sent": "Sent and saved",
-           "wait": "waiting in queue", "saving": "saving to the NAS…", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
+           "wait": "waiting in queue", "saving": "saving to the NAS…", "scanning": "checking with antivirus…",
+           "virus": "The file contains a virus – not accepted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
            "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, {bad} failed – try sending them again",
            "leave": "Files are still being sent – closing the page stops the upload.",
            "by": "Shared via Holbox NAS", "up": "Up", "valid": "Valid until"},
@@ -414,6 +461,16 @@ class H(BaseHTTPRequestHandler):
             os.fsync(fd)
             os.close(fd)
             fd = None
+            if av_on():
+                res, what = av_scan(tmp) if size < AV_MAX else ("error", "větší než 2 GB")
+                if res == "virus":
+                    os.unlink(tmp)
+                    bump(link["id"], av_hits=1)
+                    event(f"Schránka „{link.get('name') or link['id'][:6]}“: zachycen virus – soubor zahozen",
+                          f"Soubor „{name}“ obsahoval {what}. Do složky {link.get('path', '')} se neuložil; odesílateli se ukázala chyba.", "bad")
+                    return self.jerr(422, "VIRUS:" + what)
+                if res == "error":
+                    bump(link["id"], av_skip=1)
             final = place(tmp, d, name)
         except Exception:
             if fd is not None:
@@ -579,11 +636,12 @@ class H(BaseHTTPRequestHandler):
             lim.append(f"{t['up_lim']}: {fmt_bytes(link['max_file'])}")
         if link.get("max_total"):
             lim.append(f"{t['up_left']}: {fmt_bytes(max(0, link['max_total'] - c.get('up_bytes', 0)))}")
-        body = (f"<div class='c'><h1>📥 {html.escape(link.get('name') or t['up_h'])}</h1><p class='m'>{t['up_note']}</p>{exp_line(link, L)}"
+        body = (f"<div class='c'><h1>📥 {html.escape(link.get('name') or t['up_h'])}</h1><p class='m'>{t['up_note']}{' ' + t['av_note'] if av_on() else ''}</p>{exp_line(link, L)}"
                 f"<div class='dz' id='dz'><p>{t['up_t']}</p><input type='file' id='fi' multiple hidden>"
                 f"<button class='b' id='pick' type='button'>{t['up_b']}</button><p class='m'>{' · '.join(lim)}</p></div>"
                 f"<div id='sum' class='sum' hidden></div><div id='list'></div></div>")
-        tx = {k: t[k] for k in ("err", "sent", "wait", "saving", "left", "sending", "of", "all_ok", "some_bad", "leave", "files")}
+        tx = {k: t[k] for k in ("err", "sent", "wait", "virus", "vir_sum", "left", "sending", "of", "all_ok", "some_bad", "leave", "files")}
+        tx["saving"] = t["scanning"] if av_on() else t["saving"]
         js = ("const U=" + json.dumps(f"/s/{link['id']}/up") + ",TX=" + json.dumps(tx, ensure_ascii=False) + ";" + UP_JS)
         page(self, L, body, script=js)
 
@@ -596,14 +654,14 @@ function add(fs){for(const f of fs){const r=document.createElement('div');r.clas
  r.innerHTML='<div class="fh"><span class="fn"></span><i></i></div><div class="bar"><div></div></div><div class="fs m"></div>';
  r.querySelector('.fn').textContent=f.name;r.querySelector('i').textContent=fb(f.size);r.querySelector('.fs').textContent=TX.wait;
  $('#list').appendChild(r);const it={f,r,st:'wait'};q.push(it);all.push(it)}sum();run()}
-function sum(){const el=$('#sum'),n=all.length,ok=all.filter(x=>x.st=='ok').length,bad=all.filter(x=>x.st=='bad').length;
+function sum(){const el=$('#sum'),n=all.length,ok=all.filter(x=>x.st=='ok').length,vir=all.filter(x=>x.st=='vir').length,bad=all.filter(x=>x.st=='bad').length+vir;
  el.hidden=!n;if(!n)return;
- if(busy||q.length){const tot=all.reduce((a,x)=>a+x.f.size,0),done=all.reduce((a,x)=>a+(x.st=='ok'||x.st=='bad'?x.f.size:x.st=='up'?(x.ld||0):0),0),p=tot?Math.floor(done*100/tot):0;
+ if(busy||q.length){const tot=all.reduce((a,x)=>a+x.f.size,0),done=all.reduce((a,x)=>a+(x.st=='ok'||x.st=='bad'||x.st=='vir'?x.f.size:x.st=='up'?(x.ld||0):0),0),p=tot?Math.floor(done*100/tot):0;
   el.className='sum';el.innerHTML='<b></b><div class="bar big"><div></div></div>';el.querySelector('b').textContent=TX.sending+' '+(ok+bad+1)+' '+TX.of+' '+n+' – '+p+' %';
   el.querySelector('.bar>div').style.width=p+'%';document.title=p+' % – '+T0}
- else{el.className='sum '+(bad?'bad':'ok');el.textContent=bad?TX.some_bad.replace('{ok}',ok).replace('{bad}',bad):'✓ '+TX.all_ok+' ('+ok+' '+TX.files[ok==1?0:ok>=2&&ok<=4?1:2]+')';document.title=(bad?'⚠ ':'✓ ')+T0}}
-function fin(it,ok,msg){const r=it.r;it.st=ok?'ok':'bad';r.querySelector('.bar').remove();const s=r.querySelector('.fs');
- s.textContent=ok?'✓ '+TX.sent:TX.err+(msg?': '+msg:'');s.className='fs '+(ok?'ok':'e');busy=false;cur=null;sum();run()}
+ else{el.className='sum '+(bad?'bad':'ok');el.textContent=vir?TX.vir_sum.replace('{ok}',ok).replace('{vir}',vir)+(bad>vir?' · '+TX.some_bad.replace('{ok}',ok).replace('{bad}',bad-vir):''):bad?TX.some_bad.replace('{ok}',ok).replace('{bad}',bad):'✓ '+TX.all_ok+' ('+ok+' '+TX.files[ok==1?0:ok>=2&&ok<=4?1:2]+')';document.title=(bad?'⚠ ':'✓ ')+T0}}
+function fin(it,ok,msg){const r=it.r;it.st=ok?'ok':msg.startsWith('VIRUS:')?'vir':'bad';r.querySelector('.bar').remove();const s=r.querySelector('.fs');
+ s.textContent=ok?'✓ '+TX.sent:msg.startsWith('VIRUS:')?'⛔ '+TX.virus+' ('+msg.slice(6)+')':TX.err+(msg?': '+msg:'');s.className='fs '+(ok?'ok':'e');busy=false;cur=null;sum();run()}
 function run(){if(busy||!q.length)return;busy=true;const it=q.shift();cur=it;it.st='up';const {f,r}=it,x=new XMLHttpRequest(),t0=Date.now(),s=r.querySelector('.fs');
  x.open('PUT',U+'?name='+encodeURIComponent(f.name));x.setRequestHeader('X-Holbox','1');
  x.upload.onprogress=e=>{if(!e.lengthComputable)return;it.ld=e.loaded;const p=e.loaded*100/e.total,sec=(Date.now()-t0)/1000,v=e.loaded/Math.max(sec,.1);

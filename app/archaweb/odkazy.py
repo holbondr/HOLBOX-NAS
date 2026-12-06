@@ -74,5 +74,14 @@ def api_links_funnel():
     return jsonify(r)
 
 
+@app.post("/api/links/av")
+@login_required
+def api_links_av():
+    on = bool((request.get_json() or {}).get("on"))
+    r = priv("links", action="av_on" if on else "av_off")
+    audit("Antivirus pro schránky " + ("zapnut" if on else "vypnut"))
+    return jsonify({"ok": True, "av": r.get("av")})
+
+
 from archaweb.audit import audit  # noqa: E402
 from archaweb.settings import qr_svg  # noqa: E402
