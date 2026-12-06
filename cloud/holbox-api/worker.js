@@ -428,7 +428,7 @@ async function stats(req, env) {
   // Node-RED se ptá z domácí sítě autora → zapamatovat otisk té sítě (pro vynechání vlastních návštěv), staré zahodit
   await db.batch([db.prepare("INSERT OR REPLACE INTO own_net (k, t) VALUES (?, ?)").bind(await ownKey(req, env), Date.now()),
                   db.prepare("DELETE FROM own_net WHERE t < ?").bind(Date.now() - OWN_DAYS * 864e5)]);
-  await db.batch([db.prepare("DELETE FROM dl WHERE day < ?").bind(dayAgo(KEEP_STATS_DAYS)),
+  await db.batch([/* stažení ISO (dl) se nemažou – přehled stažení zůstává napořád (otisk zařízení se zahazuje druhý den) */
                   db.prepare("DELETE FROM active WHERE day < ?").bind(dayAgo(KEEP_STATS_DAYS)),
                   // denní otisk zařízení je potřeba jen ten den (proti dvojímu započtení) – starší se zahodí
                   db.prepare("UPDATE dl SET dev = 'x' || rowid WHERE day < ? AND dev NOT LIKE 'x%'").bind(t),
