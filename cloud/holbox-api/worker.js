@@ -82,6 +82,9 @@ async function schema(db) {
   ]);
   // čas posledního hlášení (ms) – pro „běží teď“; starší tabulka sloupec nemá → doplnit (chyba = už existuje)
   try { await db.prepare("ALTER TABLE active ADD COLUMN ts INTEGER").run(); } catch (e) { /* už je */ }
+  // návštěvy: přibližné místo (město ~5 km od Cloudflare, jako u stažení) pro mapu návštěv – od 6. 12. 2026
+  for (const c of ["region TEXT", "city TEXT", "lat REAL", "lon REAL"])
+    try { await db.prepare("ALTER TABLE visits ADD COLUMN " + c).run(); } catch (e) { /* už je */ }
   schemaReady = true;
 }
 
@@ -337,10 +340,22 @@ async function statsVisit(req, env) {
     if (h && !/(^|\.)holbox\.cz$/.test(h) && /^[a-z0-9.-]{1,80}$/.test(h)) ref = h;
   } catch (e) { /* bez odkazu */ }
   const dev = (await sha256((req.headers.get("cf-connecting-ip") || "") + ua + today() + env.SALT)).slice(0, 32);   // jen dnešní otisk
-  await env.DB.prepare(`INSERT OR IGNORE INTO visits (day, dev, page, lang, country, ref) VALUES (?, ?, ?, ?, ?, ?)`)
-    .bind(today(), dev, page, page.startsWith("/en/") ? "en" : "cs", (req.cf || {}).country || "", ref).run();
+  const [country, region, city, lat, lon] = geo(req);
+  await env.DB.prepare(`INSERT OR IGNORE INTO visits (day, dev, page, lang, country, ref, region, city, lat, lon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+    .bind(today(), dev, page, page.startsWith("/en/") ? "en" : "cs", country, ref, region, city, lat, lon).run();
   return new Response(null, { status: 204 });
 }
+
+// přibližný střed zemí – jen pro starší návštěvy webu, u kterých se ukládala pouze země
+const COUNTRY_MID = { CZ: [49.8, 15.5], SK: [48.7, 19.7], DE: [51.2, 10.4], AT: [47.6, 14.1], PL: [52.1, 19.4], HU: [47.2, 19.4],
+  GB: [53.0, -1.5], IE: [53.2, -8.0], FR: [46.6, 2.4], NL: [52.2, 5.5], BE: [50.6, 4.6], LU: [49.8, 6.1], CH: [46.8, 8.2],
+  IT: [42.8, 12.5], ES: [40.2, -3.6], PT: [39.6, -8.0], DK: [56.0, 9.5], SE: [62.0, 15.0], NO: [61.0, 9.0], FI: [63.0, 26.0],
+  EE: [58.7, 25.5], LV: [56.9, 24.8], LT: [55.3, 23.9], SI: [46.1, 14.8], HR: [45.3, 16.0], RS: [44.0, 20.9], RO: [45.9, 24.9],
+  BG: [42.7, 25.3], GR: [39.3, 22.0], UA: [49.0, 31.4], RU: [56.0, 38.0], TR: [39.0, 35.0], IL: [31.4, 35.0],
+  US: [39.8, -98.6], CA: [56.1, -106.3], MX: [23.6, -102.5], BR: [-10.8, -52.9], AR: [-34.0, -64.0],
+  CN: [35.0, 103.0], JP: [36.2, 138.3], KR: [36.5, 127.9], TW: [23.7, 121.0], HK: [22.35, 114.15], SG: [1.35, 103.82],
+  IN: [22.0, 79.0], VN: [16.0, 107.8], TH: [15.0, 101.0], ID: [-2.5, 118.0], PH: [12.9, 121.8], MY: [4.2, 102.0],
+  AU: [-25.3, 133.8], NZ: [-41.5, 172.5], ZA: [-29.0, 24.7], EG: [26.8, 30.8], AE: [23.9, 54.3] };
 
 function places(rows) {                                 // souhrn po městech (bez jednotlivých NASů)
   const grp = (list, key) => {
@@ -371,7 +386,9 @@ async function stats(req, env) {
                   // návštěvy: počet návštěvníků za uplynulé dny si zapamatovat, pak otisky zahodit
                   db.prepare(`INSERT OR IGNORE INTO visits_day (day, uniq) SELECT day, COUNT(DISTINCT dev) FROM visits
                     WHERE day < ? AND dev NOT LIKE 'x%' GROUP BY day`).bind(t),
-                  db.prepare("UPDATE visits SET dev = 'x' || rowid WHERE day < ? AND dev NOT LIKE 'x%'").bind(t),
+                  // otisk nahradit pořadovým číslem (stejné zařízení v rámci dne dostane stejné číslo → mapa počítá návštěvníky, ne stránky)
+                  db.prepare(`UPDATE visits SET dev = 'x' || (SELECT MIN(rowid) FROM visits v WHERE v.day = visits.day AND v.dev = visits.dev)
+                    WHERE day < ? AND dev NOT LIKE 'x%'`).bind(t),
                   db.prepare("DELETE FROM visits WHERE day < ?").bind(dayAgo(KEEP_STATS_DAYS)),
                   db.prepare("DELETE FROM visits_day WHERE day < ?").bind(dayAgo(KEEP_STATS_DAYS))]);
   const one = async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) || {}).n || 0;
@@ -415,6 +432,13 @@ async function stats(req, env) {
       by_lang: obj(await all("SELECT lang k, COUNT(*) n FROM visits WHERE day >= ? GROUP BY lang", m30)),
       by_country: obj(await all("SELECT country k, COUNT(*) n FROM visits WHERE day >= ? GROUP BY country ORDER BY n DESC LIMIT 15", m30)),
       by_ref: obj(await all("SELECT ref k, COUNT(*) n FROM visits WHERE day >= ? AND ref != '' GROUP BY ref ORDER BY n DESC LIMIT 15", m30)),
+      // mapa „Návštěvy webu“: návštěvníci za 30 dní po městech (jen návštěvy od 6. 12. 2026, starší místo nemají)
+      // starší návštěvy (před 6. 12. 2026) mají jen zemi → bod uprostřed země „bez města“
+      places: places((await all(`SELECT country, region, city, AVG(lat) lat, AVG(lon) lon, COUNT(DISTINCT day || dev) n FROM visits
+        WHERE day >= ? AND lat IS NOT NULL GROUP BY country, region, city`, m30)).concat(
+        (await all(`SELECT country, COUNT(DISTINCT day || dev) n FROM visits WHERE day >= ? AND lat IS NULL GROUP BY country`, m30))
+          .filter(r => COUNTRY_MID[r.country]).map(r => ({ country: r.country, region: "bez města", city: "",
+            lat: COUNTRY_MID[r.country][0], lon: COUNTRY_MID[r.country][1], n: r.n })))),
       days: await all(`SELECT day, uniq n FROM visits_day WHERE day >= ?1 UNION ALL
         SELECT ?2, COUNT(DISTINCT dev) FROM visits WHERE day = ?2 ORDER BY day`, m30, t),
     },
