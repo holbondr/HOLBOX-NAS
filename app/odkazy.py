@@ -253,7 +253,7 @@ T = {
            "virus": "Soubor obsahuje virus – nebyl přijat", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
            "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, nepovedlo se {bad} – zkuste je poslat znovu",
            "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
-           "by": "Sdíleno přes Holbox NAS", "about": "Domácí NAS na vlastním počítači – sdílení souborů, zálohy a ochrana dat v jedné přehledné správě.",
+           "by": "Sdíleno přes Holbox NAS", "about": "NAS na vlastním PC – sdílení souborů, zálohy a ochrana dat v přehledné správě.",
            "more": "Více na www.holbox.cz", "web": "https://holbox.cz/", "up": "Nahoru", "valid": "Platí do"},
     "en": {"bad": "Link not valid", "bad_t": "The link does not exist, has expired, was cancelled or its download limit was reached.",
            "pw": "This link is password protected", "pw_b": "Continue", "pw_bad": "Wrong password.", "pw_lbl": "Password",
@@ -265,7 +265,7 @@ T = {
            "virus": "The file contains a virus – not accepted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
            "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, {bad} failed – try sending them again",
            "leave": "Files are still being sent – closing the page stops the upload.",
-           "by": "Shared via Holbox NAS", "about": "A home NAS on your own computer – file sharing, backups and data protection in one clear web interface.",
+           "by": "Shared via Holbox NAS", "about": "A NAS on your own PC – file sharing, backups and data protection in a clear web interface.",
            "more": "More at www.holbox.cz", "web": "https://holbox.cz/en/", "up": "Up", "valid": "Valid until"},
 }
 CSS = """*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1726;color:#e6ebf5}
