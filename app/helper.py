@@ -2932,14 +2932,14 @@ def op_iscsi_status(q):
 def op_iscsi_create(q):
     pool, name = iscsi_args(q)
     size = q.get("size")
-    need(isinstance(size, int) and (1 << 30) <= size <= (1 << 50), "velikost 1 GB – 1 PB")
+    need(isinstance(size, int) and 10 ** 9 <= size <= (1 << 50), "velikost 1 GB – 1 PB")   # GB po 1000 (web: gb_bytes)
     return iscsi_py("create", pool, name, str(size), "1" if q.get("thin", True) else "0")
 
 
 def op_iscsi_resize(q):
     pool, name = iscsi_args(q)
     size = q.get("size")
-    need(isinstance(size, int) and (1 << 30) <= size <= (1 << 50), "velikost 1 GB – 1 PB")
+    need(isinstance(size, int) and 10 ** 9 <= size <= (1 << 50), "velikost 1 GB – 1 PB")   # GB po 1000 (web: gb_bytes)
     return iscsi_py("resize", pool, name, str(size))
 
 
