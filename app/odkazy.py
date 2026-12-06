@@ -253,7 +253,8 @@ T = {
            "virus": "Soubor obsahuje virus – nebyl přijat", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
            "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, nepovedlo se {bad} – zkuste je poslat znovu",
            "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
-           "by": "Sdíleno přes Holbox NAS", "up": "Nahoru", "valid": "Platí do"},
+           "by": "Sdíleno přes Holbox NAS", "about": "Domácí NAS na vlastním počítači – sdílení souborů, zálohy a ochrana dat v jedné přehledné správě. Zdarma a s otevřeným kódem.",
+           "more": "Více na www.holbox.cz", "web": "https://holbox.cz/", "up": "Nahoru", "valid": "Platí do"},
     "en": {"bad": "Link not valid", "bad_t": "The link does not exist, has expired, was cancelled or its download limit was reached.",
            "pw": "This link is password protected", "pw_b": "Continue", "pw_bad": "Wrong password.", "pw_lbl": "Password",
            "busy": "Too many attempts – try again later.", "dl": "Download", "zip": "Download all (ZIP)",
@@ -264,7 +265,8 @@ T = {
            "virus": "The file contains a virus – not accepted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
            "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, {bad} failed – try sending them again",
            "leave": "Files are still being sent – closing the page stops the upload.",
-           "by": "Shared via Holbox NAS", "up": "Up", "valid": "Valid until"},
+           "by": "Shared via Holbox NAS", "about": "A home NAS on your own computer – file sharing, backups and data protection in one clear web interface. Free and open source.",
+           "more": "More at www.holbox.cz", "web": "https://holbox.cz/en/", "up": "Up", "valid": "Valid until"},
 }
 CSS = """*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1726;color:#e6ebf5}
 .w{max-width:760px;margin:0 auto;padding:28px 18px}.hd{display:flex;align-items:center;gap:12px;margin-bottom:22px}
@@ -279,7 +281,8 @@ input[type=password]{width:100%;padding:11px;border-radius:10px;border:1px solid
 .dz{border:2px dashed #33456a;border-radius:14px;padding:34px 16px;text-align:center;margin:14px 0}.dz.on{border-color:#2f6bff;background:#1a2a4d}
 .f{padding:10px 0;border-top:1px solid #26344f;font-size:14px}.fh{display:flex;justify-content:space-between;gap:10px}.fn{word-break:break-all}.f i{font-style:normal;opacity:.75;white-space:nowrap}.fs{margin-top:4px}\n.sum{margin:14px 0;padding:14px;border-radius:12px;background:#1a2a4d;font-size:15px}.sum.ok{background:#173d2a;color:#7ee2a8;font-weight:600}.sum.bad{background:#4a1f25;color:#ffb3b3;font-weight:600}
 .bar{height:10px;background:#26344f;border-radius:6px;overflow:hidden;margin-top:6px}.bar.big{height:14px}.bar>div{height:100%;background:#2f6bff;width:0;transition:width .3s}
-.e{color:#ff8a8a}.ok{color:#7ee2a8}.ft{text-align:center;opacity:.45;font-size:12px;margin-top:22px}"""
+.e{color:#ff8a8a}.ok{color:#7ee2a8}.ft{text-align:center;font-size:13px;margin-top:26px;padding:16px 18px;border-top:1px solid #26344f;color:#9aa8c2}
+.ft b{color:#c9d4ea}.ft p{margin:6px auto 8px;max-width:520px;line-height:1.45}.ft a{color:#8fb3ff;text-decoration:none;font-weight:600}.ft a:hover{text-decoration:underline}"""
 
 
 def lang_of(h):
@@ -293,7 +296,7 @@ def page(h, L, body, status=200, script=""):
     doc = (f"<!doctype html><html lang='{L}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
            f"<meta name='robots' content='noindex,nofollow'><title>Holbox NAS</title><style nonce='{nonce}'>{CSS}</style></head><body><div class='w'>"
            f"<div class='hd'><img src='/s/_logo.svg' alt=''><div><b>HOLBOX</b> <span>NAS</span></div></div>{body}"
-           f"<div class='ft'>{t['by']}</div></div>{f'<script nonce={chr(39)}{nonce}{chr(39)}>{script}</script>' if script else ''}</body></html>")
+           f"<div class='ft'><b>{t['by']}</b><p>{t['about']}</p><a href='{t['web']}' target='_blank' rel='noopener'>{t['more']} →</a></div></div>{f'<script nonce={chr(39)}{nonce}{chr(39)}>{script}</script>' if script else ''}</body></html>")
     data = doc.encode()
     h.send_response(status)
     h.send_header("Content-Type", "text/html; charset=utf-8")
