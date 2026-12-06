@@ -1,6 +1,10 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 5. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP a doména Active Directory
+# Listopad – prosinec 2026 (21. 11. – 6. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP a doména Active Directory
+
+## 1.66.3 (6.12.2026)
+- **iSCSI disky:** disk o velikosti 1 GB nešel vytvořit (hláška „velikost 1 GB – 1 PB“) – opraveno; stejně tak zvětšení disku.
+- **Aktualizace:** když je nainstalovaná nejnovější verze, tlačítko teď ukazuje „Máš nejnovější verzi“ místo šedého „Aktualizovat na“ se stejnou verzí.
 
 ## 1.66.2 (5.12.2026)
 - **Doména (Active Directory):** účet správce domény jde při připojení zadat i ve tvaru `FIRMA\jméno` nebo `jméno@firma.cz` – dřív se odmítl s matoucí hláškou „vyplň jméno a heslo“.

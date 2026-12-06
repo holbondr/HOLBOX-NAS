@@ -1,6 +1,10 @@
 # Holbox NAS – changes
 
-# November – December 2026 (21 Nov – 5 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP and Active Directory domain
+# November – December 2026 (21 Nov – 6 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP and Active Directory domain
+
+## 1.66.3 (6 Dec 2026)
+- **iSCSI disks:** a 1 GB disk could not be created (“size 1 GB – 1 PB” message) – fixed; the same for resizing a disk.
+- **Updates:** when the latest version is installed, the button now says “You have the latest version” instead of a greyed-out “Update to” with the same version.
 
 ## 1.66.2 (5 Dec 2026)
 - **Domain (Active Directory):** the domain admin account can now be entered as `DOMAIN\name` or `name@company.com` when joining – it used to be rejected with a confusing “enter name and password” message.

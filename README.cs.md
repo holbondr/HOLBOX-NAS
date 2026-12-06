@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verze" src="https://img.shields.io/badge/verze-1.66.2-2563eb">
+  <img alt="Verze" src="https://img.shields.io/badge/verze-1.66.3-2563eb">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-a80030">
   <img alt="OpenZFS" src="https://img.shields.io/badge/OpenZFS-2.3-1f6feb">
   <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-22c55e">
