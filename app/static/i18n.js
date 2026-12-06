@@ -88,7 +88,7 @@ const I18N_EN = {
   "Zapnutí v plánu není – zapni ho tlačítkem.": "No power-on is scheduled – switch it on with the button.",
   // menu, horní lišta, přihlášení
   "Přehled": "Overview", "Úložiště a disky": "Storage & disks", "Využití místa": "Space usage",
-  "Prohlížeč souborů": "File Browser", "Prohlížeči souborů": "File Browser", "Složky (datasety)": "Folders (datasets)", "Sdílené složky": "Shared folders",
+  "Prohlížeč souborů": "File Browser", "Prohlížeči souborů": "File Browser", "Složky (datasety)": "Folders (datasets)", "Sdílené složky": "Shared folders", "Odkazy ke sdílení": "Share links",
   "Snapshoty": "Snapshots", "Aktualizace": "Updates", "Nastavení": "Settings", "Odhlásit": "Log out",
   "Přihlášení do správy": "Sign in to administration", "Uživatel": "User", "Heslo": "Password", "Přihlásit": "Sign in",
   "Světlý / tmavý režim": "Light / dark mode", "Vše OK": "All OK", "Žádný pool": "No pool", "Načítám…": "Loading…",

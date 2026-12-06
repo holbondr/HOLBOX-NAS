@@ -16,7 +16,7 @@ import threading
 from flask import request, send_from_directory
 from archaweb.core import CONF_DIR, STATIC, VERSION, app, config, fail
 for _part in ("setup", "hw", "notify", "settings", "audit", "shares", "cloud", "system",
-              "monitor", "storage", "users", "apps", "backups", "remote", "ransomware", "domain"):
+              "monitor", "storage", "users", "apps", "backups", "remote", "ransomware", "domain", "odkazy"):
     importlib.import_module("archaweb." + _part)          # každá část zaregistruje své cesty /api/…
 from archaweb.cloud import ann_watcher, feedback_watcher, stats_watcher
 from archaweb.monitor import disk_act_sampler, sampler, usage_sampler

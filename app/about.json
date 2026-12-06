@@ -1,6 +1,6 @@
 {
  "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
- "updated": "2026-12-03",
+ "updated": "2026-12-06",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -20,6 +20,10 @@
   ]
  },
  "done": [
+  {
+   "cs": "Odkazy ke sdílení – soubor nebo složku pošleš odkazem komukoli (bez účtu, volitelně s heslem, platností a počtem stažení) a schránka pro příjem souborů, kam ti kdokoli s odkazem pošle soubory; z internetu přes vlastní Tailscale Funnel",
+   "en": "Share links – send a file or folder to anyone with a link (no account, optional password, expiry and download limit) and a file drop box where anyone with the link can send you files; from the internet via your own Tailscale Funnel"
+  },
   {
    "cs": "Připojení do domény Active Directory – přihlášení firemním účtem a oprávnění ke složkám pro doménové uživatele a skupiny; místní uživatelé fungují dál",
    "en": "Joining an Active Directory domain – sign in with the company account and folder permissions for domain users and groups; local users keep working"

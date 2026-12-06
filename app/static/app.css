@@ -1397,3 +1397,7 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ad-it:hover { border-color: var(--accent); }
 .ad-names { display: flex; flex-wrap: wrap; gap: 6px; }
 .ad-list { line-height: 1.7; padding-left: 18px; margin: 0 0 10px; }
+
+/* odkazy ke sdílení */
+.lk-url { margin: 12px 0; } .lk-url input { flex: 1; font-family: ui-monospace, monospace; font-size: 12.5px; }
+.lk-qr svg { width: 148px; height: 148px; margin-top: 8px; background: #fff; padding: 6px; border-radius: 8px; }

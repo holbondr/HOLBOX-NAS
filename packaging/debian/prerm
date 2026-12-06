@@ -1,8 +1,8 @@
 #!/bin/sh
 set -e
 if [ "$1" = "remove" ]; then
-    systemctl stop archa-vm-snap.timer archa-nas-updcheck.timer archa-nas-maint.timer mininas-autosnap.timer archa-nas-backup.timer mininas.service archa-nas-helper.service archa-nas-iscsi.service archa-nas-hlidac.service 2>/dev/null || true
-    systemctl disable mininas-autosnap.timer archa-nas-backup.timer mininas.service archa-nas-helper.service archa-nas-zfsguard.service archa-nas-zfsretry.service archa-nas-poolimport.service archa-nas-maint.timer archa-nas-updcheck.timer archa-vm-snap.timer archa-nas-bootenv.service archa-nas-iscsi.service archa-nas-hlidac.service 2>/dev/null || true
+    systemctl stop archa-vm-snap.timer archa-nas-updcheck.timer archa-nas-maint.timer mininas-autosnap.timer archa-nas-backup.timer mininas.service archa-nas-helper.service archa-nas-iscsi.service archa-nas-hlidac.service archa-nas-odkazy.service 2>/dev/null || true
+    systemctl disable mininas-autosnap.timer archa-nas-backup.timer mininas.service archa-nas-helper.service archa-nas-zfsguard.service archa-nas-zfsretry.service archa-nas-poolimport.service archa-nas-maint.timer archa-nas-updcheck.timer archa-vm-snap.timer archa-nas-bootenv.service archa-nas-iscsi.service archa-nas-hlidac.service archa-nas-odkazy.service 2>/dev/null || true
     rm -f /etc/zfs/zed.d/all-archa-nas.sh
     # Plán zapnutí a vypnutí: časovač vypnutí (vytváří power.py v /etc) a budík zapnutí v hodinách RTC
     systemctl disable --now archa-power-off.timer archa-power.service 2>/dev/null || true

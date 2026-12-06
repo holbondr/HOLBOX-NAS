@@ -35,6 +35,7 @@ const SEARCH_IX = [
   ["Nové sdílení", "New share", "shares", { k: "sdílet složku v síti", e: "share a folder on the network", click: "#newShare" }],
   ["Připojení ve Windows a Macu", "Connecting in Windows and Mac", "shares", { k: "připojit síťový disk namapovat jednotku windows mac finder smb adresa", e: "map network drive windows mac finder smb address", f: "Připojení" }],
   ["Záloha Macu (Time Machine)", "Mac backup (Time Machine)", "shares", { k: "time machine mac apple macos", e: "time machine mac apple macos" }],
+  ["Odkazy ke sdílení", "Share links", "links", { k: "odkaz sdílet stáhnout poslat soubor schránka příjem nahrát upload funnel internet heslo", e: "link share download send file drop box receive upload funnel internet password" }],
   ["FTP a SFTP", "FTP and SFTP", "shares", { k: "ftp ftps sftp filezilla winscp total commander přenos souborů ssh port 21 2222", e: "ftp ftps sftp filezilla winscp total commander file transfer ssh port 21 2222", f: "FTP a SFTP", fe: "FTP and SFTP" }],
   ["Pro televize (DLNA)", "For TVs (DLNA)", "shares", { k: "dlna televize tv filmy kodi vlc upnp přehrávač smart tv", e: "dlna tv television films movies kodi vlc upnp player smart tv", f: "Pro televize (DLNA)", fe: "For TVs (DLNA)" }],
   ["NFS pro Linux", "NFS for Linux", "shares", { k: "nfs linux proxmox připojení", e: "nfs linux proxmox mount" }],

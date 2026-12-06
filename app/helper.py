@@ -1557,14 +1557,15 @@ _EVENTS_LOCK = threading.Lock()
 def op_events_take(q):
     """Události od ZED, záloh a kontroly jádra (zapisuje root) → předá webu a soubor vyprázdní."""
     with _EVENTS_LOCK:                                # pomocník je vícevláknový – dvě volání nesmí sdílet .work
+        extra = links_events()
         if not os.path.exists(EVENTS_IN):
-            return {"rc": 0, "lines": []}
+            return {"rc": 0, "lines": extra}
         work = f"{EVENTS_IN}.work-{secrets.token_hex(4)}"
         os.replace(EVENTS_IN, work)
         time.sleep(0.05)                              # zapisovatel, který soubor otevřel těsně před přesunem, dopíše
         lines = open(work, errors="replace").read().splitlines()[-1000:]
         os.remove(work)
-        return {"rc": 0, "lines": lines}
+        return {"rc": 0, "lines": lines + extra}
 
 
 def op_log(q):
@@ -4315,6 +4316,163 @@ def op_fileops_quick(q):
     return {"rc": 0, "name": r["ok"]["name"]}
 
 
+# ---------------------------------------------------------------- odkazy ke sdílení (server odkazy.py běží jako `nas`)
+LINKS_DIR = ROOT_STATE + "/odkazy"
+LINKS_CONF = LINKS_DIR + "/odkazy.json"            # root:nas 0640 – server odkazů jen čte
+LINKS_SDIR = "/var/lib/archa-nas-odkazy"           # počitadla a upozornění zapisuje server
+LINKS_STATE, LINKS_EVENTS = LINKS_SDIR + "/stav.json", LINKS_SDIR + "/udalosti.jsonl"
+LINKS_ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,40}\Z")
+LINKS_PORT, FUNNEL_PORT = 8091, 8443
+LINKS_DAYS = (0, 1, 3, 7, 14, 30, 90, 365)
+
+
+def links_load():
+    d = load_json(LINKS_CONF, {})
+    return d if isinstance(d, dict) and isinstance(d.get("links"), list) else {"links": []}
+
+
+def links_save(d):
+    gid = grp.getgrnam(SMB_USER).gr_gid
+    os.makedirs(LINKS_DIR, exist_ok=True)
+    os.chown(LINKS_DIR, 0, gid)
+    os.chmod(LINKS_DIR, 0o750)
+    tmp = LINKS_CONF + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
+    with os.fdopen(fd, "w") as f:
+        json.dump(d, f, ensure_ascii=False)
+    os.chown(tmp, 0, gid)
+    os.chmod(tmp, 0o640)
+    os.replace(tmp, LINKS_CONF)
+
+
+def links_target(path, kind):
+    """Sdílená položka → (kořen poolu, absolutní cesta, zobrazovaná cesta). Schránka jen do složky, kam se smí psát."""
+    path = str(path or "").strip("/")
+    if kind == "up":
+        root, rel, p, _ds, _mp = fo_resolve(path, write=True)
+        return root, p, path
+    try:
+        root, rel, p, _ds, _mp = fo_resolve(path)
+        return root, p, path
+    except Deny:
+        parent, _, name = path.rpartition("/")
+        need(parent and name and name not in FO_SKIP and not name.startswith(("_holbox_hlidac", ".")), "soubor nebo složka neexistuje")
+        root, rel, d, _ds, _mp = fo_resolve(parent)
+        p = os.path.join(d, name)
+        need(os.path.isfile(p) and not os.path.islink(p), "soubor nebo složka neexistuje")
+        return root, p, path
+
+
+def links_pw(pw):
+    salt = secrets.token_bytes(16)
+    return "pbkdf2$200000$" + salt.hex() + "$" + hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 200000).hex()
+
+
+def funnel_state():
+    if not shutil.which("tailscale"):
+        return {"installed": False, "running": False, "on": False}
+    st = ts_status()
+    run = st.get("BackendState") == "Running"
+    dns = str((st.get("Self") or {}).get("DNSName") or "").rstrip(".")
+    on = False
+    if run:
+        p = sh(["tailscale", "funnel", "status", "--json"], timeout=15)
+        try:
+            cfg = json.loads(p["out"] or "{}")
+        except ValueError:
+            cfg = {}
+        on = any(k.endswith(f":{FUNNEL_PORT}") and v for k, v in (cfg.get("AllowFunnel") or {}).items())
+    return {"installed": True, "running": run, "on": on, "dns": dns,
+            "base": f"https://{dns}:{FUNNEL_PORT}" if dns and on else ""}
+
+
+def op_links(q):
+    a = q.get("action")
+    if a == "list":
+        d, st, now = links_load(), load_json(LINKS_STATE, {}), time.time()
+        out = []
+        for x in d["links"]:
+            c = st.get(x["id"], {}) if isinstance(st, dict) else {}
+            y = {k: v for k, v in x.items() if k not in ("pw", "abs", "root")}
+            y.update(has_pw=bool(x.get("pw")), dl=c.get("dl", 0), up_files=c.get("up_files", 0), up_bytes=c.get("up_bytes", 0),
+                     last=c.get("last"), exists=os.path.lexists(x.get("abs", "")),
+                     expired=bool(x.get("exp") and now > x["exp"]),
+                     used_up=bool(x["kind"] == "down" and x.get("max_dl") and c.get("dl", 0) >= x["max_dl"]))
+            out.append(y)
+        return {"rc": 0, "links": out, "funnel": funnel_state(), "server": unit_busy("archa-nas-odkazy")}
+    if a == "create":
+        kind = q.get("kind")
+        need(kind in ("down", "up"), "neznámý druh odkazu")
+        root, p, shown = links_target(q.get("path"), kind)
+        name = str(q.get("name") or "").strip()[:80] or os.path.basename(p)
+        days = int(q.get("days") or 0)
+        need(days in LINKS_DAYS, "neplatná platnost")
+        pw = str(q.get("pw") or "")
+        need(not pw or 4 <= len(pw) <= 128, "heslo musí mít aspoň 4 znaky")
+        def num(k, hi):
+            try:
+                v = int(q.get(k) or 0)
+            except (TypeError, ValueError):
+                raise Deny("neplatné číslo")
+            need(0 <= v <= hi, "neplatné číslo")
+            return v
+        d = links_load()
+        need(len(d["links"]) < 300, "odkazů je moc – smaž nepotřebné")
+        x = {"id": secrets.token_urlsafe(18), "kind": kind, "name": name, "path": shown, "root": root, "abs": p,
+             "dir": os.path.isdir(p), "created": int(time.time()), "by": str(q.get("user") or "")[:64],
+             "exp": int(time.time()) + days * 86400 if days else 0, "pw": links_pw(pw) if pw else "", "enabled": True}
+        if kind == "down":
+            x["max_dl"] = num("max_dl", 100000)
+        else:
+            x["max_total"] = num("max_total_gb", 100000) * 10 ** 9
+            x["max_file"] = num("max_file_gb", 100000) * 10 ** 9
+        d["links"].append(x)
+        links_save(d)
+        sh(["systemctl", "start", "archa-nas-odkazy"], timeout=30)
+        return {"rc": 0, "id": x["id"]}
+    if a in ("set", "delete"):
+        lid = str(q.get("id") or "")
+        need(LINKS_ID_RE.match(lid), "neplatný odkaz")
+        d = links_load()
+        x = next((y for y in d["links"] if y["id"] == lid), None)
+        need(x, "odkaz neexistuje")
+        if a == "delete":
+            d["links"] = [y for y in d["links"] if y["id"] != lid]
+        else:
+            x["enabled"] = bool(q.get("enabled"))
+        links_save(d)
+        return {"rc": 0}
+    if a in ("funnel_on", "funnel_off"):
+        f = funnel_state()
+        need(f["installed"] and f["running"], "nejdřív zapni vzdálený přístup (Tailscale)")
+        if a == "funnel_off":
+            sh(["tailscale", "funnel", f"--https={FUNNEL_PORT}", "off"], timeout=30)
+            return {"rc": 0, **funnel_state()}
+        p = sh(["tailscale", "funnel", "--bg", "--yes", f"--https={FUNNEL_PORT}", f"http://127.0.0.1:{LINKS_PORT}"], timeout=40)
+        txt = (p.get("out") or "") + (p.get("err") or "")
+        m = re.search(r"https://login\.tailscale\.com/\S+", txt)
+        f = funnel_state()
+        if not f["on"]:
+            return {"rc": 0, **f, "enable_url": m.group(0) if m else "", "msg": txt.strip()[-400:]}
+        return {"rc": 0, **f}
+    raise Deny("neznámá akce")
+
+
+def links_events():
+    """Upozornění serveru odkazů (přijaté soubory, stažení) – předá je op_events_take."""
+    if not os.path.exists(LINKS_EVENTS):
+        return []
+    work = f"{LINKS_EVENTS}.work-{secrets.token_hex(4)}"
+    try:
+        os.replace(LINKS_EVENTS, work)
+        time.sleep(0.05)
+        lines = open(work, errors="replace").read().splitlines()[-200:]
+        os.remove(work)
+    except OSError:
+        return []
+    return lines
+
+
 OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_unmount, "videothumbs": op_videothumbs, "share_perms": op_share_perms, "passdb_export": op_passdb_export,
        "passdb_import": op_passdb_import, "hostname": op_hostname, "timezone": op_timezone, "tls": op_tls, "net_apply": op_net_apply,
        "net_confirm": op_net_confirm, "net_revert": op_net_revert, "backup_run": op_backup_run, "backup_key": op_backup_key, "factory_cleanup": op_factory_cleanup,
@@ -4333,7 +4491,7 @@ OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_u
        "enc_auto": op_enc_auto, "enc_info": op_enc_info, "enc_unguard": op_enc_unguard, "vol_restore": op_vol_restore,
        "fileops_start": op_fileops_start, "fileops_list": op_fileops_list, "fileops_cancel": op_fileops_cancel,
        "fileops_clear": op_fileops_clear, "fileops_quick": op_fileops_quick,
-       "cloud_check": op_cloud_check, "cloud_set": op_cloud_set, "cloud_drop": op_cloud_drop, "cloud_purge": op_cloud_purge, "cloud_view": op_cloud_view}
+       "cloud_check": op_cloud_check, "cloud_set": op_cloud_set, "cloud_drop": op_cloud_drop, "cloud_purge": op_cloud_purge, "cloud_view": op_cloud_view, "links": op_links}
 
 
 def handle(q):

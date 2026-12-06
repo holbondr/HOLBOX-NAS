@@ -68,6 +68,7 @@ function fmDraw() {
         <span class="fm-sep"></span>
         <button class="btn fm-t" id="fmMkdir" title="F7">${ic("newdir")}<span>${tr("Nová složka", "New folder")}</span><kbd>F7</kbd></button>
         <button class="btn fm-t" id="fmRename" title="F2">${ic("rename")}<span>${tr("Přejmenovat", "Rename")}</span><kbd>F2</kbd></button>
+        <button class="btn fm-t" id="fmLink" title="${tr("Odkaz ke stažení nebo schránka pro příjem souborů", "Download link or file drop box")}">${ic("link")}<span>${tr("Sdílet odkazem", "Share with a link")}</span></button>
         <button class="btn fm-t danger" id="fmDel" title="F8 / Delete">${ic("trash")}<span>${tr("Smazat", "Delete")}</span><kbd>F8</kbd></button>
         <span class="spacer"></span>
         <button class="btn sm fm-help" id="fmHelp" title="${tr("Co správce umí a jak se ovládá", "What the manager can do and how to use it")}">${ic("help", "sm")} ${tr("Nápověda", "Help")}</button>
@@ -91,6 +92,7 @@ function fmDraw() {
   $("#fmMkdir").onclick = fmMkdir;
   $("#fmRename").onclick = fmRename;
   $("#fmDel").onclick = fmDelete;
+  $("#fmLink").onclick = () => { const x = fmPicked()[0]; if (x) linkDialog(FM.panes[FM.act].path + "/" + x.name, !!x.dir); };
   $("#fmSwap").onclick = () => { FM.panes.reverse(); FM.data.reverse(); fmSave(); [0, 1].forEach(fmDrawPane); fmTools(); fmFocus(); };
   $("#fmSame").onclick = async () => { const o = fmOther(); FM.panes[o].path = FM.panes[FM.act].path; FM.panes[o].filter = ""; await fmLoad(o); fmDrawPane(o); fmTools(); fmFocus(); };
   $("#fmRefresh").onclick = () => fmReload().then(fmFocus);
@@ -271,6 +273,7 @@ function fmTools() {
   $("#fmMkdir").disabled = !P.path || ro;
   $("#fmRename").disabled = picked.length !== 1 || ro || anyDs;
   $("#fmDel").disabled = !picked.length || ro || anyDs;
+  if ($("#fmLink")) $("#fmLink").disabled = picked.length !== 1 || picked[0].name === "..";
 }
 
 // ------------------------------------------------------------ akce
