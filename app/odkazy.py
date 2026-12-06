@@ -203,14 +203,20 @@ T = {
            "busy": "Příliš mnoho pokusů – zkuste to za chvíli.", "dl": "Stáhnout", "zip": "Stáhnout vše (ZIP)",
            "folder": "Složka", "empty": "Složka je prázdná.", "up_h": "Pošlete soubory", "up_t": "Přetáhněte soubory sem nebo je vyberte.",
            "up_b": "Vybrat soubory", "up_note": "Soubory uvidí jen majitel NASu. Nahrané soubory ani obsah složky tu neuvidíte.",
-           "up_lim": "Max. velikost souboru", "up_left": "zbývá", "done": "hotovo", "err": "chyba", "sent": "Odesláno",
+           "up_lim": "Max. velikost souboru", "up_left": "zbývá", "done": "hotovo", "err": "Chyba", "sent": "Odesláno a uloženo",
+           "wait": "čeká ve frontě", "saving": "ukládám na NAS…", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
+           "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, nepovedlo se {bad} – zkuste je poslat znovu",
+           "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
            "by": "Sdíleno přes Holbox NAS", "up": "Nahoru", "valid": "Platí do"},
     "en": {"bad": "Link not valid", "bad_t": "The link does not exist, has expired, was cancelled or its download limit was reached.",
            "pw": "This link is password protected", "pw_b": "Continue", "pw_bad": "Wrong password.", "pw_lbl": "Password",
            "busy": "Too many attempts – try again later.", "dl": "Download", "zip": "Download all (ZIP)",
            "folder": "Folder", "empty": "The folder is empty.", "up_h": "Send files", "up_t": "Drag files here or choose them.",
            "up_b": "Choose files", "up_note": "Only the NAS owner sees the files. You will not see uploaded files or the folder content here.",
-           "up_lim": "Max. file size", "up_left": "left", "done": "done", "err": "error", "sent": "Sent",
+           "up_lim": "Max. file size", "up_left": "left", "done": "done", "err": "Error", "sent": "Sent and saved",
+           "wait": "waiting in queue", "saving": "saving to the NAS…", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
+           "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, {bad} failed – try sending them again",
+           "leave": "Files are still being sent – closing the page stops the upload.",
            "by": "Shared via Holbox NAS", "up": "Up", "valid": "Valid until"},
 }
 CSS = """*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1726;color:#e6ebf5}
@@ -224,8 +230,8 @@ table{width:100%;border-collapse:collapse;margin-top:12px}td{padding:8px 6px;bor
 td.n{text-align:right;white-space:nowrap;opacity:.75;font-size:13px}a{color:#8fb3ff}
 input[type=password]{width:100%;padding:11px;border-radius:10px;border:1px solid #33456a;background:#0f1726;color:#e6ebf5;font-size:15px;margin:8px 0 14px}
 .dz{border:2px dashed #33456a;border-radius:14px;padding:34px 16px;text-align:center;margin:14px 0}.dz.on{border-color:#2f6bff;background:#1a2a4d}
-.f{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #26344f;font-size:14px}.f i{font-style:normal;opacity:.75;white-space:nowrap}
-.bar{height:6px;background:#26344f;border-radius:4px;overflow:hidden;margin-top:4px}.bar>div{height:100%;background:#2f6bff;width:0}
+.f{padding:10px 0;border-top:1px solid #26344f;font-size:14px}.fh{display:flex;justify-content:space-between;gap:10px}.fn{word-break:break-all}.f i{font-style:normal;opacity:.75;white-space:nowrap}.fs{margin-top:4px}\n.sum{margin:14px 0;padding:14px;border-radius:12px;background:#1a2a4d;font-size:15px}.sum.ok{background:#173d2a;color:#7ee2a8;font-weight:600}.sum.bad{background:#4a1f25;color:#ffb3b3;font-weight:600}
+.bar{height:10px;background:#26344f;border-radius:6px;overflow:hidden;margin-top:6px}.bar.big{height:14px}.bar>div{height:100%;background:#2f6bff;width:0;transition:width .3s}
 .e{color:#ff8a8a}.ok{color:#7ee2a8}.ft{text-align:center;opacity:.45;font-size:12px;margin-top:22px}"""
 
 
@@ -575,25 +581,43 @@ class H(BaseHTTPRequestHandler):
             lim.append(f"{t['up_left']}: {fmt_bytes(max(0, link['max_total'] - c.get('up_bytes', 0)))}")
         body = (f"<div class='c'><h1>📥 {html.escape(link.get('name') or t['up_h'])}</h1><p class='m'>{t['up_note']}</p>{exp_line(link, L)}"
                 f"<div class='dz' id='dz'><p>{t['up_t']}</p><input type='file' id='fi' multiple hidden>"
-                f"<button class='b' id='pick' type='button'>{t['up_b']}</button><p class='m'>{' · '.join(lim)}</p></div><div id='list'></div></div>")
-        js = ("const U=" + json.dumps(f"/s/{link['id']}/up") + ",TX=" + json.dumps({k: t[k] for k in ('done', 'err', 'sent')}, ensure_ascii=False) + ";"
-              "const $=s=>document.querySelector(s),q=[];let busy=false;"
-              "function fb(n){const u=['B','kB','MB','GB','TB'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return (i?n.toFixed(1):n)+' '+u[i]}"
-              "function add(fs){for(const f of fs){const r=document.createElement('div');r.className='f';"
-              "r.innerHTML='<span></span><i>'+fb(f.size)+'</i>';r.firstChild.textContent=f.name;const b=document.createElement('div');"
-              "b.className='bar';b.innerHTML='<div></div>';r.appendChild(b);$('#list').appendChild(r);q.push({f,r})}run()}"
-              "function run(){if(busy||!q.length)return;busy=true;const {f,r}=q.shift();const x=new XMLHttpRequest();"
-              "x.open('PUT',U+'?name='+encodeURIComponent(f.name));x.setRequestHeader('X-Holbox','1');"
-              "x.upload.onprogress=e=>{if(e.lengthComputable)r.querySelector('.bar>div').style.width=(e.loaded*100/e.total)+'%'};"
-              "x.onload=()=>{let m='';try{m=JSON.parse(x.responseText).error||''}catch(e){}"
-              "const i=r.querySelector('i');if(x.status==200){i.textContent='✓ '+TX.sent;i.className='ok'}else{i.textContent=TX.err+(m?': '+m:'');i.className='e'}"
-              "r.querySelector('.bar').remove();busy=false;run()};"
-              "x.onerror=()=>{const i=r.querySelector('i');i.textContent=TX.err;i.className='e';busy=false;run()};x.send(f)}"
-              "$('#pick').onclick=()=>$('#fi').click();$('#fi').onchange=e=>{add(e.target.files);e.target.value=''};"
-              "const dz=$('#dz');['dragenter','dragover'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.add('on')}));"
-              "['dragleave','drop'].forEach(k=>dz.addEventListener(k,e=>{e.preventDefault();dz.classList.remove('on')}));"
-              "dz.addEventListener('drop',e=>add([...e.dataTransfer.files].filter(f=>f.size||f.type)));")
+                f"<button class='b' id='pick' type='button'>{t['up_b']}</button><p class='m'>{' · '.join(lim)}</p></div>"
+                f"<div id='sum' class='sum' hidden></div><div id='list'></div></div>")
+        tx = {k: t[k] for k in ("err", "sent", "wait", "saving", "left", "sending", "of", "all_ok", "some_bad", "leave", "files")}
+        js = ("const U=" + json.dumps(f"/s/{link['id']}/up") + ",TX=" + json.dumps(tx, ensure_ascii=False) + ";" + UP_JS)
         page(self, L, body, script=js)
+
+
+UP_JS = r"""
+const $=s=>document.querySelector(s),q=[],all=[],T0=document.title;let busy=false,cur=null;
+function fb(n){const u=['B','kB','MB','GB','TB'];let i=0;while(n>=1000&&i<4){n/=1000;i++}return (i?n.toFixed(1).replace('.',','):n)+' '+u[i]}
+function ft(s){s=Math.round(s);return s<60?s+' s':s<3600?Math.floor(s/60)+' min '+(s%60)+' s':Math.floor(s/3600)+' h '+Math.floor(s%3600/60)+' min'}
+function add(fs){for(const f of fs){const r=document.createElement('div');r.className='f';
+ r.innerHTML='<div class="fh"><span class="fn"></span><i></i></div><div class="bar"><div></div></div><div class="fs m"></div>';
+ r.querySelector('.fn').textContent=f.name;r.querySelector('i').textContent=fb(f.size);r.querySelector('.fs').textContent=TX.wait;
+ $('#list').appendChild(r);const it={f,r,st:'wait'};q.push(it);all.push(it)}sum();run()}
+function sum(){const el=$('#sum'),n=all.length,ok=all.filter(x=>x.st=='ok').length,bad=all.filter(x=>x.st=='bad').length;
+ el.hidden=!n;if(!n)return;
+ if(busy||q.length){const tot=all.reduce((a,x)=>a+x.f.size,0),done=all.reduce((a,x)=>a+(x.st=='ok'||x.st=='bad'?x.f.size:x.st=='up'?(x.ld||0):0),0),p=tot?Math.floor(done*100/tot):0;
+  el.className='sum';el.innerHTML='<b></b><div class="bar big"><div></div></div>';el.querySelector('b').textContent=TX.sending+' '+(ok+bad+1)+' '+TX.of+' '+n+' – '+p+' %';
+  el.querySelector('.bar>div').style.width=p+'%';document.title=p+' % – '+T0}
+ else{el.className='sum '+(bad?'bad':'ok');el.textContent=bad?TX.some_bad.replace('{ok}',ok).replace('{bad}',bad):'✓ '+TX.all_ok+' ('+ok+' '+TX.files[ok==1?0:ok>=2&&ok<=4?1:2]+')';document.title=(bad?'⚠ ':'✓ ')+T0}}
+function fin(it,ok,msg){const r=it.r;it.st=ok?'ok':'bad';r.querySelector('.bar').remove();const s=r.querySelector('.fs');
+ s.textContent=ok?'✓ '+TX.sent:TX.err+(msg?': '+msg:'');s.className='fs '+(ok?'ok':'e');busy=false;cur=null;sum();run()}
+function run(){if(busy||!q.length)return;busy=true;const it=q.shift();cur=it;it.st='up';const {f,r}=it,x=new XMLHttpRequest(),t0=Date.now(),s=r.querySelector('.fs');
+ x.open('PUT',U+'?name='+encodeURIComponent(f.name));x.setRequestHeader('X-Holbox','1');
+ x.upload.onprogress=e=>{if(!e.lengthComputable)return;it.ld=e.loaded;const p=e.loaded*100/e.total,sec=(Date.now()-t0)/1000,v=e.loaded/Math.max(sec,.1);
+  r.querySelector('.bar>div').style.width=p+'%';
+  s.textContent=e.loaded>=e.total?TX.saving:Math.floor(p)+' % · '+fb(e.loaded)+' / '+fb(e.total)+' · '+fb(v)+'/s'+(sec>2?' · '+TX.left+' '+ft((e.total-e.loaded)/v):'');sum()};
+ x.onload=()=>{let m='';try{m=JSON.parse(x.responseText).error||''}catch(e){}fin(it,x.status==200,m||(x.status==200?'':'HTTP '+x.status))};
+ x.onerror=()=>fin(it,false,'');s.textContent='0 %';x.send(f)}
+$('#pick').onclick=()=>$('#fi').click();$('#fi').onchange=e=>{add(e.target.files);e.target.value=''};
+const dz=$('#dz');
+['dragenter','dragover'].forEach(k=>document.addEventListener(k,e=>{e.preventDefault();dz.classList.add('on')}));
+['dragleave','drop'].forEach(k=>document.addEventListener(k,e=>{e.preventDefault();if(k=='drop'||!e.relatedTarget)dz.classList.remove('on')}));
+document.addEventListener('drop',e=>add([...e.dataTransfer.files].filter(f=>f.size||f.type)));
+addEventListener('beforeunload',e=>{if(busy||q.length){e.preventDefault();e.returnValue=TX.leave;return TX.leave}});
+"""
 
 
 class _Chunked:
