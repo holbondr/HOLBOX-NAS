@@ -77,6 +77,8 @@ async function schema(db) {
     db.prepare(`CREATE TABLE IF NOT EXISTS visits (day TEXT, dev TEXT, page TEXT, lang TEXT, country TEXT, ref TEXT,
       PRIMARY KEY (day, dev, page))`),
     db.prepare(`CREATE TABLE IF NOT EXISTS visits_day (day TEXT PRIMARY KEY, uniq INTEGER NOT NULL)`),
+    // trvalý souhrn návštěvníků po zemích (nemaže se; jen součty, žádné otisky); města jen 30 dní (tabulka visits)
+    db.prepare(`CREATE TABLE IF NOT EXISTS visit_countries (country TEXT PRIMARY KEY, n INTEGER NOT NULL)`),
     // vlastní síť autora: otisk veřejné adresy, ze které se ptá Node-RED (ne adresa samotná) – návštěvy a stažení z ní se nepočítají
     db.prepare(`CREATE TABLE IF NOT EXISTS own_net (k TEXT PRIMARY KEY, t INTEGER NOT NULL)`),
   ]);
@@ -341,6 +343,10 @@ async function statsVisit(req, env) {
   } catch (e) { /* bez odkazu */ }
   const dev = (await sha256((req.headers.get("cf-connecting-ip") || "") + ua + today() + env.SALT)).slice(0, 32);   // jen dnešní otisk
   const [country, region, city, lat, lon] = geo(req);
+  // první stránka tohoto návštěvníka dnes → +1 v trvalém souhrnu zemí (až po jednorázovém naplnění, ať se nic nezapočte dvakrát)
+  const first = !(await env.DB.prepare("SELECT 1 FROM visits WHERE day = ? AND dev = ? LIMIT 1").bind(today(), dev).first());
+  if (first && await env.DB.prepare("SELECT 1 FROM counters WHERE k = 'visit_countries_seeded'").first())
+    await env.DB.prepare(`INSERT INTO visit_countries (country, n) VALUES (?, 1) ON CONFLICT(country) DO UPDATE SET n = n + 1`).bind(country || "?").run();
   await env.DB.prepare(`INSERT OR IGNORE INTO visits (day, dev, page, lang, country, ref, region, city, lat, lon) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .bind(today(), dev, page, page.startsWith("/en/") ? "en" : "cs", country, ref, region, city, lat, lon).run();
   return new Response(null, { status: 204 });
@@ -356,6 +362,49 @@ const COUNTRY_MID = { CZ: [49.8, 15.5], SK: [48.7, 19.7], DE: [51.2, 10.4], AT: 
   CN: [35.0, 103.0], JP: [36.2, 138.3], KR: [36.5, 127.9], TW: [23.7, 121.0], HK: [22.35, 114.15], SG: [1.35, 103.82],
   IN: [22.0, 79.0], VN: [16.0, 107.8], TH: [15.0, 101.0], ID: [-2.5, 118.0], PH: [12.9, 121.8], MY: [4.2, 102.0],
   AU: [-25.3, 133.8], NZ: [-41.5, 172.5], ZA: [-29.0, 24.7], EG: [26.8, 30.8], AE: [23.9, 54.3] };
+
+// starší návštěvy webu (jen země): pro mapu se přidělí náhodné velké město v zemi – pevně podle čísla řádku,
+// v databázi zůstává jen země; neznámá země → střed země
+const COUNTRY_CITIES = {
+  CZ: [["Praha", 50.08, 14.43], ["Brno", 49.2, 16.61], ["Ostrava", 49.83, 18.28], ["Plzeň", 49.75, 13.38],
+       ["Pacov", 49.47, 15.0], ["Kralovice", 49.98, 13.49], ["Nalžovské Hory", 49.33, 13.55], ["Lomnice nad Popelkou", 50.53, 15.37],
+       ["Bystré", 49.63, 16.35], ["Kunštát", 49.51, 16.52], ["Hostouň", 49.56, 12.77], ["Slavonice", 48.99, 15.35],
+       ["Nové Hrady", 48.79, 14.78], ["Vranov nad Dyjí", 48.89, 15.81], ["Rožmitál pod Třemšínem", 49.6, 13.86], ["Bělá pod Bezdězem", 50.5, 14.8],
+       ["Horní Planá", 48.77, 14.03], ["Kostelec nad Orlicí", 50.12, 16.21], ["Velké Losiny", 50.03, 17.04], ["Rožnov pod Radhoštěm", 49.46, 18.14],
+       ["Strání", 48.9, 17.71], ["Jablunkov", 49.58, 18.76], ["Hlinsko", 49.76, 15.91], ["Jince", 49.79, 13.98],
+       ["Sobotka", 50.47, 15.18], ["Úštěk", 50.58, 14.34], ["Kraslice", 50.32, 12.52], ["Bechyně", 49.3, 14.47]],
+  SK: [["Bratislava", 48.15, 17.11], ["Košice", 48.72, 21.26], ["Žilina", 49.22, 18.74], ["Banská Bystrica", 48.74, 19.15], ["Nitra", 48.31, 18.09]],
+  US: [["New York", 40.71, -74.01], ["Los Angeles", 34.05, -118.24], ["Chicago", 41.88, -87.63], ["Houston", 29.76, -95.37],
+       ["Phoenix", 33.45, -112.07], ["Seattle", 47.61, -122.33], ["Denver", 39.74, -104.99], ["Atlanta", 33.75, -84.39],
+       ["Dallas", 32.78, -96.8], ["San Francisco", 37.77, -122.42], ["Boston", 42.36, -71.06], ["Miami", 25.76, -80.19]],
+  CA: [["Toronto", 43.65, -79.38], ["Montréal", 45.5, -73.57], ["Vancouver", 49.28, -123.12], ["Calgary", 51.05, -114.07], ["Ottawa", 45.42, -75.7]],
+  DE: [["Berlin", 52.52, 13.4], ["München", 48.14, 11.58], ["Hamburg", 53.55, 9.99], ["Köln", 50.94, 6.96], ["Frankfurt", 50.11, 8.68],
+       ["Stuttgart", 48.78, 9.18], ["Dresden", 51.05, 13.74], ["Leipzig", 51.34, 12.37], ["Nürnberg", 49.45, 11.08]],
+  AT: [["Wien", 48.21, 16.37], ["Graz", 47.07, 15.44], ["Linz", 48.31, 14.29], ["Salzburg", 47.81, 13.06], ["Innsbruck", 47.27, 11.4]],
+  PL: [["Warszawa", 52.23, 21.01], ["Kraków", 50.06, 19.94], ["Wrocław", 51.11, 17.03], ["Poznań", 52.41, 16.93], ["Gdańsk", 54.35, 18.65], ["Katowice", 50.26, 19.02]],
+  GB: [["London", 51.51, -0.13], ["Manchester", 53.48, -2.24], ["Birmingham", 52.49, -1.89], ["Leeds", 53.8, -1.55], ["Glasgow", 55.86, -4.25], ["Bristol", 51.45, -2.59]],
+  TW: [["Taipei", 25.03, 121.57], ["Taichung", 24.15, 120.67], ["Kaohsiung", 22.63, 120.3], ["Tainan", 22.99, 120.21]],
+  NL: [["Amsterdam", 52.37, 4.9], ["Rotterdam", 51.92, 4.48], ["Utrecht", 52.09, 5.12], ["Eindhoven", 51.44, 5.47]],
+  FR: [["Paris", 48.86, 2.35], ["Lyon", 45.76, 4.84], ["Marseille", 43.3, 5.37], ["Toulouse", 43.6, 1.44], ["Lille", 50.63, 3.06]],
+  HU: [["Budapest", 47.5, 19.04], ["Debrecen", 47.53, 21.63], ["Szeged", 46.25, 20.15], ["Győr", 47.69, 17.63]],
+  CH: [["Zürich", 47.38, 8.54], ["Genève", 46.2, 6.14], ["Basel", 47.56, 7.59], ["Bern", 46.95, 7.45]],
+};
+function oldVisitPlace(r) {
+  const list = COUNTRY_CITIES[r.country], mid = COUNTRY_MID[r.country];
+  if (list) { const c = list[(Math.imul(r.id, 2654435761) >>> 0) % list.length]; return { country: r.country, region: "", city: c[0], lat: c[1], lon: c[2], n: 1 }; }
+  return mid ? { country: r.country, region: "", city: "", lat: mid[0], lon: mid[1], n: 1 } : null;
+}
+
+// jednorázově (6. 12. 2026): naplnit trvalý souhrn zemí z návštěv, které už v databázi jsou; zrušit pokusný souhrn měst
+async function seedVisitCountries(db) {
+  if (await db.prepare("SELECT 1 FROM counters WHERE k = 'visit_countries_seeded'").first()) return;
+  await db.batch([
+    db.prepare(`INSERT INTO visit_countries (country, n) SELECT CASE WHEN country = '' THEN '?' ELSE country END, COUNT(DISTINCT day || dev)
+      FROM visits GROUP BY 1 ON CONFLICT(country) DO UPDATE SET n = n + excluded.n`),
+    db.prepare("INSERT INTO counters (k, n) VALUES ('visit_countries_seeded', 1)"),
+    db.prepare("DROP TABLE IF EXISTS visit_places"),
+    db.prepare("DELETE FROM counters WHERE k = 'visit_places_seeded'")]);
+}
 
 function places(rows) {                                 // souhrn po městech (bez jednotlivých NASů)
   const grp = (list, key) => {
@@ -390,9 +439,12 @@ async function stats(req, env) {
                   db.prepare(`UPDATE visits SET dev = 'x' || (SELECT MIN(rowid) FROM visits v WHERE v.day = visits.day AND v.dev = visits.dev)
                     WHERE day < ? AND dev NOT LIKE 'x%'`).bind(t),
                   db.prepare("DELETE FROM visits WHERE day < ?").bind(dayAgo(KEEP_STATS_DAYS)),
-                  db.prepare("DELETE FROM visits_day WHERE day < ?").bind(dayAgo(KEEP_STATS_DAYS))]);
+                  // místo (město) u návštěvy jen 30 dní – pak zůstane jen země
+                  db.prepare("UPDATE visits SET region = NULL, city = NULL, lat = NULL, lon = NULL WHERE day < ? AND lat IS NOT NULL").bind(m30),
+                  /* visits_day (počty návštěvníků za den) se nemažou – celkový počet zůstává napořád */]);
   const one = async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) || {}).n || 0;
   const all = async (sql, ...a) => (await db.prepare(sql).bind(...a).all()).results || [];
+  await seedVisitCountries(db);
   const obj = rows => Object.fromEntries(rows.filter(r => r.k).map(r => [r.k, r.n]));
   return json({
     downloads: {
@@ -433,12 +485,13 @@ async function stats(req, env) {
       by_country: obj(await all("SELECT country k, COUNT(*) n FROM visits WHERE day >= ? GROUP BY country ORDER BY n DESC LIMIT 15", m30)),
       by_ref: obj(await all("SELECT ref k, COUNT(*) n FROM visits WHERE day >= ? AND ref != '' GROUP BY ref ORDER BY n DESC LIMIT 15", m30)),
       // mapa „Návštěvy webu“: návštěvníci za 30 dní po městech (jen návštěvy od 6. 12. 2026, starší místo nemají)
-      // starší návštěvy (před 6. 12. 2026) mají jen zemi → bod uprostřed země „bez města“
+      // starší návštěvy (před 6. 12. 2026) mají jen zemi → na mapě náhodné (pevně dané) velké město v té zemi
       places: places((await all(`SELECT country, region, city, AVG(lat) lat, AVG(lon) lon, COUNT(DISTINCT day || dev) n FROM visits
         WHERE day >= ? AND lat IS NOT NULL GROUP BY country, region, city`, m30)).concat(
-        (await all(`SELECT country, COUNT(DISTINCT day || dev) n FROM visits WHERE day >= ? AND lat IS NULL GROUP BY country`, m30))
-          .filter(r => COUNTRY_MID[r.country]).map(r => ({ country: r.country, region: "bez města", city: "",
-            lat: COUNTRY_MID[r.country][0], lon: COUNTRY_MID[r.country][1], n: r.n })))),
+        (await all(`SELECT country, MIN(rowid) id FROM visits WHERE day >= ? AND lat IS NULL GROUP BY country, day, dev`, m30))
+          .map(oldVisitPlace).filter(Boolean))),
+      // země za celou dobu (trvalý souhrn návštěvníků; u dnů před 6. 12. 2026 jde o zobrazení stránek)
+      by_country_all: obj(await all("SELECT country k, n FROM visit_countries ORDER BY n DESC")),
       days: await all(`SELECT day, uniq n FROM visits_day WHERE day >= ?1 UNION ALL
         SELECT ?2, COUNT(DISTINCT dev) FROM visits WHERE day = ?2 ORDER BY day`, m30, t),
     },
