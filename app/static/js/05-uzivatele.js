@@ -229,7 +229,7 @@ pages.update = async quiet => {
         <dt>Aktualizační server</dt><dd>${!u.repo_set ? `<span class="badge warn">nenastaven</span>` : u.repo_ok ? `<span class="badge ok" title="Aktualizační server odpovídá">DOSTUPNÝ</span>` : `<span class="badge bad" title="Aktualizační server teď neodpovídá – je NAS připojený k internetu?">NEDOSTUPNÝ</span>`}</dd>
         <dt>${tr("Poslední kontrola", "Last checked")}</dt><dd>${u.last_check ? dt(u.last_check) : "–"}</dd></dl>
         <div class="row block"><button class="btn" id="updCheck">Zkontrolovat aktualizace</button>
-        <button class="btn primary" id="updGo" ${u.update && !u.running ? "" : "disabled"}>Aktualizovat na ${esc(u.candidate || "")}</button></div></div>
+        <button class="btn primary" id="updGo" ${u.update && !u.running ? "" : "disabled"}>${u.update ? "Aktualizovat na " + esc(u.candidate || "") : tr("Máš nejnovější verzi", "You have the latest version")}</button></div></div>
       <div class="card"><div class="card-head"><h2>Systém Debian</h2>${u.os_updates.length ? `<span class="badge warn">${u.os_updates.length} aktualizací</span>` : `<span class="badge ok">aktuální</span>`}</div>
         <p class="muted">${u.os_updates.length ? "Čekající balíčky: " + esc(u.os_updates.slice(0, 12).join(", ")) + (u.os_updates.length > 12 ? " …" : "") : "Všechny balíčky systému jsou aktuální."}</p>
         ${(() => { const n = u.os_updates.length + (u.update ? 1 : 0);   // zelená = vše aktuální, oranžová = čekají aktualizace
