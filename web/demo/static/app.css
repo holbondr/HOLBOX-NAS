@@ -1397,3 +1397,24 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ad-it:hover { border-color: var(--accent); }
 .ad-names { display: flex; flex-wrap: wrap; gap: 6px; }
 .ad-list { line-height: 1.7; padding-left: 18px; margin: 0 0 10px; }
+
+/* odkazy ke sdílení */
+.lk-url { margin: 12px 0; } .lk-url input { flex: 1; font-family: ui-monospace, monospace; font-size: 12.5px; }
+.lk-qr svg { width: 148px; height: 148px; margin-top: 8px; background: #fff; padding: 6px; border-radius: 8px; }
+
+/* analyzátor místa */
+.sp-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 0 4px; font-size: 13px; color: var(--muted); align-items: center; }
+.sp-legend b { color: var(--text); font-weight: 600; } .sp-legend .sw { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.sp-snapnote { margin-top: 10px; }
+.sp-tabs { flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.sp-tm { position: relative; width: 100%; border-radius: 10px; overflow: hidden; background: var(--panel2); margin: 10px 0 4px; }
+.sp-tmc { position: absolute; box-sizing: border-box; border: 1px solid rgba(0,0,0,.35); padding: 5px 7px; overflow: hidden; color: #fff; font-size: 12px; line-height: 1.25; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+.sp-tmc.dir { cursor: pointer; } .sp-tmc.dir:hover { filter: brightness(1.15); outline: 2px solid #fff; outline-offset: -2px; }
+.sp-tmc b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .sp-tmc small { opacity: .85; }
+.sp-tmh { font-size: 12px; margin: 0 0 10px; }
+.sp-meta { font-size: 12px; margin-top: 2px; } .sp-act { white-space: nowrap; text-align: right; width: 1%; } .sp-act .btn { padding: 4px 7px; }
+.sp-long { word-break: break-all; white-space: normal; font-size: 12.5px; }
+.sp-gone td { opacity: .45; } .sp-gone .sp-file { text-decoration: line-through; }
+.sp-dup { margin: 6px 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; } .sp-dup summary { cursor: pointer; padding: 4px 0; }
+.sp-free { margin-top: 14px; font-size: 13px; }
+.sp-body { max-height: 62vh; overflow: auto; }

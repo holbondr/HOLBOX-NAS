@@ -781,7 +781,7 @@ pages.space = async () => {
     const all = parts.concat([{ label: "volné", v: free, color: "var(--panel2)", free: true }]);
     const pct = v => (v / total * 100);
     return `<div class="card block"><div class="card-head"><h2>${poolTitle(pool)}</h2><div class="row">${layoutBadge(pool)}<span class="muted">${bytes(used)} z ${bytes(total)} využitelných (${cap(pool).pct} %)</span></div></div>
-      <div class="stack">${all.map(p => `<span title="${esc(p.label)}: ${bytes(p.v)}" style="width:${pct(p.v)}%;background:${p.color}"></span>`).join("")}</div>
+      ${spacePoolBar(pool, ds, total, used)}
       <div class="space-grid">
         <div class="donut-wrap"><canvas class="donut" data-pool="${esc(pool.name)}"></canvas><div class="donut-center"><b>${cap(pool).pct} %</b><small>obsazeno</small></div></div>
         <table class="space-table"><thead><tr><th>Co zabírá místo</th><th></th><th class="num">Velikost</th><th class="num">Podíl</th></tr></thead><tbody>
@@ -811,58 +811,21 @@ pages.space = async () => {
   $$("[data-explore]").forEach(b => b.onclick = () => spaceExplore(b.dataset.explore, b.dataset.lbl));
 };
 
-// Co zabírá místo uvnitř složky: rozbor na pozadí (space.py), procházení podsložek, největší soubory
-let spaceTimer = null;
-async function spaceExplore(ds, label, path = "") {
-  clearTimeout(spaceTimer);
-  const box = modal(`<h2 data-noi18n>${tr("Co zabírá místo", "What takes up space")} – ${esc(label || ds)}</h2><div class="empty">${tr("Načítám…", "Loading…")}</div>`, true);
-  const mid = box.dataset.mid;
-  let r;
-  try { r = await api(`/api/space/view?ds=${encodeURIComponent(ds)}&path=${encodeURIComponent(path)}`); }
-  catch (e) { if (box.dataset.mid === mid) box.innerHTML = `<h2>${tr("Co zabírá místo", "What takes up space")}</h2><div class="err">${esc(e.message)}</div><div class="modal-actions"><button class="btn" data-x>${tr("Zavřít", "Close")}</button></div>`, box.querySelector("[data-x]").onclick = closeModal; return; }
-  if (box.dataset.mid !== mid) return;
-  const fmtT = t => new Date(t * 1000).toLocaleString(LANG === "en" ? "en-GB" : "cs-CZ", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
-  const nf = n => (n || 0).toLocaleString(LANG === "en" ? "en-US" : "cs-CZ");
-  const nfiles = k => tr(czN(k, "soubor", "soubory", "souborů").replace(/^\d+/, nf(k)), `${nf(k)} ${k === 1 ? "file" : "files"}`);
-  const short = p => p.length <= 90 ? p : (q => q.length > 3 ? q[0] + "/…/" + q.slice(-2).join("/") : "…" + p.slice(-80))(p.split("/"));
-  const running = r.state === "running", n = r.node;
-  const head = running ? `<div class="notice info scanprog" data-noi18n><b>${tr("Prohledávám složku…", "Scanning the folder…")}</b> ${tr("zatím", "so far")} ${nfiles(r.files)}, ${bytes(r.bytes)}<div class="muted" style="font-size:12.5px">${tr("Běží na pozadí s nízkou prioritou – okno můžeš zavřít.", "Runs in the background at low priority – you can close this window.")}</div></div>`
-    : r.state === "error" ? `<div class="notice bad">${esc(r.error || "")}</div>` : "";
-  if (!n) {
-    box.innerHTML = `<h2 data-noi18n>${tr("Co zabírá místo", "What takes up space")} – ${esc(label || ds)}</h2>${head}
-      ${running ? "" : `<p data-noi18n>${tr("Holbox projde všechny soubory ve složce a ukáže, které podsložky a soubory zabírají nejvíc místa. U velké složky to může trvat i desítky minut, NAS mezitím normálně funguje.", "Holbox goes through all files in the folder and shows which subfolders and files take up the most space. For a large folder this can take tens of minutes; the NAS works normally meanwhile.")}</p>`}
-      <div class="err" id="spErr"></div><div class="modal-actions"><button class="btn" data-x>${tr("Zavřít", "Close")}</button>${running ? "" : `<button class="btn primary" id="spScan">${tr("Prohledat složku", "Scan the folder")}</button>`}</div>`;
-  } else {
-    const parts = path ? path.split("/") : [];
-    const crumbs = [`<a href="#" data-sp="">${esc(label || ds)}</a>`].concat(parts.map((x, i) => `<a href="#" data-sp="${esc(parts.slice(0, i + 1).join("/"))}">${esc(x)}</a>`)).join(" / ");
-    const max = Math.max(1, ...n.kids.map(k => k.s || 0), n.own, n.small);
-    const row = (icon, name, size, sub) => `<tr><td>${icon}<span class="sp-name">${name}</span>${sub ? ` <span class="muted">${sub}</span>` : ""}${size != null ? `<div class="sp-bar"><span style="width:${(size / max * 100).toFixed(1)}%"></span></div>` : ""}</td><td class="num">${size != null ? bytes(size) : ""}</td></tr>`;
-    const SHOW = 100, rest = n.kids.filter(k => k.ds === undefined).slice(SHOW);   // dlouhý seznam: 100 největších, zbytek jedním řádkem
-    const restS = rest.reduce((a, k) => a + k.s, 0);
-    const rows = n.kids.filter(k => !rest.includes(k)).map(k => k.ds !== undefined
-        ? row(ic("layers", "sm"), esc(k.n), null, k.ds ? `<a href="#" data-spds="${esc(k.ds)}">${tr("samostatná složka – prozkoumat", "separate folder – explore")}</a>` : tr("samostatná složka", "separate folder"))
-        : row(ic("folder", "sm"), `<a href="#" data-sp="${esc((path ? path + "/" : "") + k.n)}">${esc(k.n)}</a>`, k.s, nfiles(k.f)))
-      .concat(n.own > 0 ? [row(ic("file", "sm"), tr("soubory přímo v této složce", "files directly in this folder"), n.own, "")] : [])
-      .concat(rest.length ? [row(ic("folder", "sm"), tr(`a ${czN(rest.length, "další složka", "další složky", "dalších složek").replace(/^\d+/, nf(rest.length))}`, `and ${nf(rest.length)} more ${rest.length === 1 ? "folder" : "folders"}`), restS, "")] : [])
-      .concat(n.small > 0 ? [row(ic("folder", "sm"), tr("ostatní malé složky", "other small folders"), n.small, "")] : []).join("");
-    const files = (list, full) => list.length ? `<div class="table-wrap"><table><tbody>${list.map(([nm, b]) => `<tr><td class="sp-file" data-noi18n title="${esc(nm)}">${ic("file", "sm")}${esc(short(nm))}</td><td class="num">${bytes(b)}</td></tr>`).join("")}</tbody></table></div>` : `<p class="muted">${tr("žádné", "none")}</p>`;
-    box.innerHTML = `<h2 data-noi18n>${tr("Co zabírá místo", "What takes up space")} – ${esc(label || ds)}</h2>${head}
-      <p class="muted" data-noi18n>${tr(`Prohledáno ${fmtT(r.time)}`, `Scanned ${fmtT(r.time)}`)} · ${nfiles(r.all_files)} · ${bytes(r.total)}</p>
-      <div class="sp-crumbs" data-noi18n>${crumbs} <span class="muted">· ${bytes(n.s)}</span></div>
-      <div class="table-wrap block"><table class="sp-table"><tbody data-noi18n>${rows || `<tr><td class="muted">${tr("prázdná složka", "empty folder")}</td><td></td></tr>`}</tbody></table></div>
-      ${n.top.length ? `<h3 data-noi18n>${tr("Největší soubory v této složce", "Largest files in this folder")}</h3>${files(n.top)}` : ""}
-      ${r.top ? `<h3 data-noi18n>${tr("Největší soubory v celé složce", "Largest files in the whole folder")}</h3>${files(r.top, true)}` : ""}
-      <div class="err" id="spErr"></div><div class="modal-actions"><button class="btn" data-x>${tr("Zavřít", "Close")}</button>${running ? "" : `<button class="btn" id="spScan">${tr("Prohledat znovu", "Scan again")}</button>`}</div>`;
-  }
-  box.querySelector("[data-x]").onclick = () => { clearTimeout(spaceTimer); closeModal(); };
-  $$("[data-sp]", box).forEach(a => a.onclick = e => { e.preventDefault(); spaceExplore(ds, label, a.dataset.sp); });
-  $$("[data-spds]", box).forEach(a => a.onclick = e => { e.preventDefault(); spaceExplore(a.dataset.spds, a.dataset.spds.split("/").slice(1).join("/")); });
-  if ($("#spScan")) $("#spScan").onclick = async () => {
-    try { await api("/api/space/scan", { method: "POST", body: { ds } }); spaceExplore(ds, label, path); }
-    catch (e) { $("#spErr").textContent = e.message; }
-  };
-  if (running) spaceTimer = setTimeout(() => { if (box.dataset.mid === mid && !$("#modal").classList.contains("hidden")) spaceExplore(ds, label, path); }, 2500);
+// Přehled poolu jedním pruhem: data · zálohy od jiných Holboxů · snapshoty · virtuální disky · volno
+function spacePoolBar(pool, ds, total, used) {
+  const sum = f => ds.filter(f).reduce((a, d) => a + d.data, 0);
+  const data = sum(d => d.kind === "fs" && !d.pair), pair = sum(d => d.pair), virt = sum(d => d.kind === "zvol" && !d.pair);
+  const snaps = ds.reduce((a, d) => a + d.snap, 0), free = Math.max(0, total - used), meta = Math.max(0, used - data - pair - virt - snaps);
+  const cats = [[tr("Data", "Data"), data, "#3b82f6"], [tr("Zálohy od jiných Holboxů", "Backups from other Holboxes"), pair, "#8b5cf6"], [tr("Snapshoty", "Snapshots"), snaps, "#94a3b8"],
+    [tr("Virtuální disky", "Virtual disks"), virt, "#f59e0b"], [tr("Metadata ZFS", "ZFS metadata"), meta > total * .001 ? meta : 0, "#64748b"], [tr("Volno", "Free"), free, "var(--panel2)"]].filter(c => c[1] > 0);
+  const pct = v => v / total * 100;
+  const snapNote = snaps >= Math.max(1e9, used * .01) ? `<div class="notice info sp-snapnote">${ic("history", "sm")} ${tr(`Snapshoty drží <b>${bytes(snaps)}</b>, které už ve složkách nevidíte – smazané nebo přepsané soubory zůstávají ve snapshotech, dokud nevyprší. Proto smazáním souborů místo hned nepřibude.`,
+    `Snapshots hold <b>${bytes(snaps)}</b> you no longer see in the folders – deleted or overwritten files stay in snapshots until they expire. That is why deleting files doesn't free space right away.`)} <a href="#snapshots">${tr("Snapshoty →", "Snapshots →")}</a></div>` : "";
+  return `<div class="stack sp-pool">${cats.map(([l, v, c]) => `<span title="${esc(l)}: ${bytes(v)}" style="width:${pct(v)}%;background:${c}"></span>`).join("")}</div>
+    <div class="sp-legend" data-noi18n>${cats.map(([l, v, c]) => `<span><span class="sw" style="background:${c};${c.startsWith("var") ? "border:1px solid var(--line)" : ""}"></span>${esc(l)} <b>${bytes(v)}</b></span>`).join("<span class=\"muted\">·</span>")}</div>${snapNote}`;
 }
+
+// Co zabírá místo uvnitř složky (okno Prozkoumat): js/15-misto.js
 
 function vmwareNotice(disks) {                     // VMware bez disk.EnableUUID: disky bez sériového čísla (Úložiště i průvodce)
   return disks.some(d => d.vmware_noserial) ? `<div class="notice warn" style="margin-top:10px" data-noi18n>⚠️ ${tr("Holbox běží ve VMware a disky nemají sériové číslo – Holbox je pozná jen podle místa na řadiči disků (po přesunu disku na jiný řadič se pool nemusí sám připojit). Doporučujeme vypnout virtuální stroj a v jeho nastavení (Edit Settings → VM Options → Advanced → Configuration Parameters) přidat <code>disk.EnableUUID = TRUE</code>.",
