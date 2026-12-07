@@ -76,6 +76,8 @@ async function spDelete(full, size, back) {
   };
 }
 
+// koš sdílené složky (.recycle v kořeni) – srozumitelný název místo technického
+function spBin(name, path) { return !path && name === ".recycle" ? tr("Koš (smazané soubory)", "Recycle bin (deleted files)") : ""; }
 let spaceTimer = null;
 async function spaceExplore(ds, label, path = "", tab) {
   clearTimeout(spaceTimer);
@@ -117,13 +119,13 @@ async function spaceExplore(ds, label, path = "", tab) {
     const needRescan = `<p class="muted">${tr("Tenhle seznam přibyl v novější verzi – klikni na <b>Prohledat znovu</b>.", "This list was added in a newer version – click <b>Scan again</b>.")}</p>`;
     if (T === "map") {
       const parts = path ? path.split("/") : [];
-      const crumbs = [`<a href="#" data-sp="">${esc(label || ds)}</a>`].concat(parts.map((x, i) => `<a href="#" data-sp="${esc(parts.slice(0, i + 1).join("/"))}">${esc(x)}</a>`)).join(" / ");
+      const crumbs = [`<a href="#" data-sp="">${esc(label || ds)}</a>`].concat(parts.map((x, i) => `<a href="#" data-sp="${esc(parts.slice(0, i + 1).join("/"))}">${esc((!i && spBin(x, "")) || x)}</a>`)).join(" / ");
       const max = Math.max(1, ...n.kids.map(k => k.s || 0), n.own, n.small);
       const row = (icon, name, size, sub) => `<tr><td>${icon}<span class="sp-name">${name}</span>${sub ? ` <span class="muted">${sub}</span>` : ""}${size != null ? `<div class="sp-bar"><span style="width:${(size / max * 100).toFixed(1)}%"></span></div>` : ""}</td><td class="num">${size != null ? bytes(size) : ""}</td></tr>`;
       const SHOW = 100, rest = n.kids.filter(k => k.ds === undefined).slice(SHOW), restS = rest.reduce((a, k) => a + k.s, 0);
       const rows = n.kids.filter(k => !rest.includes(k)).map(k => k.ds !== undefined
           ? row(ic("layers", "sm"), esc(k.n), null, k.ds ? `<a href="#" data-spds="${esc(k.ds)}">${tr("samostatná složka – prozkoumat", "separate folder – explore")}</a>` : tr("samostatná složka", "separate folder"))
-          : row(ic("folder", "sm"), `<a href="#" data-sp="${esc((path ? path + "/" : "") + k.n)}">${esc(k.n)}</a>`, k.s, nfiles(k.f)))
+          : row(ic(spBin(k.n, path) ? "trash" : "folder", "sm"), `<a href="#" data-sp="${esc((path ? path + "/" : "") + k.n)}">${esc(spBin(k.n, path) || k.n)}</a>`, k.s, nfiles(k.f)))
         .concat(n.own > 0 ? [row(ic("file", "sm"), tr("soubory přímo v této složce", "files directly in this folder"), n.own, "")] : [])
         .concat(rest.length ? [row(ic("folder", "sm"), tr(`a ${czN(rest.length, "další složka", "další složky", "dalších složek").replace(/^\d+/, nf(rest.length))}`, `and ${nf(rest.length)} more ${rest.length === 1 ? "folder" : "folders"}`), restS, "")] : [])
         .concat(n.small > 0 ? [row(ic("folder", "sm"), tr("ostatní malé složky", "other small folders"), n.small, "")] : []).join("");
@@ -165,13 +167,13 @@ async function spaceExplore(ds, label, path = "", tab) {
     if (T === "map") {
       const el = $("#spTm"), W = el.clientWidth, H = Math.max(180, Math.min(320, W * 0.42));
       el.style.height = H + "px";
-      const items = n.kids.filter(k => k.s > 0).slice(0, 40).map((k, i) => ({ v: k.s, name: k.n, dir: true, c: PALETTE[i % PALETTE.length] }));
+      const items = n.kids.filter(k => k.s > 0).slice(0, 40).map((k, i) => ({ v: k.s, name: k.n, label: spBin(k.n, path), dir: true, c: PALETTE[i % PALETTE.length] }));
       const others = n.kids.filter(k => k.s > 0).slice(40).reduce((a, k) => a + k.s, 0) + n.small;
       if (n.own > 0) items.push({ v: n.own, name: tr("soubory v této složce", "files in this folder"), c: "#64748b" });
       if (others > 0) items.push({ v: others, name: tr("ostatní", "other"), c: "#475569" });
       items.sort((a, b) => b.v - a.v);
       el.innerHTML = tmLayout(items, 0, 0, W, H).map(b => `<div class="sp-tmc ${b.dir ? "dir" : ""}" style="left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;background:${b.c}"
-          ${b.dir ? `data-sp="${esc((path ? path + "/" : "") + b.name)}"` : ""} title="${esc(b.name)} – ${bytes(b.v)}">${b.w > 56 && b.h > 30 ? `<b data-noi18n>${esc(b.name)}</b><small>${bytes(b.v)}</small>` : ""}</div>`).join("") || `<div class="empty">${tr("prázdná složka", "empty folder")}</div>`;
+          ${b.dir ? `data-sp="${esc((path ? path + "/" : "") + b.name)}"` : ""} title="${esc(b.label || b.name)} – ${bytes(b.v)}">${b.w > 56 && b.h > 30 ? `<b data-noi18n>${esc(b.label || b.name)}</b><small>${bytes(b.v)}</small>` : ""}</div>`).join("") || `<div class="empty">${tr("prázdná složka", "empty folder")}</div>`;
     }
   }
   box.querySelector("[data-x]").onclick = () => { clearTimeout(spaceTimer); closeModal(); };
