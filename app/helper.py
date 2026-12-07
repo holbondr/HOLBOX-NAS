@@ -4502,7 +4502,7 @@ def op_links(q):
     raise Deny("neznámá akce")
 
 
-# antivirus pro schránky (ClamAV): instaluje se až po zapnutí; server odkazů posílá clamd otevřený soubor (FILDES),
+# antivirus pro schránky (ClamAV): instaluje se až po zapnutí; server odkazů posílá clamd obsah souboru (INSTREAM),
 # clamd tak nepotřebuje práva ke sdíleným složkám
 AV_INSTALL_UNIT = "archa-nas-av-install"
 AV_LOG = "/var/log/archa-nas-av-install.log"

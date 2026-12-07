@@ -39,11 +39,11 @@ ID_RE = re.compile(r"^[A-Za-z0-9_-]{20,40}\Z")
 CHUNK = 1 << 20
 FREE_RESERVE = 2 << 30                 # na poolu musí zůstat aspoň 2 GB volno
 NOTIFY_IDLE = 120                       # po 2 min bez dalšího nahrání / stažení se pošle jedno souhrnné upozornění
-FAIL_MAX, FAIL_WIN = 10, 900
+FAIL_MAX, FAIL_WIN = 10, 900                 # 10 špatných hesel z jedné adresy za 15 min → chvíli stop
 AV_SOCK = "/run/clamav/clamd.ctl"
 DRAIN_MAX = 256 << 20
 AV_TIMEOUT = 1800
-AV_MAX = 2000 * 1024 * 1024           # větší soubory clamd nezkontroluje (ClamAV umí nejvýš 2 GiB, MaxFileSize 2000M)            # 10 špatných hesel z jedné adresy za 15 min → chvíli stop
+AV_MAX = 2000 * 1024 * 1024           # větší soubory clamd nezkontroluje (ClamAV umí nejvýš 2 GiB, MaxFileSize 2000M)
 
 _conf = {"mt": None, "links": {}, "av": False}
 _state_lock = threading.Lock()
@@ -154,6 +154,8 @@ def resolve(link, rel):
     p = os.path.realpath(os.path.join(base, *parts))
     if not (p == base or p.startswith(base + "/")):
         return None
+    if p != base and any(not safe_name(x) for x in os.path.relpath(p, base).split("/")):
+        return None                                # symbolický odkaz uvnitř nevede do .zfs, koše ani skrytých souborů
     return p
 
 
@@ -335,6 +337,7 @@ class H(BaseHTTPRequestHandler):
     server_version = "Holbox"
     sys_version = ""
     protocol_version = "HTTP/1.1"
+    timeout = 120                              # nečinné / „slowloris“ spojení neblokuje vlákno navždy (Funnel jde bez nginx)
 
     def log_message(self, fmt, *a):          # do deníku bez IP a bez kódu odkazu (kód = klíč)
         pass
@@ -342,7 +345,9 @@ class H(BaseHTTPRequestHandler):
     def client_ip(self):
         ip = self.client_address[0]
         if ip in ("127.0.0.1", "::1"):
-            ip = (self.headers.get("X-Real-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip() or ip)
+            # nginx (LAN) posílá X-Real-IP; Funnel jde přímo sem a skutečnou adresu PŘIPOJÍ na konec X-Forwarded-For –
+            # první položky si může klient vymyslet (obcházení blokování hesla), proto jen poslední
+            ip = (self.headers.get("X-Real-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip() or ip)
         return ip
 
     def route(self):
