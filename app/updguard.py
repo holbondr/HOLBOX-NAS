@@ -110,10 +110,11 @@ PAGES = ("/api/overview", "/api/storage", "/api/disks/health", "/api/usage", "/a
          "/api/users", "/api/snapshots", "/api/backup", "/api/apps", "/api/net", "/api/events",
          "/api/update/rollback", "/api/system/states", "/api/telegram", "/api/mail", "/api/2fa", "/api/tls",
          "/api/update", "/api/power", "/api/about", "/api/audit", "/api/pools/labels", "/api/pool/importable",
-         "/api/ups", "/api/iscsi")
+         "/api/ups", "/api/iscsi", "/api/links")
 # stránky přidané později – starší verze (návrat zpět) je nemají, tak se u nich nezkouší
 PAGE_SINCE = {"/api/ups": "1.27.0", "/api/iscsi": "1.28.0", "/api/update": "1.28.5", "/api/power": "1.28.5",
-              "/api/about": "1.28.5", "/api/audit": "1.28.5", "/api/pools/labels": "1.28.5", "/api/pool/importable": "1.28.5"}
+              "/api/about": "1.28.5", "/api/audit": "1.28.5", "/api/pools/labels": "1.28.5", "/api/pool/importable": "1.28.5",
+              "/api/links": "1.67.0"}
 
 
 def probe_pages(version=None):

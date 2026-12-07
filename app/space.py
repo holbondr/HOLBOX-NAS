@@ -202,10 +202,19 @@ def file_ext(name):
     return parts[-1] if len(parts) > 1 and parts[0] != "" or len(parts) > 2 else ""
 
 
+def ropen(path):
+    """Soubor ke čtení (rozbor běží jako root): ne symbolický odkaz ani roura, které tam mezitím někdo podstrčil."""
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise OSError("není obyčejný soubor")
+    return os.fdopen(fd, "rb", buffering=0)
+
+
 def sample(path, size):
     """Začátek a konec souboru – rychlé síto před celým kontrolním součtem."""
     h = hashlib.blake2b(digest_size=16)
-    with open(path, "rb", buffering=0) as f:
+    with ropen(path) as f:
         h.update(f.read(SAMPLE))
         if size > 2 * SAMPLE:
             f.seek(size - SAMPLE)
@@ -215,7 +224,7 @@ def sample(path, size):
 
 def full(path, prog):
     h = hashlib.blake2b(digest_size=20)
-    with open(path, "rb", buffering=0) as f:
+    with ropen(path) as f:
         while True:
             b = f.read(1 << 20)
             if not b:
