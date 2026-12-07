@@ -256,7 +256,8 @@ T = {
            "virus": "Soubor obsahuje virus – nebyl přijat", "too_big": "soubor je větší než povolených", "full": "schránka je plná – zbývá jen", "conn": "spojení se přerušilo", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "nowrite": "NAS teď nemůže soubory uložit – dejte prosím vědět majiteli", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
            "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, neodesláno {bad} – důvod je u souboru",
            "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
-           "by": "Sdíleno přes Holbox NAS", "about": "NAS na vlastním PC – sdílení souborů, zálohy a ochrana dat v přehledné správě.",
+           "by": "Sdíleno přes HOLBOX™ NAS", "about": "Domácí NAS, který se o sebe postará sám – sdílení souborů, zálohy a ochrana dat v přehledné správě.",
+           "tm": "HOLBOX™ je ochranná známka Ondřeje Holby (přihláška ÚPV O-616129).",
            "more": "Více na www.holbox.cz", "web": "https://holbox.cz/", "up": "Nahoru", "valid": "Platí do"},
     "en": {"bad": "Link not valid", "bad_t": "The link does not exist, has expired, was cancelled or its download limit was reached.",
            "pw": "This link is password protected", "pw_b": "Continue", "pw_bad": "Wrong password.", "pw_lbl": "Password",
@@ -268,7 +269,8 @@ T = {
            "virus": "The file contains a virus – not accepted", "too_big": "the file is larger than the allowed", "full": "the drop box is full – only left:", "conn": "the connection was interrupted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "nowrite": "the NAS cannot save files right now – please let the owner know", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
            "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, not sent {bad} – the reason is shown next to the file",
            "leave": "Files are still being sent – closing the page stops the upload.",
-           "by": "Shared via Holbox NAS", "about": "A NAS on your own PC – file sharing, backups and data protection in a clear web interface.",
+           "by": "Shared via HOLBOX™ NAS", "about": "A home NAS that takes care of itself – file sharing, backups and data protection in a clear web interface.",
+           "tm": "HOLBOX™ is a trademark of Ondrej Holba (Czech application O-616129).",
            "more": "More at www.holbox.cz", "web": "https://holbox.cz/en/", "up": "Up", "valid": "Valid until"},
 }
 CSS = """*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1726;color:#e6ebf5}
@@ -285,7 +287,8 @@ input[type=password]{width:100%;padding:11px;border-radius:10px;border:1px solid
 .f{padding:10px 0;border-top:1px solid #26344f;font-size:14px}.fh{display:flex;justify-content:space-between;gap:10px}.fn{word-break:break-all}.f i{font-style:normal;opacity:.75;white-space:nowrap}.fs{margin-top:4px}\n.sum{margin:14px 0;padding:14px;border-radius:12px;background:#1a2a4d;font-size:15px}.sum.ok{background:#173d2a;color:#7ee2a8;font-weight:600}.sum.bad{background:#4a1f25;color:#ffb3b3;font-weight:600}
 .bar{height:10px;background:#26344f;border-radius:6px;overflow:hidden;margin-top:6px}.bar.big{height:14px}.bar>div{height:100%;background:#2f6bff;width:0;transition:width .3s}
 .e{color:#ff8a8a}.ok{color:#7ee2a8}.ft{text-align:center;font-size:13px;margin-top:26px;padding:16px 18px;border-top:1px solid #26344f;color:#9aa8c2}
-.ft b{color:#c9d4ea}.ft p{margin:6px auto 8px;max-width:520px;line-height:1.45}.ft a{color:#8fb3ff;text-decoration:none;font-weight:600}.ft a:hover{text-decoration:underline}"""
+.ft b{color:#c9d4ea}.ft p{margin:6px auto 8px;max-width:520px;line-height:1.45}.ft a{color:#8fb3ff;text-decoration:none;font-weight:600}.ft a:hover{text-decoration:underline}
+.hd sup.tm{font-size:.5em;font-weight:600;margin-left:1px;vertical-align:super;opacity:.85}.ft .tmn{display:block;margin-top:12px;font-size:11.5px;opacity:.6}"""
 
 
 def lang_of(h):
@@ -298,8 +301,8 @@ def page(h, L, body, status=200, script=""):
     t = T[L]
     doc = (f"<!doctype html><html lang='{L}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
            f"<meta name='robots' content='noindex,nofollow'><title>Holbox NAS</title><style nonce='{nonce}'>{CSS}</style></head><body><div class='w'>"
-           f"<div class='hd'><img src='/s/_logo.svg' alt=''><div><b>HOLBOX</b> <span>NAS</span></div></div>{body}"
-           f"<div class='ft'><b>{t['by']}</b><p>{t['about']}</p><a href='{t['web']}' target='_blank' rel='noopener'>{t['more']} →</a></div></div>{f'<script nonce={chr(39)}{nonce}{chr(39)}>{script}</script>' if script else ''}</body></html>")
+           f"<div class='hd'><img src='/s/_logo.svg' alt=''><div><b>HOLBOX<sup class='tm'>™</sup></b> <span>NAS</span></div></div>{body}"
+           f"<div class='ft'><b>{t['by']}</b><p>{t['about']}</p><a href='{t['web']}' target='_blank' rel='noopener'>{t['more']} →</a><small class='tmn'>{t['tm']}</small></div></div>{f'<script nonce={chr(39)}{nonce}{chr(39)}>{script}</script>' if script else ''}</body></html>")
     data = doc.encode()
     h.send_response(status)
     h.send_header("Content-Type", "text/html; charset=utf-8")

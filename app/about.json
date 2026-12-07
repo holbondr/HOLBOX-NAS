@@ -7,7 +7,7 @@
    "Bezpečnost: web běží jako neprivilegovaný uživatel archa, operace roota dělá ověřený pomocník archa-nas-helper",
    "Virtuální stroje: QEMU/KVM řízené vlastním skriptem (bez libvirtu)",
    "UPS: Network UPS Tools (NUT) – ovladače pro USB, SNMP i síťové servery UPS",
-   "iSCSI: LIO v jádře Linuxu (rtslib), disky jako ZFS zvoly",
+   "iSCSI: LIO v jádře Linuxu (rtslib); každý iSCSI disk je ZFS svazek (zvol) – virtuální disk uložený přímo v poolu, takže má snapshoty, kompresi i kontrolu dat",
    "Distribuce: balíček .deb z vlastního podepsaného APT repozitáře, offline instalační ISO (Debian installer)"
   ],
   "en": [
@@ -15,7 +15,7 @@
    "Security: the web runs as the unprivileged user archa; root operations go through the verified helper archa-nas-helper",
    "Virtual machines: QEMU/KVM driven by our own script (no libvirt)",
    "UPS: Network UPS Tools (NUT) – drivers for USB, SNMP and network UPS servers",
-   "iSCSI: LIO in the Linux kernel (rtslib), disks as ZFS zvols",
+   "iSCSI: LIO in the Linux kernel (rtslib); each iSCSI disk is a ZFS volume (zvol) – a virtual disk stored directly in the pool, so it gets snapshots, compression and data checksums",
    "Distribution: .deb package from our own signed APT repository, offline installation ISO (Debian installer)"
   ]
  },
