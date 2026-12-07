@@ -992,6 +992,7 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .hbx .ring { fill: none; stroke-width: 7.5; stroke: currentColor; }
 .hbx .mark, .hbx .o1 .led { fill: currentColor; }
 .hbx .o2 { color: var(--accent2); } .hbx .o2 .led { fill: var(--accent2); }
+.hbx .tm { font-size: .36em; font-weight: 600; align-self: flex-start; margin: .15em 0 0 .1em; letter-spacing: 0; line-height: 1; opacity: .85; }
 .hbx .hub { fill: var(--bg); }
 .topbar .hbx .hub, .side .hbx .hub { fill: var(--panel); }
 .hbx .mark { transform-origin: 21.5px 25px; transform-box: view-box; animation: hbspin 3s linear infinite; }
