@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img alt="Verze" src="https://img.shields.io/badge/verze-1.66.3-2563eb">
+  <img alt="Verze" src="https://img.shields.io/badge/verze-1.67.0-2563eb">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-a80030">
   <img alt="OpenZFS" src="https://img.shields.io/badge/OpenZFS-2.3-1f6feb">
   <img alt="Licence GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0--or--later-22c55e">
@@ -44,6 +44,8 @@
 | ⇄ **SMB, NFS, FTP, Time Machine** | Uživatelé, skupiny, oprávnění ke složkám, kvóty. Šifrované FTP a SFTP. iSCSI disky pro Windows. |
 | 🏢 **Active Directory** | Připojení do firemní domény Windows jako člen – doménoví uživatelé a skupiny v oprávněních ke složkám, přihlášení bez hesla z počítačů v doméně. |
 | ⟲ **Snapshoty a koš** | Snapshoty každou hodinu a den, *Předchozí verze* ve Windows, koš s obnovou jedním kliknutím. |
+| 🔗 **Odkazy ke sdílení a schránka** | Soubor nebo složku pošleš odkazem komukoli (heslo, platnost, počet stažení, ZIP). Schránka pro příjem souborů s průběhem odesílání a volitelnou kontrolou antivirem. Z internetu přes vlastní Tailscale Funnel. |
+| 📊 **Analyzátor místa** | Mapa složek, největší a staré velké soubory, duplicity ověřené kontrolním součtem, rozdělení podle typu; smazání do koše s odhadem, kdy se místo uvolní. |
 | 🛟 **Obnovit…** | Napiš část názvu – Holbox najde soubor v koši, snapshotech i na USB záloze. |
 | 🚨 **Hlídač ransomwaru** | Návnady, poplach do 1–2 s, zablokovaný napadený počítač, soubory zpět jedním tlačítkem. |
 | ⛨ **Zálohy** | USB disk (i NTFS), jiný pool, druhý Holbox přes Tailscale, šifrovaně do Backblaze B2. |

@@ -1,6 +1,13 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 6. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP a doména Active Directory
+# Listopad – prosinec 2026 (21. 11. – 7. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení a analyzátor místa
+
+## 1.67.0 (7.12.2026)
+- **Odkazy ke sdílení:** soubor nebo celou složku pošleš odkazem komukoli – nepotřebuje účet ani program, stačí prohlížeč (Sdílení → Odkazy ke sdílení, nebo tlačítko u souboru ve Správci souborů). Odkaz může mít heslo, platnost (1 den až 1 rok) a nejvyšší počet stažení; složka se stahuje po souborech nebo celá jako ZIP, přerušené stahování jde navázat. Odkaz jde kdykoli vypnout nebo zrušit a Holbox ukáže, kolikrát se stahovalo. Každý odkaz má i QR kód.
+- **Schránka pro příjem souborů:** odkaz, přes který ti kdokoli pošle soubory rovnou do vybrané složky NASu – přetáhne je do okna prohlížeče a vidí průběh, rychlost i zbývající čas. Existující soubory se nikdy nepřepíšou (stejné jméno dostane „(2)“), lze nastavit nejvyšší velikost souboru i celé schránky, heslo a platnost. Po dokončení přijde jedno souhrnné upozornění. Na přání se soubory kontrolují **antivirem ClamAV** – soubor s virem se neuloží a přijde upozornění (antivirus se nainstaluje až při zapnutí).
+- **Odkazy z internetu:** v síti odkazy fungují hned; z internetu přes vlastní Tailscale Funnel jedním přepínačem (bez otevírání portů na routeru). Přes internet je dostupná jen stránka odkazu, správa NASu ne. Opakované špatné heslo odkaz na chvíli zablokuje.
+- **Analyzátor místa:** stránka Využití místa ukáže pool jedním pruhem – data, snapshoty, virtuální disky a volno – a upozorní, když snapshoty drží hodně smazaných dat. Tlačítko **Prozkoumat** u složky projde všechny soubory a ukáže **mapu složek** (proklikem dovnitř), **největší soubory**, **staré velké soubory** (nad 1 GB, dva roky beze změny), **duplicity** (stejný obsah ověřený kontrolním součtem, bez ohledu na jméno) a rozdělení **podle typu** (fotky, video, archivy…). Soubor jde rovnou otevřít ve Správci souborů nebo smazat do Koše; Holbox řekne, kdy se místo opravdu uvolní (koš, snapshoty – „nejpozději za X dní“). Prohledávání běží s nízkou prioritou, NAS mezitím normálně funguje.
+- **Vzdálený přístup:** vstupní uzly Tailscale Funnelu se už nezobrazují v seznamu zařízení.
 
 ## 1.66.3 (6.12.2026)
 - **iSCSI disky:** disk o velikosti 1 GB nešel vytvořit (hláška „velikost 1 GB – 1 PB“) – opraveno; stejně tak zvětšení disku.

@@ -1,6 +1,13 @@
 # Holbox NAS – changes
 
-# November – December 2026 (21 Nov – 6 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP and Active Directory domain
+# November – December 2026 (21 Nov – 7 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links and space analyzer
+
+## 1.67.0 (7 Dec 2026)
+- **Share links:** send a file or a whole folder to anyone with a link – no account or app needed, just a browser (Sharing → Share links, or the button next to a file in the File Browser). A link can have a password, an expiry (1 day to 1 year) and a maximum number of downloads; a folder can be downloaded file by file or as a ZIP, and interrupted downloads can be resumed. A link can be disabled or removed at any time and Holbox shows how many times it was downloaded. Every link also has a QR code.
+- **File drop box:** a link through which anyone can send you files straight into a chosen NAS folder – they drag them into the browser window and see the progress, speed and time left. Existing files are never overwritten (the same name gets “(2)”); you can set a maximum file size and total size, a password and an expiry. When the upload is finished you get one summary notification. Optionally, files are checked with the **ClamAV antivirus** – an infected file is not saved and you get a notification (the antivirus is installed only when you switch it on).
+- **Links from the internet:** links work in your network right away; from the internet via your own Tailscale Funnel with one switch (no ports opened on the router). Only the link page is reachable from the internet, never the NAS administration. Repeated wrong passwords block the link for a while.
+- **Space analyzer:** the Space usage page shows the pool in a single bar – data, snapshots, virtual disks and free space – and warns when snapshots hold a lot of deleted data. The **Explore** button next to a folder scans all files and shows a **folder map** (click to go inside), the **largest files**, **old large files** (over 1 GB, unchanged for two years), **duplicates** (identical content verified by checksum, regardless of the name) and a breakdown **by type** (photos, video, archives…). A file can be opened in the File Browser or deleted to the Recycle bin right away; Holbox tells you when the space is really freed (recycle bin, snapshots – “in X days at the latest”). The scan runs at low priority, the NAS keeps working normally.
+- **Remote access:** Tailscale Funnel ingress nodes no longer appear in the device list.
 
 ## 1.66.3 (6 Dec 2026)
 - **iSCSI disks:** a 1 GB disk could not be created (“size 1 GB – 1 PB” message) – fixed; the same for resizing a disk.

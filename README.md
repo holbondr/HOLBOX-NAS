@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img alt="Version" src="https://img.shields.io/badge/version-1.66.3-2563eb">
+  <img alt="Version" src="https://img.shields.io/badge/version-1.67.0-2563eb">
   <img alt="Debian 13" src="https://img.shields.io/badge/Debian-13-a80030">
   <img alt="OpenZFS" src="https://img.shields.io/badge/OpenZFS-2.3-1f6feb">
   <img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0--or--later-22c55e">
@@ -44,6 +44,8 @@
 | ⇄ **SMB, NFS, FTP, Time Machine** | Users, groups, folder permissions, per-user quotas. Encrypted FTP and SFTP. iSCSI disks for Windows. |
 | 🏢 **Active Directory** | Join a company Windows domain as a member – domain users and groups in folder permissions, password-free sign-in from domain computers. |
 | ⟲ **Snapshots & recycle bin** | Hourly and daily snapshots, *Previous Versions* in Windows, a recycle bin with one-click restore. |
+| 🔗 **Share links and drop box** | Send a file or folder to anyone with a link (password, expiry, download limit, ZIP). A file drop box with upload progress and optional antivirus scan. From the internet via your own Tailscale Funnel. |
+| 📊 **Space analyzer** | Folder map, largest and old large files, checksum-verified duplicates, breakdown by type; delete to the recycle bin with an estimate of when space is freed. |
 | 🛟 **Restore…** | Type part of a name – Holbox finds the file in the recycle bin, snapshots and USB backups. |
 | 🚨 **Ransomware guard** | Decoy files, alarm within 1–2 s, the infected computer blocked, affected files restored with one button. |
 | ⛨ **Backups** | USB disk (also NTFS), another pool, a second Holbox via Tailscale, encrypted to Backblaze B2. |

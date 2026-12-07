@@ -22,7 +22,7 @@ import time
 import urllib.request
 
 PAGES = ("overview storage datasets space shares users files snapshots backup trash apps "
-         "notify power update settings iscsi ups audit logs hlidac obnova").split()
+         "notify power update settings iscsi ups audit logs hlidac obnova links").split()
 CZ_SKIP = {"logs", "audit", "update"}            # obsahují data / changelog v češtině
 CZ_RE = re.compile(r"[^\s]*[ěščřžýáíéůúťďňĚŠČŘŽÝÁÍÉŮÚŤĎŇ][^\s]*")
 

@@ -204,6 +204,27 @@ def main():
                 got[key], seen = r, seen + 1
                 if path.count("/") < 4:
                     todo += [(path + "/" if path else "") + it["name"] for it in r.get("items", []) if it.get("dir")]
+            # Analyzátor místa (okno Prozkoumat): kořen každé složky a jedna úroveň podsložek
+            enc = lambda x: urllib.parse.quote(x, safe="!'()*-._~")
+            for b in (got.get("/api/usage") or {}).get("breakdown", []):
+                if b.get("kind") != "fs":
+                    continue
+                todo = [""]
+                while todo:
+                    path = todo.pop(0)
+                    key = f"/api/space/view?ds={enc(b['name'])}&path={enc(path)}"
+                    try:
+                        r = json.loads(nas_call(host, cookie, key)[1])
+                    except Exception:  # noqa
+                        continue
+                    if r.get("state") != "done":
+                        break
+                    got[key] = r
+                    if not path:
+                        todo += [k["n"] for k in (r.get("node") or {}).get("kids", []) if "s" in k][:12]
+            for x in (got.get("/api/links") or {}).get("links", []):
+                x.pop("qr", None)                         # QR kód nese skutečnou adresu testovacího NASu
+                x["urls"] = {k: "https://holbox.local/s/" + "x" * 24 for k in x.get("urls", {})}
             data[lang] = got
             print(f"{lang}: {len(got)} odpovědí")
     finally:
