@@ -1,6 +1,6 @@
 {
  "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
- "updated": "2026-12-06",
+ "updated": "2026-12-07",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -208,8 +208,8 @@
   }
  ],
  "license": {
-  "cs": "Svobodný software pod licencí GNU GPL verze 3 nebo novější (GPL-3.0-or-later). Bez jakékoli záruky. Název a logo Holbox NAS licence nezahrnuje.",
-  "en": "Free software under the GNU GPL version 3 or later (GPL-3.0-or-later). Without any warranty. The Holbox NAS name and logo are not covered by the licence.",
+  "cs": "Svobodný software pod licencí GNU GPL verze 3 nebo novější (GPL-3.0-or-later). Bez jakékoli záruky. HOLBOX™ je ochranná známka Ondřeje Holby (přihláška ÚPV O-616129). Licence GPL se vztahuje jen na software – název a logo Holbox bez svolení používat nelze.",
+  "en": "Free software under the GNU GPL version 3 or later (GPL-3.0-or-later). Without any warranty. HOLBOX™ is a trademark of Ondrej Holba (Czech application O-616129). The GPL covers the software only – the Holbox name and logo may not be used without permission.",
   "copyright": "© 2026 Ondrej Holba"
  }
 }
