@@ -2456,7 +2456,8 @@ def op_space_view(q):
     running = bool(r.get("running")) and unit_busy(space_unit(ds))
     res = {"rc": 0, "state": "running" if running else "error" if r.get("error") else "done" if r.get("tree") else "none"}
     if running:
-        res.update(files=r.get("files", 0), bytes=r.get("bytes", 0), started=r.get("started"))
+        res.update(files=r.get("files", 0), bytes=r.get("bytes", 0), started=r.get("started"), phase=r.get("phase", "scan"),
+                   dup_todo=r.get("dup_todo", 0), dup_done=r.get("dup_done", 0))
         r = r.get("prev") or {}
     if r.get("error"):
         res["error"] = r["error"]
@@ -2480,8 +2481,38 @@ def op_space_view(q):
     res.update(time=r.get("time"), dur=r.get("dur"), total=r.get("total"), all_files=r.get("files"), path=path,
                node={"s": n.get("s", 0), "f": n.get("f", 0), "kids": kids, "small": n.get("small", 0), "own": max(0, own), "top": n.get("top", [])})
     if not path:
-        res["top"] = r.get("top", [])[:40]
+        res["top"] = [x if len(x) > 2 else x + [0, 0, ""] for x in r.get("top", [])[:60]]   # starší rozbor: jen [cesta, velikost]
+        res.update(old=r.get("old"), types=r.get("types"), dups=r.get("dups"), atime=r.get("atime"),
+                   fm=space_fm_base(ds, dss), free=space_free_info(ds, dss))
     return res
+
+
+def space_fm_base(ds, dss):
+    """Cesta složky (datasetu) ve Správci souborů: „Pool2/FOTKY“ – jen když leží pod kořenem poolu."""
+    pool = ds.split("/")[0]
+    if pool not in dss or not dss[pool].startswith("/") or not dss[ds].startswith("/"):
+        return ""
+    root, mp = os.path.realpath(dss[pool]), os.path.realpath(dss[ds])
+    if mp != root and not mp.startswith(root + "/"):
+        return ""
+    return pool + ("/" + os.path.relpath(mp, root) if mp != root else "")
+
+
+def space_free_info(ds, dss):
+    """Kdy se místo po smazání opravdu uvolní: koš (dní) + nejdelší držení automatických snapshotů; ruční se nemažou."""
+    pol = load_json("/etc/mininas/snapshots.json", {})
+    pol = pol.get(ds) if isinstance(pol, dict) else None
+    pol = pol if isinstance(pol, dict) else {}
+    try:
+        snap_days = max(int(pol.get("daily") or 0), -(-int(pol.get("hourly") or 0) // 24))
+    except (TypeError, ValueError):
+        snap_days = 0
+    p = sh(["zfs", "list", "-H", "-o", "name", "-t", "snapshot", "-d", "1", ds], timeout=60)
+    names = [x.split("@", 1)[1] for x in (p["out"] or "").split() if "@" in x]
+    manual = sum(1 for n in names if not n.startswith(("hodinovy_", "denni_")))
+    trash = os.path.realpath(dss[ds]) in fo_trash_ds() if dss.get(ds, "").startswith("/") else False
+    return {"trash": trash, "trash_days": trash_days() if trash else 0, "snap_days": snap_days if names else 0,
+            "snaps": len(names), "manual": manual}
 
 
 def op_powerplan_info(q):

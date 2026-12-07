@@ -35,6 +35,7 @@ async function fmPage(quiet) {
   await Promise.all([0, 1].map(i => fmLoad(i, quiet)));
   if (page !== "files" || FS.mode !== "fm") return;
   if (!quiet || !$("#fmRoot")) { FM.act = 0; fmDraw(); fmFocus(); }      // po otevření rovnou ovládat šipkami v levém panelu
+  if (FM.focusName) { const nm = FM.focusName; FM.focusName = null; fmFocusName(0, nm); }   // z analyzátoru místa: kurzor na souboru
   fmJobsStart();
 }
 async function fmLoad(i, quiet) {
