@@ -2,7 +2,7 @@
   <img src="docs/logo.svg" width="96" alt="Holbox NAS logo">
 </p>
 
-<h1 align="center">HOLBOX NAS HOME</h1>
+<h1 align="center">HOLBOX™ NAS HOME</h1>
 
 <p align="center">
   <b>A home NAS that takes care of itself.</b><br>

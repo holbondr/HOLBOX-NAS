@@ -43,6 +43,7 @@ header { position: sticky; top: 0; z-index: 20; backdrop-filter: blur(12px); bac
 .hbx .ring { fill: none; stroke-width: 7.5; stroke: currentColor; }
 .hbx .mark, .hbx .o1 .led { fill: currentColor; }
 .hbx .o2 { color: var(--accent2); } .hbx .o2 .led { fill: var(--accent2); }
+.hbx .tm { font-size: .36em; font-weight: 600; align-self: flex-start; margin: .15em 0 0 .14em; letter-spacing: 0; line-height: 1; }
 .hbx .hub { fill: var(--bg); }
 .hbx .mark { transform-origin: 21.5px 25px; transform-box: view-box; animation: hbspin 3s linear infinite; }
 .hbx .o1 .mark { animation-duration: 4.2s; }
@@ -198,7 +199,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 </head>
 <body>
 <header><div class="wrap nav">
-  <a class="brand" href="#"><img src="../logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span> <span>NAS</span></a>
+  <a class="brand" href="#"><img src="../logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X<sup class="tm" aria-label="trademark">™</sup></span> <span>NAS</span></a>
   <a class="demo-pill" href="/demo/" title="Click through the Holbox admin – nothing is saved">DEMO<span class="dp-x"> HOLBOX</span></a>
   <nav><a href="#proc">Why Holbox</a><a href="#funkce">Features</a><a href="#ukazky">Screenshots</a><a href="#pozadavky">Requirements</a><a href="#instalace">Installation</a><a href="guide.html">Guide</a><a href="#kontakt">Support</a></nav>
   <a class="lang" href="../" hreflang="cs" title="Čeština" onclick="try{localStorage.setItem('holbox-lang',this.hreflang)}catch(e){}">CZ</a>
@@ -206,7 +207,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 </div></header>
 
 <div class="hero"><div class="wrap">
-  <div class="hero-brand"><img src="../logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X</span><span class="nas">NAS</span></div>
+  <div class="hero-brand"><img src="../logo.svg?v=3" alt=""><span class="hbx" aria-label="Holbox">H<svg class="o o1" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>LB<svg class="o o2" viewBox="0 0 43 50" aria-hidden="true"><circle class="ring" cx="21.5" cy="25" r="18"/><circle class="mark" cx="21.5" cy="12.6" r="1.9"/><circle class="led" cx="21.5" cy="25" r="7.2"/><circle class="hub" cx="21.5" cy="25" r="3.2"/></svg>X<sup class="tm" aria-label="trademark">™</sup></span><span class="nas">NAS</span></div>
   <h1>A home NAS that <em>takes care of itself</em></h1>
   <p class="lead">Holbox NAS Home turns an ordinary computer into a NAS with ZFS. File sharing, snapshots, backups, iSCSI disks, UPS and Home Assistant – all in one clear web interface, in English and Czech.</p>
   <div class="cta"><a class="btn primary" href="#funkce">Explore features</a><a class="btn" href="#instalace">Installation guide</a><a class="btn" href="/download/holbox-nas-home-1.66.3-amd64.iso">⬇ Download ISO <small>1.66.3 · 661 MB</small></a></div>
