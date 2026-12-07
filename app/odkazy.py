@@ -253,7 +253,7 @@ T = {
            "up_b": "Vybrat soubory", "up_note": "Soubory uvidí jen majitel NASu. Nahrané soubory ani obsah složky tu neuvidíte.",
            "up_lim": "Max. velikost souboru", "up_left": "zbývá", "done": "hotovo", "err": "Chyba", "sent": "Odesláno a uloženo",
            "wait": "čeká ve frontě", "saving": "ukládám na NAS…", "scanning": "kontroluji antivirem…",
-           "virus": "Soubor obsahuje virus – nebyl přijat", "too_big": "soubor je větší než povolených", "full": "schránka je plná – zbývá jen", "conn": "spojení se přerušilo", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
+           "virus": "Soubor obsahuje virus – nebyl přijat", "too_big": "soubor je větší než povolených", "full": "schránka je plná – zbývá jen", "conn": "spojení se přerušilo", "vir_sum": "Odesláno {ok} · antivirus odmítl {vir} (soubor s virem se neuložil)", "av_note": "Soubory se kontrolují antivirem.", "nowrite": "NAS teď nemůže soubory uložit – dejte prosím vědět majiteli", "left": "zbývá", "sending": "Odesílám", "of": "z", "files": ["soubor", "soubory", "souborů"],
            "all_ok": "Hotovo – vše odesláno", "some_bad": "Odesláno {ok}, neodesláno {bad} – důvod je u souboru",
            "leave": "Soubory se ještě odesílají – když stránku zavřete, odesílání se přeruší.",
            "by": "Sdíleno přes Holbox NAS", "about": "NAS na vlastním PC – sdílení souborů, zálohy a ochrana dat v přehledné správě.",
@@ -265,7 +265,7 @@ T = {
            "up_b": "Choose files", "up_note": "Only the NAS owner sees the files. You will not see uploaded files or the folder content here.",
            "up_lim": "Max. file size", "up_left": "left", "done": "done", "err": "Error", "sent": "Sent and saved",
            "wait": "waiting in queue", "saving": "saving to the NAS…", "scanning": "checking with antivirus…",
-           "virus": "The file contains a virus – not accepted", "too_big": "the file is larger than the allowed", "full": "the drop box is full – only left:", "conn": "the connection was interrupted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
+           "virus": "The file contains a virus – not accepted", "too_big": "the file is larger than the allowed", "full": "the drop box is full – only left:", "conn": "the connection was interrupted", "vir_sum": "Sent {ok} · rejected by antivirus {vir} (the infected file was not saved)", "av_note": "Files are checked with an antivirus.", "nowrite": "the NAS cannot save files right now – please let the owner know", "left": "left", "sending": "Sending", "of": "of", "files": ["file", "files", "files"],
            "all_ok": "Done – everything sent", "some_bad": "Sent {ok}, not sent {bad} – the reason is shown next to the file",
            "leave": "Files are still being sent – closing the page stops the upload.",
            "by": "Shared via Holbox NAS", "about": "A NAS on your own PC – file sharing, backups and data protection in a clear web interface.",
@@ -458,8 +458,13 @@ class H(BaseHTTPRequestHandler):
         if sv.f_bavail * sv.f_frsize - size < FREE_RESERVE:
             return self.jerr(507, "na NASu není místo")
         tmp = os.path.join(d, f".holbox-prijem-{secrets.token_hex(6)}.part")
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o664)
+        except OSError as e:                          # práva ke složce se změnila, pool jen pro čtení…
+            event(f"Schránka „{link.get('name') or link['id'][:6]}“: soubor nejde uložit",
+                  f"Do složky {link.get('path', '')} nejde zapisovat ({e.strerror}). Zkontroluj oprávnění složky.", "bad")
+            return self.jerr(503, T[lang_of(self)]["nowrite"])
         self._body_read = True                        # od teď se tělo čte (chyba uprostřed = přerušené spojení)
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o664)
         try:
             left = size
             while left > 0:
