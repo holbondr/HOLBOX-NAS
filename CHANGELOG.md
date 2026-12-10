@@ -1,6 +1,9 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 7. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení a analyzátor místa
+# Listopad – prosinec 2026 (21. 11. – 10. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení a analyzátor místa
+
+## 1.67.3 (10.12.2026)
+- **Uspávání disků:** po čisté instalaci už se při prvním startu neobjeví chyba služby hd-idle v logu a diagnostice (dokud uspávání nenastavíš, služba zůstane vypnutá).
 
 ## 1.67.0 (7.12.2026)
 - **Odkazy ke sdílení:** soubor nebo celou složku pošleš odkazem komukoli – nepotřebuje účet ani program, stačí prohlížeč (Sdílení → Odkazy ke sdílení, nebo tlačítko u souboru ve Správci souborů). Odkaz může mít heslo, platnost (1 den až 1 rok) a nejvyšší počet stažení; složka se stahuje po souborech nebo celá jako ZIP, přerušené stahování jde navázat. Odkaz jde kdykoli vypnout nebo zrušit a Holbox ukáže, kolikrát se stahovalo. Každý odkaz má i QR kód.

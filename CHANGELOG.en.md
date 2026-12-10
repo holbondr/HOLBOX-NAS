@@ -1,6 +1,9 @@
 # Holbox NAS – changes
 
-# November – December 2026 (21 Nov – 7 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links and space analyzer
+# November – December 2026 (21 Nov – 10 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links and space analyzer
+
+## 1.67.3 (10 Dec 2026)
+- **Disk spin-down:** after a clean install, the first boot no longer logs an hd-idle service error in the logs and diagnostics (the service stays off until you set up spin-down).
 
 ## 1.67.0 (7 Dec 2026)
 - **Share links:** send a file or a whole folder to anyone with a link – no account or app needed, just a browser (Sharing → Share links, or the button next to a file in the File Browser). A link can have a password, an expiry (1 day to 1 year) and a maximum number of downloads; a folder can be downloaded file by file or as a ZIP, and interrupted downloads can be resumed. A link can be disabled or removed at any time and Holbox shows how many times it was downloaded. Every link also has a QR code.

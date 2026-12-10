@@ -158,6 +158,16 @@ if [ "$(systemctl is-enabled nfs-blkmap.service 2>/dev/null)" != masked ] && sys
     systemctl stop nfs-blkmap.service >/dev/null 2>&1 || true
     systemctl --no-reload mask nfs-blkmap.service >/dev/null 2>&1 || true
 fi
+# hd-idle: balíček se po instalaci sám povolí, ale bez HD_IDLE_OPTS při prvním startu 4× spadne (chyba v logu/diagnostice).
+# Dokud ho nenastaví spindown.py, zapsat výchozí „neuspávat“ (stejný text jako spindown.py) a službu vypnout.
+# Nastavení spravované Holboxem nebo ručně doplněné HD_IDLE_OPTS se nemění.
+if [ -x /usr/sbin/hd-idle ] && ! grep -qE "Spravuje (Archa|Holbox) NAS" /etc/default/hd-idle 2>/dev/null \
+   && ! grep -qE '^[[:space:]]*HD_IDLE_OPTS=' /etc/default/hd-idle 2>/dev/null; then
+    printf '%s\n' '# Spravuje Holbox NAS (spindown.py) – neupravovat ručně' 'START_HD_IDLE=false' 'HD_IDLE_OPTS="-i 0"' > /etc/default/hd-idle
+    systemctl --no-reload disable hd-idle.service >/dev/null 2>&1 || true
+    systemctl stop hd-idle.service >/dev/null 2>&1 || true
+    systemctl reset-failed hd-idle.service >/dev/null 2>&1 || true
+fi
 # přesný čas (zálohy, snapshoty, okno údržby): NTP přes systemd-timesyncd
 timedatectl set-ntp true >/dev/null 2>&1 || systemctl enable --now systemd-timesyncd >/dev/null 2>&1 || true
 # každou zvlášť – jedna zamaskovaná/chybějící jednotka nesmí zabránit povolení ostatních
