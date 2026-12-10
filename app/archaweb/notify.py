@@ -187,8 +187,8 @@ def mail_conf():
     return dict(MAIL_DEFAULT, **(config().get("mail") or {}))
 
 
-def mail_send(level, title, text, m=None):
-    """Odeslat e-mail → None, nebo srozumitelná chyba."""
+def mail_send(level, title, text, m=None, attach=None):
+    """Odeslat e-mail → None, nebo srozumitelná chyba. attach=(název, bajty PDF) → příloha."""
     import html
     import smtplib
     import ssl
@@ -241,6 +241,8 @@ def mail_send(level, title, text, m=None):
             msg.get_payload()[1].add_related(f.read(), "image", "png", cid="<archalogo>", filename="holbox-nas.png")
     except OSError:
         pass
+    if attach:
+        msg.add_attachment(attach[1], maintype="application", subtype="pdf", filename=attach[0])
     try:
         ctx = ssl.create_default_context()
         if m["security"] == "ssl":

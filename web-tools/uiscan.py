@@ -135,6 +135,9 @@ def main():
             load_errs = [("JS při načtení: " + (e["params"]["exceptionDetails"].get("exception", {}).get("description")
                                                or e["params"]["exceptionDetails"].get("text", ""))[:250])
                          for e in events if e.get("method") == "Runtime.exceptionThrown"]
+            load_errs += ["CSP při načtení: " + e["params"]["entry"].get("text", "")[:250] for e in events
+                          if e.get("method") == "Log.entryAdded" and e["params"].get("entry", {}).get("level") == "error"
+                          and "Content Security Policy" in e["params"]["entry"].get("text", "")]
             if load_errs:                                # chyba při načtení skriptů (např. syntaxe) – stránky by chyběly
                 bad += 1
                 print(f"  ✗ {lang} načtení: " + " | ".join(load_errs[:5]))
@@ -154,6 +157,9 @@ def main():
                         errs.append("JS: " + (d.get("exception", {}).get("description") or d.get("text", ""))[:250])
                     elif m == "Runtime.consoleAPICalled" and p.get("type") in ("error", "assert"):
                         errs.append("konzole: " + " ".join(str(a.get("value", a.get("description", ""))) for a in p["args"])[:250])
+                    elif m == "Log.entryAdded" and p.get("entry", {}).get("level") == "error" \
+                            and ("Content Security Policy" in p["entry"].get("text", "") or p["entry"].get("source") == "security"):
+                        errs.append("CSP: " + p["entry"].get("text", "")[:250])     # zásady zabezpečení zablokovaly skript/styl/obrázek
                     elif m == "Network.responseReceived" and p["response"]["status"] >= 400:
                         errs.append(f"HTTP {p['response']['status']} {p['response']['url'].split(host, 1)[-1]}")
                 if lang == "en" and pg not in CZ_SKIP:

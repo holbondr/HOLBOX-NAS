@@ -8,6 +8,25 @@ let LANG = "en";
 try { LANG = localStorage.getItem("mininas-lang") || "en"; } catch { }
 
 const I18N_EN = {
+  // servisní protokol (1.68.0)
+  "Servisní protokol (PDF)": "Service report (PDF)",
+  "Jednou měsíčně NAS sepíše přehledný protokol: stav disků a poolů, zaplnění za měsíc, zálohy, snapshoty, upozornění, UPS, zabezpečení a doporučení. Hodí se pro vlastní přehled i když NAS spravuješ někomu jinému.": "Once a month the NAS writes a clear report: disk and pool health, space growth over the month, backups, snapshots, notifications, UPS, security and recommendations. Useful for your own overview and when you look after a NAS for someone else.",
+  "Vytvářet protokol každý měsíc": "Create a report every month",
+  "1. den v měsíci za uplynulý měsíc": "on the 1st day of the month for the previous month",
+  "Poslat e-mailem jako přílohu": "Send by e-mail as an attachment",
+  "nejdřív nastav e-mail výše": "set up e-mail above first",
+  "Poslat do Telegramu": "Send to Telegram",
+  "nejdřív nastav Telegram výše": "set up Telegram above first",
+  "📄 Vytvořit protokol teď": "📄 Create a report now",
+  "Vytvářím…": "Creating…",
+  "Protokol je hotový": "The report is ready",
+  "Zatím žádný protokol.": "No report yet.",
+  "Na požádání": "On request",
+  "Smazat protokol": "Delete report",
+  "Smazat protokol?": "Delete the report?",
+  "Soubor PDF se smaže z NASu.": "The PDF file will be deleted from the NAS.",
+  "Servisní protokol je připravený": "The service report is ready",
+  "Měsíční servisní protokol (PDF) najdeš na stránce Upozornění.": "You will find the monthly service report (PDF) on the Notifications page.",
   // správce souborů (1.63.0)
   "nic není vybráno": "nothing is selected",
   "bez oprávnění": "no permission",

@@ -378,6 +378,26 @@ function places(rows) {                                 // souhrn po městech (b
     lat: Math.round(p.lat * 100) / 100, lon: Math.round(p.lon * 100) / 100, n: p.n })).sort((a, b) => b.n - a.n).slice(0, 60);
 }
 
+// Veřejná stránka holbox.cz/stav: JEN souhrnná čísla (žádná místa, země ani otisky). 10 min v mezipaměti Cloudflare.
+async function publicStatus(req, env, ctx) {
+  const cache = caches.default, key = new Request("https://holbox.cz/api/public/stav");
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const db = env.DB, one = async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) || {}).n || 0;
+  const vers = (await db.prepare(`SELECT version k, COUNT(*) n FROM (SELECT sid, version FROM active a WHERE day >= ?1
+      AND day = (SELECT MAX(day) FROM active b WHERE b.sid = a.sid AND b.day >= ?1)) GROUP BY version`).bind(dayAgo(6)).all()).results || [];
+  const r = new Response(JSON.stringify({
+    installs: await one("SELECT n FROM counters WHERE k = 'installs'"),
+    running_week: await one("SELECT COUNT(DISTINCT sid) n FROM active WHERE day >= ?", dayAgo(6)),
+    downloads: await one("SELECT COUNT(*) n FROM dl"),
+    versions_week: Object.fromEntries(vers.filter(x => x.k).map(x => [x.k, x.n])),
+    updated: new Date().toISOString(),
+  }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600",
+                   "Access-Control-Allow-Origin": "*" } });
+  ctx && ctx.waitUntil ? ctx.waitUntil(cache.put(key, r.clone())) : await cache.put(key, r.clone());
+  return r;
+}
+
 async function stats(req, env) {
   const auth = req.headers.get("authorization") || "";
   if (!env.ADMIN_TOKEN || !same(auth, "Bearer " + env.ADMIN_TOKEN)) return bad("nepovoleno", 401);
@@ -457,7 +477,7 @@ async function stats(req, env) {
 const SITE = "holbox.cz", OLD_HOSTS = new Set(["www.holbox.cz"]);
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, "");
     if (OLD_HOSTS.has(url.hostname))
@@ -471,6 +491,7 @@ export default {
       await schema(env.DB);
       if (path === "/api/stats/ping" && req.method === "POST") return await statsPing(req, env);
       if (path === "/api/stats" && req.method === "GET") return await stats(req, env);
+      if (path === "/api/public/stav" && req.method === "GET") return await publicStatus(req, env, ctx);
       if (path === "/api/stats/visit" && req.method === "POST") return await statsVisit(req, env);
       if (path === "/api/feedback" && req.method === "POST") return await submit(req, env);
       if (path.startsWith("/api/feedback/") && req.method === "POST") {

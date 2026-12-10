@@ -251,27 +251,30 @@ class Older:
         ds = H.datasets()
         self.mps = sorted(((mp, d) for d, mp in ds.items() if mp.startswith("/")), key=lambda x: -len(x[0]))
         snaps = {}
-        for line in H.sh(["zfs", "list", "-H", "-t", "snapshot", "-o", "name", "-s", "creation"], timeout=60)["out"].split():
-            d, _, sn = line.partition("@")
-            if not sn.startswith("hlidac_"):
-                snaps[d] = sn                          # seřazené → zůstane nejnovější
+        for line in H.sh(["zfs", "list", "-Hp", "-t", "snapshot", "-o", "name,creation", "-s", "creation"], timeout=60)["out"].splitlines():
+            name, _, cr = line.partition("\t")
+            d, _, sn = name.partition("@")
+            if sn and not sn.startswith("hlidac_") and cr.isdigit():
+                snaps.setdefault(d, []).append((int(cr), sn))     # seřazené od nejstaršího
         self.snaps = snaps
 
-    def __call__(self, root, rel):
+    def __call__(self, root, rel, t=None):
+        """t = čas změny: rozhoduje snapshot vzniklý PŘED ní. Změna se vyhodnocuje se zpožděním – snapshot pořízený
+        mezitím (hodinový uprostřed velké synchronizace) už nový soubor obsahuje a nesmí z něj udělat „přepsaný starý“."""
         self.refresh()
         p = os.path.normpath(os.path.join(root, rel))
         for mp, d in self.mps:
             if p == mp or p.startswith(mp + "/"):
-                sn = self.snaps.get(d)
-                return None if not sn else os.path.lexists(os.path.join(mp, ".zfs", "snapshot", sn, os.path.relpath(p, mp)))
+                lst = [sn for c, sn in self.snaps.get(d, []) if t is None or c < t]
+                return None if not lst else os.path.lexists(os.path.join(mp, ".zfs", "snapshot", lst[-1], os.path.relpath(p, mp)))
         return None
 
 
 OLDER = Older()
 
 
-def classify(e, root=""):
-    """Záznam z protokolu → (body, druh) nebo None. Druhy: canary, note, badext, change."""
+def classify(e, root="", t=None):
+    """Záznam z protokolu → (body, druh) nebo None. Druhy: canary, note, badext, change. t = čas změny (pro snapshot před ní)."""
     act, path, to = e["act"], e["path"], e.get("to") or ""
     if "/.recycle/" in "/" + path + "/" or path.startswith(".recycle"):
         return None
@@ -286,13 +289,13 @@ def classify(e, root=""):
         if e2 in BAD_EXT and e1 != e2:
             return (1, "badext")
         if is_finish(path, to):                        # dokončení kopie (foto.jpg.part → foto.jpg) = nahrání souboru;
-            old = OLDER(root, to) if root else None    # počítá se jen, když tím přepsal soubor, který už existoval
+            old = OLDER(root, to, t) if root else None    # počítá se jen, když tím přepsal soubor, který už existoval
             return (1, "change") if old else None
         return (1, "change") if e1 != e2 else None   # přesun / přejmenování se stejnou koncovkou = běžná práce
     if act in ("write", "overwrite"):
         if is_note(path):                              # vzkaz zapsaný do nového souboru (bez create_file v protokolu)
             return (0, "note")
-        old = OLDER(root, path) if root else None
+        old = OLDER(root, path, t) if root else None
         return (1, "change") if old else None      # nový soubor, nebo složka bez snapshotu (nejde poznat) – nepočítá se
     if act == "delete":
         return (0.2, "change")
@@ -518,7 +521,7 @@ def _follow(p, actors, roots, roots_t, canary_t, st, st_t):
         e = H.audit_entry(str(m or ""), roots)
         if not e or e["share"] not in roots:
             continue
-        c = classify(e, roots.get(e["share"], ""))
+        c = classify(e, roots.get(e["share"], ""), et or None)
         if not c:
             continue
         key = (e["user"], e["ip"], e["machine"])
@@ -660,7 +663,7 @@ def _ftp_follow(p):
         for e in evs:
             if e["share"] not in roots:
                 continue
-            c = classify(e, roots[e["share"]])
+            c = classify(e, roots[e["share"]], int(j.get("__REALTIME_TIMESTAMP", "0") or 0) / 1e6 or None)
             if not c:
                 continue
             key = (e["user"], e["ip"], e["machine"])
@@ -926,7 +929,7 @@ def _app_watch(key):
                         update_state(add)
                     continue
                 e.update(share=share, user=key[0], ip="", machine=key[2])
-                c = classify(e, root)
+                c = classify(e, root, t_ev)
                 if not c:
                     continue
                 n0 = len(actor.ev)

@@ -167,6 +167,15 @@ def params(r):
         st, d = get("/api/update/rollback")
         b = (d.get("backups") if isinstance(d, dict) else None) or []
         return f"/api/update/backups/{q(b[0]['name'])}" if b else None
+    if r == "/api/protokol/file/<name>":                # servisní protokol: když žádný není, vytvořit (ověří i generování PDF)
+        st, d = get("/api/protokol")
+        lst = (d.get("list") if isinstance(d, dict) else None) or []
+        if not lst:
+            st, c = call("POST", "/api/protokol/create", {})
+            if st != 200:
+                return "?"
+            lst = [{"name": c["name"]}]
+        return f"/api/protokol/file/{q(lst[0]['name'])}"
     if "<" in r:
         return "?"
     return r

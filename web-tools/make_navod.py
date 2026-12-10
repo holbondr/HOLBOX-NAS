@@ -61,10 +61,11 @@ def build(src_index, content, out, title, desc, lang_href, page_name, guide_labe
     open(out, "w", encoding="utf-8").write(head + hdr + "\n\n" + body + "\n" + foot + "\n" + js + "</body>\n</html>\n")
 
 
-build(f"{ROOT}/web/index.html", f"{ROOT}/web-tools/navod_cs.html", f"{ROOT}/web/navod.html", "Návod – Holbox NAS",
-      "Návod k Holbox NAS: připojení ke složkám, zálohy, výměna disku, aktualizace, co dělat při poruše, časté otázky.",
-      "en/guide.html", "navod.html", "Návod")
-build(f"{ROOT}/web/en/index.html", f"{ROOT}/web-tools/navod_en.html", f"{ROOT}/web/en/guide.html", "Guide – Holbox NAS",
-      "Holbox NAS guide: connecting to folders, backups, replacing a disk, updates, what to do when something breaks, FAQ.",
-      "../navod.html", "guide.html", "Guide")
-print("návod: web/navod.html, web/en/guide.html")
+if __name__ == "__main__":
+    build(f"{ROOT}/web/index.html", f"{ROOT}/web-tools/navod_cs.html", f"{ROOT}/web/navod.html", "Návod – Holbox NAS",
+          "Návod k Holbox NAS: připojení ke složkám, zálohy, výměna disku, aktualizace, co dělat při poruše, časté otázky.",
+          "en/guide.html", "navod.html", "Návod")
+    build(f"{ROOT}/web/en/index.html", f"{ROOT}/web-tools/navod_en.html", f"{ROOT}/web/en/guide.html", "Guide – Holbox NAS",
+          "Holbox NAS guide: connecting to folders, backups, replacing a disk, updates, what to do when something breaks, FAQ.",
+          "../navod.html", "guide.html", "Guide")
+    print("návod: web/navod.html, web/en/guide.html")

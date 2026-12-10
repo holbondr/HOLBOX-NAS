@@ -1,6 +1,11 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 10. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení a analyzátor místa
+# Listopad – prosinec 2026 (21. 11. – 10. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
+
+## 1.68.0 (10.12.2026)
+- **Servisní protokol v PDF:** NAS každý měsíc sám sepíše přehledný protokol – celkové hodnocení a doporučení, systém, pooly a jejich zaplnění za měsíc (s grafem), kontrola dat, disky (SMART), zálohy, snapshoty, upozornění v období, UPS a zabezpečení. Protokol najdeš na stránce Upozornění, můžeš si ho kdykoli vytvořit i hned a nechat poslat e-mailem jako přílohu nebo do Telegramu. Hodí se pro vlastní přehled i pro správce, který NAS stará někomu jinému.
+- **Zabezpečení správy:** správa nově posílá zásady zabezpečení obsahu (Content-Security-Policy), Referrer-Policy a Permissions-Policy – prohlížeč spustí jen skripty Holboxu, stránku nejde vložit do cizího webu a adresa NASu neodchází na cizí weby. Výsledky bezpečnostních testů (OWASP ZAP, Lynis, ruční testy) jsou zveřejněné na webu Holboxu.
+- **Hlídač ransomwaru:** hromadné nahrání nových souborů (třeba synchronizace mnoha fotek přes Syncthing) těsně před automatickým snapshotem už nespustí planý poplach – o „přepsání“ rozhoduje jen snapshot pořízený před změnou.
 
 ## 1.67.3 (10.12.2026)
 - **Uspávání disků:** po čisté instalaci už se při prvním startu neobjeví chyba služby hd-idle v logu a diagnostice (dokud uspávání nenastavíš, služba zůstane vypnutá).

@@ -78,6 +78,7 @@ const SEARCH_IX = [
   ["Upozornění", "Notifications", "notify", { k: "notifikace zprávy upozornění chyby", e: "alerts messages errors" }],
   ["Telegram", "Telegram", "notify", { k: "telegram bot mobil zprávy", e: "telegram bot phone messages", f: "Telegram" }],
   ["E-mail", "E-mail", "notify", { k: "email mail gmail seznam smtp", e: "email mail gmail smtp", f: "E-mail" }],
+  ["Servisní protokol (PDF)", "Service report (PDF)", "notify", { k: "protokol pdf report měsíční souhrn zpráva servis", e: "report pdf monthly summary service", f: "Servisní protokol (PDF)" }],
   ["Zvoneček – poslední upozornění", "Bell – recent notifications", "", { k: "zvonek události upozornění", e: "bell events", fn: "eventsDialog", sel: "#bellBtn" }],
   ["Zapnutí a vypnutí podle plánu", "Power on & off by schedule", "power", { k: "budík plán vypnout v noci zapnout ráno víkend", e: "alarm schedule switch off at night switch on morning weekend" }],
   ["Restart / vypnutí NASu", "Restart / shut down the NAS", "", { k: "restartovat vypnout restart", e: "reboot shutdown power off", fn: "powerDialog", sel: "#powerBtn" }],

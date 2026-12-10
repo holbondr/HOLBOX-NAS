@@ -433,3 +433,9 @@ function setHealth(pools) {
   pill.innerHTML = `<span class="dot ${bad.length ? healthClass(bad[0].health) : "ok"}"></span>` + (bad.length ? `${esc(bad[0].label || bad[0].name)}: ${healthCz(bad[0].health)}` : "Vše OK");
 }
 
+
+// Náhled, který se nenačte, nahradí ikona z data-fallback (místo vloženého onerror= – to by zásady CSP zablokovaly)
+document.addEventListener("error", e => {
+  const t = e.target;
+  if (t && t.tagName === "IMG" && t.dataset && t.dataset.fallback) t.replaceWith(document.createTextNode(t.dataset.fallback));
+}, true);

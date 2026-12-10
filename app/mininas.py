@@ -16,11 +16,12 @@ import threading
 from flask import request, send_from_directory
 from archaweb.core import CONF_DIR, STATIC, VERSION, app, config, fail
 for _part in ("setup", "hw", "notify", "settings", "audit", "shares", "cloud", "system",
-              "monitor", "storage", "users", "apps", "backups", "remote", "ransomware", "domain", "odkazy"):
+              "monitor", "storage", "users", "apps", "backups", "remote", "ransomware", "domain", "odkazy", "protokol"):
     importlib.import_module("archaweb." + _part)          # každá část zaregistruje své cesty /api/…
 from archaweb.cloud import ann_watcher, feedback_watcher, stats_watcher
 from archaweb.monitor import disk_act_sampler, sampler, usage_sampler
 from archaweb.notify import event_watcher
+from archaweb.protokol import protokol_watcher
 
 
 # ---------------------------------------------------------------- static
@@ -61,6 +62,7 @@ def main():
     threading.Thread(target=feedback_watcher, daemon=True).start()
     threading.Thread(target=stats_watcher, daemon=True).start()
     threading.Thread(target=ann_watcher, daemon=True).start()
+    threading.Thread(target=protokol_watcher, daemon=True).start()
     from waitress import serve
     serve(app, host="127.0.0.1", port=8080, threads=8)
 

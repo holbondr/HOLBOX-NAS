@@ -38,7 +38,7 @@ pages.files = async quiet => {
     </tbody></table></div>`;
   const grid = `<div class="fs-grid">${r.path ? `<div class="fs-tile" data-open=".."><div class="fs-thumb">↩</div><div class="fs-name muted">o úroveň výš</div></div>` : ""}
     ${items.map(i => `<div class="fs-tile ${FS.sel.has(i.name) ? "sel" : ""}" data-open="${esc(i.name)}" data-kind="${i.kind}" title="${esc(i.name)}">${r.path ? `<input type="checkbox" class="fs-cb fs-tcb" data-stop data-n="${esc(i.name)}" ${FS.sel.has(i.name) ? "checked" : ""}>` : ""}
-      <div class="fs-thumb">${i.kind === "image" || i.kind === "heic" || (i.kind === "video" && r.vthumbs) ? `<img loading="lazy" src="${fsUrl("thumb", join(r.path, i.name))}" alt="" onerror="this.replaceWith(document.createTextNode('${i.kind === "video" ? "🎬" : "📷"}'))">` : KIND_ICON[i.kind] || "📄"}</div>
+      <div class="fs-thumb">${i.kind === "image" || i.kind === "heic" || (i.kind === "video" && r.vthumbs) ? `<img loading="lazy" src="${fsUrl("thumb", join(r.path, i.name))}" alt="" data-fallback="${i.kind === "video" ? "🎬" : "📷"}">` : KIND_ICON[i.kind] || "📄"}</div>
       <div class="fs-name">${i.kind === "pool" ? esc(i.label) : esc(i.name)}${i.backup ? `<div>${bkBadge(i)}</div>` : ""}</div><div class="muted fs-meta">${i.dir && i.kind !== "pool" ? "složka" : bytes(i.size)}</div></div>`).join("")
       || `<div class="empty">Prázdná složka.</div>`}</div>`;
   main().innerHTML = `

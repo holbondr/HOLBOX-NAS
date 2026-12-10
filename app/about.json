@@ -1,6 +1,6 @@
 {
  "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
- "updated": "2026-12-07",
+ "updated": "2026-12-10",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -20,6 +20,10 @@
   ]
  },
  "done": [
+  {
+   "cs": "Servisní protokol v PDF – měsíční souhrn stavu NASu (disky, pooly, zálohy, snapshoty, upozornění, UPS, zabezpečení) s doporučeními; e-mailem nebo do Telegramu",
+   "en": "PDF service report – a monthly summary of the NAS health (disks, pools, backups, snapshots, notifications, UPS, security) with recommendations; by e-mail or to Telegram"
+  },
   {
    "cs": "Analyzátor místa – přehled poolu jedním pruhem (data, snapshoty, virtuální disky, volno), mapa složek, největší a staré velké soubory, duplicity a rozdělení podle typu; soubor otevřeš ve Správci souborů nebo smažeš do koše s odhadem, kdy se místo uvolní",
    "en": "Space analyzer – pool overview in one bar (data, snapshots, virtual disks, free), folder map, largest and old large files, duplicates and breakdown by type; open a file in the file manager or delete it to the recycle bin with an estimate of when space is freed"

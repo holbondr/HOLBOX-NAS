@@ -12,6 +12,8 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd)
 python3 "$ROOT/web-tools/make_demo.py"
 # stránka Návod (navod.html, en/guide.html) – obsah web-tools/navod_cs.html / navod_en.html, vzhled z index.html
 python3 "$ROOT/web-tools/make_navod.py"
+# stránka Stav projektu (stav.html, en/status.html) – verze, testy z web-tools/testy.json, bezpečnost z web-tools/bezpecnost.json
+python3 "$ROOT/web-tools/make_stav.py"
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
 cp -a "$ROOT/web/." "$TMP/"
 V=$(date +%Y%m%d%H%M%S)

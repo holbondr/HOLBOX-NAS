@@ -102,6 +102,10 @@ def main():
                 if n != s:
                     open(p, "w", encoding="utf-8").write(n)
     shutil.copy(os.path.join(HERE, "demo.js"), os.path.join(DST, "static", "demo.js"))
+    for l in ("cs", "en"):                            # ukázkový servisní protokol (PDF z testovacího NASu, maskované adresy)
+        f = os.path.join(DATA, f"ukazka-protokol-{l}.pdf")
+        if os.path.exists(f):
+            shutil.copy(f, os.path.join(DST, f"ukazka-protokol-{l}.pdf"))
     html = open(os.path.join(SRC, "index.html"), encoding="utf-8").read()
     html = html.replace('"/static/', '"static/')
     html = html.replace("<title>Holbox NAS</title>",

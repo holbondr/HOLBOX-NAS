@@ -24,10 +24,13 @@ $SSH "$HOST" "DEBIAN_FRONTEND=noninteractive apt-get install -y -q --reinstall -
 echo "== updguard check"
 $SSH "$HOST" "python3 /opt/mininas/updguard.py check"
 echo "== stránky správy jako webový uživatel"
-$SSH "$HOST" "python3 /tmp/sweep_api.py"
+SW=$($SSH "$HOST" "python3 /tmp/sweep_api.py" | tee /dev/stderr)
 echo "== rozhraní v prohlížeči (chyby JS, HTTP, české zbytky v EN)"
 scp -q "$ROOT/web-tools/mkcookie.py" "$HOST:/tmp/"
 CK=$(mktemp); trap 'rm -f "$CK"' EXIT
 $SSH "$HOST" "python3 /tmp/mkcookie.py" > "$CK"
-python3 "$ROOT/web-tools/uiscan.py" "${HOST#*@}" "$CK"
+UI=$(python3 "$ROOT/web-tools/uiscan.py" "${HOST#*@}" "$CK" | tee /dev/stderr)
+# výsledek pro veřejnou stránku holbox.cz/stav (web-tools/testy.json – jen verze, datum, platforma a počty, žádné adresy)
+PLAT=$($SSH "$HOST" "systemd-detect-virt 2>/dev/null || echo none")
+python3 "$ROOT/web-tools/testy_zapis.py" "$VER" "$PLAT" "$SW" "$UI"
 echo "== hotovo: $VER na $HOST prošla"

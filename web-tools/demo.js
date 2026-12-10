@@ -52,6 +52,11 @@
   // odkazy na stažení (certifikát, export…) v ukázce nic nestáhnou
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[href^='/api/']");
+    if (a && a.getAttribute("href").startsWith("/api/protokol/file/")) {   // servisní protokol: ukázkové PDF
+      e.preventDefault(); e.stopPropagation();
+      window.open(`ukazka-protokol-${(typeof LANG !== "undefined" && LANG === "en") ? "en" : "cs"}.pdf`, "_blank", "noopener");
+      return;
+    }
     if (a) { e.preventDefault(); e.stopPropagation(); if (typeof toast === "function") toast(msg(), true); }
   }, true);
   // štítek „Ukázka“ – vždy vidět, odkaz zpět na web

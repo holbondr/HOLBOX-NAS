@@ -66,6 +66,26 @@ if "    location / {" in s:
     open(p, "w").write(s.replace("    location / {", blk + "    location / {", 1))
 PYEOF
 fi
+# Od 1.67.4: bezpečnostní hlavičky správy (CSP, Referrer-Policy, Permissions-Policy) do stávajícího webu;
+# když by nginx -t neprošel, vrátí se původní soubor
+if [ -f /etc/nginx/sites-available/mininas ] && ! grep -q 'Content-Security-Policy' /etc/nginx/sites-available/mininas; then
+    cp -p /etc/nginx/sites-available/mininas /etc/nginx/sites-available/.mininas.pred-csp
+    python3 - <<'PYEOF' || true
+p = "/etc/nginx/sites-available/mininas"
+s = open(p).read()
+src = open("/usr/share/archa-nas/nginx-mininas.conf").read()
+i = src.index("    location / {\n") + len("    location / {\n")
+hdr = src[i:src.index("        proxy_pass http://127.0.0.1:8080;", i)]
+if s.count("    location / {\n") == 1:
+    open(p, "w").write(s.replace("    location / {\n", "    location / {\n" + hdr, 1))
+PYEOF
+    if nginx -t >/dev/null 2>&1; then
+        rm -f /etc/nginx/sites-available/.mininas.pred-csp
+        systemctl try-reload-or-restart nginx >/dev/null 2>&1 || true
+    else
+        mv -f /etc/nginx/sites-available/.mininas.pred-csp /etc/nginx/sites-available/mininas
+    fi
+fi
 if [ ! -e /etc/nginx/sites-enabled/mininas ]; then
     ln -s /etc/nginx/sites-available/mininas /etc/nginx/sites-enabled/mininas
     rm -f /etc/nginx/sites-enabled/default

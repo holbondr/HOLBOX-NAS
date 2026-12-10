@@ -23,3 +23,5 @@ heif-thumbnailer
 libheif-plugin-libde265
 hdparm
 hd-idle
+python3-reportlab
+fonts-dejavu-core

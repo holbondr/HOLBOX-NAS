@@ -176,9 +176,47 @@ const TG_SAMPLES = [
 pages.notify = async () => {
   main().innerHTML = `<h1>Upozornění</h1><p class="sub">Ze zvonečku i do mobilu a e-mailem – vadný disk, SMART, problém s poolem, neúspěšná záloha, jádro a ZFS…</p>
     <div id="tgPage"><div class="card"><span class="muted">načítám…</span></div></div>
-    <div id="mailPage" class="block"><div class="card"><span class="muted">načítám…</span></div></div>`;
-  tgPage(); mailPage();
+    <div id="mailPage" class="block"><div class="card"><span class="muted">načítám…</span></div></div>
+    <div id="protPage" class="block"><div class="card"><span class="muted">načítám…</span></div></div>`;
+  tgPage(); mailPage(); protPage();
 };
+
+// ------------------------------------------------------------ servisní protokol v PDF (měsíční souhrn stavu NASu)
+async function protPage(p) {
+  const el = $("#protPage");
+  if (!el) return;
+  if (!p) { try { p = await api("/api/protokol"); } catch (e) { el.innerHTML = `<div class="card"><div class="err">${esc(e.message)}</div></div>`; return; } }
+  const c = p.conf, fmt = t => new Date(t * 1000).toLocaleString(LANG === "en" ? "en-GB" : "cs-CZ", { dateStyle: "medium", timeStyle: "short" });
+  const mon = n => { const m = n.match(/^protokol-(\d{4})-(\d{2})\.pdf$/); return m ? new Date(+m[1], +m[2] - 1, 1).toLocaleString(LANG === "en" ? "en-GB" : "cs-CZ", { month: "long", year: "numeric" }) : null; };
+  const rows = p.list.map(r => `<tr><td>📄 ${mon(r.name) ? `<b data-noi18n>${esc(mon(r.name))}</b>` : `<span>Na požádání</span> <span class="muted" data-noi18n>${esc(fmt(r.t))}</span>`}</td>
+      <td class="muted" data-noi18n>${bytes(r.size)}</td>
+      <td class="right"><a class="btn sm" href="/api/protokol/file/${encodeURIComponent(r.name)}?dl=1">Stáhnout</a>
+        <button class="btn sm ghost" data-pdel="${esc(r.name)}" title="Smazat protokol">✕</button></td></tr>`).join("");
+  el.innerHTML = `<div class="card">
+    <div class="card-head"><h2>Servisní protokol (PDF)</h2><span class="badge ${c.enabled ? "ok" : ""}">${c.enabled ? "ZAPNUTO" : "VYPNUTO"}</span></div>
+    <p class="muted">Jednou měsíčně NAS sepíše přehledný protokol: stav disků a poolů, zaplnění za měsíc, zálohy, snapshoty, upozornění, UPS, zabezpečení a doporučení. Hodí se pro vlastní přehled i když NAS spravuješ někomu jinému.</p>
+    <label class="check"><input type="checkbox" id="prOn" ${c.enabled ? "checked" : ""}> <span class="ck"><span>Vytvářet protokol každý měsíc</span><small class="hint">1. den v měsíci za uplynulý měsíc</small></span></label>
+    <label class="check"><input type="checkbox" id="prMail" ${c.mail ? "checked" : ""} ${p.mail_ok ? "" : "disabled"}> <span class="ck"><span>Poslat e-mailem jako přílohu</span>${p.mail_ok ? "" : `<small class="hint">nejdřív nastav e-mail výše</small>`}</span></label>
+    <label class="check"><input type="checkbox" id="prTg" ${c.telegram ? "checked" : ""} ${p.tg_ok ? "" : "disabled"}> <span class="ck"><span>Poslat do Telegramu</span>${p.tg_ok ? "" : `<small class="hint">nejdřív nastav Telegram výše</small>`}</span></label>
+    <div class="err" id="prErr"></div>
+    <div class="row"><button class="btn primary" id="prNow">📄 Vytvořit protokol teď</button><button class="btn ghost" id="prSave">Uložit</button></div>
+    ${rows ? `<table class="tbl block"><tbody>${rows}</tbody></table>` : `<p class="muted block">Zatím žádný protokol.</p>`}
+  </div>`;
+  const body = () => ({ enabled: $("#prOn").checked, mail: $("#prMail").checked, telegram: $("#prTg").checked });
+  $("#prSave").onclick = async () => { try { protPage(await api("/api/protokol", { method: "POST", body: body() })); toast("Uloženo"); } catch (e) { $("#prErr").textContent = e.message; } };
+  $("#prNow").onclick = async () => {
+    const b = $("#prNow"); b.disabled = true; b.textContent = "Vytvářím…"; $("#prErr").textContent = "";
+    try {
+      await api("/api/protokol", { method: "POST", body: body() });
+      const r = await api("/api/protokol/create", { method: "POST", body: { send: body().mail || body().telegram } });
+      toast(r.errors.length ? r.errors.join(" · ") : "Protokol je hotový", !!r.errors.length);
+      protPage();
+    } catch (e) { $("#prErr").textContent = e.message; b.disabled = false; b.textContent = "📄 Vytvořit protokol teď"; }
+  };
+  el.querySelectorAll("[data-pdel]").forEach(x => x.onclick = () => confirmBox("Smazat protokol?", "Soubor PDF se smaže z NASu.", "Smazat", async () => {
+    try { await api("/api/protokol/delete", { method: "POST", body: { name: x.dataset.pdel } }); protPage(); } catch (e) { toast(e.message, true); }
+  }));
+}
 async function tgPage(t) {
   const el = $("#tgPage");
   if (!el) return;
