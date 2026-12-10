@@ -5,7 +5,7 @@
 <script>document.documentElement.dataset.theme="dark"</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stav projektu – Holbox NAS</title>
-<meta name="description" content="Stav projektu Holbox NAS: aktuální verze, výsledky testů každého vydání na Proxmoxu a VMware ESXi, počet instalací a bezpečnostní testy.">
+<meta name="description" content="Stav projektu Holbox NAS: aktuální verze, výsledky testů každého vydání na Proxmoxu a VMware ESXi a bezpečnostní testy.">
 <link rel="icon" href="logo.svg?v=3" type="image/svg+xml">
 <link rel="alternate" hreflang="en" href="en/status.html">
 <script>/* jazyk: uložená volba, jinak podle prohlížeče (čeština/slovenština → česky, ostatní → anglicky) */try{var a=document.querySelector('link[rel="alternate"][hreflang]'),l=localStorage.getItem("holbox-lang");if(a&&!l&&!/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))l=/^(cs|sk)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")?"cs":"en";if(a&&l===a.hreflang)location.replace(a.href+location.hash)}catch(e){}</script>
@@ -235,7 +235,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 </div></header>
 
 <style>
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 10px 0 8px; }
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 10px 0 8px; }
 @media (max-width: 860px) { .kpis { grid-template-columns: 1fr 1fr; } }
 .kpi { padding: 16px 18px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
 .kpi .v { font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
@@ -250,7 +250,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 .pill.warn { background: rgba(245,158,11,.12); color: #f59e0b; border-color: rgba(245,158,11,.4); }
 </style>
 <section class="doc-hero"><div class="wrap">
-  <div class="kicker">Stav projektu</div><h1>Jak je na tom Holbox</h1><p>Každé vydání se před zveřejněním automaticky testuje na dvou virtualizacích – Proxmox VE a VMware ESXi. Tady je vidět, co prošlo, kolik NASů běží a jak dopadly bezpečnostní testy.</p>
+  <div class="kicker">Stav projektu</div><h1>Jak je na tom Holbox</h1><p>Každé vydání se před zveřejněním automaticky testuje na dvou virtualizacích – Proxmox VE a VMware ESXi. Tady je vidět, co prošlo a jak dopadly bezpečnostní testy.</p>
 </div></section>
 <div class="wrap doc">
 <aside class="toc"><b>Na stránce</b><a href="#ted">Teď</a><a href="#testy">Testy vydání</a><a href="#co">Co se testuje</a><a href="#bezpecnost">Bezpečnost</a></aside>
@@ -259,10 +259,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 <div class="kpis">
   <div class="kpi"><div class="v">1.68.0</div><div class="l">Aktuální verze · vydáno 10.12.2026</div></div>
   <div class="kpi"><div class="v">1.68.0</div><div class="l">Instalační ISO</div></div>
-  <div class="kpi"><div class="v" id="kInst">–</div><div class="l">Instalací celkem</div></div>
-  <div class="kpi"><div class="v" id="kRun">–</div><div class="l">Běží tento týden <span id="kLatest"></span></div></div>
 </div>
-<p class="small">Čísla se načítají živě a jsou jen souhrnná – bez míst, zařízení a adres (viz <a href="soukromi.html">Ochrana soukromí</a>). NAS se ohlašuje jen, pokud to uživatel nevypnul, proto jsou skutečná čísla vyšší. <span id="kUpd"></span></p>
 
 <h2 id="testy">Testy vydání</h2>
 <table class="rel"><thead><tr><th>Verze</th><th>Vydáno</th><th>Testy před vydáním</th></tr></thead><tbody>
@@ -277,16 +274,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 <h2 id="bezpecnost">Bezpečnost</h2>
 <ul><li><b>OWASP ZAP 2.17.1 – správa NASu</b> (10. 12. 2026): přihlášený sken: procházení, pasivní a aktivní útoky na 67 stránek správy (vkládání kódu, XSS, SQL, cesty k souborům…) – žádná skutečná zranitelnost, chyběla jedna bezpečnostní hlavička (opraveno)</li><li><b>OWASP ZAP 2.17.1 – odkazy ke sdílení (z internetu)</b> (10. 12. 2026): nepřihlášený aktivní sken veřejných stránek odkazů a schránky – bez zranitelnosti; při zkoušení hesel se odkaz sám zablokoval</li><li><b>Lynis 3.1.4 – audit systému</b> (10. 12. 2026): 261 testů, index zabezpečení 63/100 (běžný výsledek pro server s otevřenými síťovými službami); žádné kritické varování</li><li><b>Ruční testy</b> (10. 12. 2026): hádání hesla, podvržené požadavky (CSRF), únik mimo sdílenou složku (7 variant, symbolický odkaz), podvržená jména souborů ve schránce, TLS – vše odolalo</li></ul><p><a href="bezpecnost.html">Podrobné výsledky bezpečnostních testů →</a></p>
 </main></div>
-<script>/* živá souhrnná čísla (jen počty) */
-fetch("/api/public/stav").then(r => r.json()).then(d => {
-  const f = n => (n || 0).toLocaleString("cs-CZ");
-  document.getElementById("kInst").textContent = f(d.installs);
-  document.getElementById("kRun").textContent = f(d.running_week);
-  const vs = d.versions_week || {}, tot = Object.values(vs).reduce((a, b) => a + b, 0);
-  if (tot) document.getElementById("kLatest").textContent = "· " + Math.round(100 * (vs["1.68.0"] || 0) / tot) + " % na nejnovější verzi";
-  if (d.updated) document.getElementById("kUpd").textContent = "(aktualizováno " + new Date(d.updated).toLocaleString("cs-CZ") + ")";
-}).catch(() => {});
-</script>
+
 <footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home je svobodný software pod licencí <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 nebo novější</a>, bez záruky. HOLBOX™ je ochranná známka Ondřeje Holby (přihláška ÚPV O-616129). Licence GPL se vztahuje jen na software – název a logo Holbox bez svolení používat nelze.</span><span><a href="navod.html">Návod</a> · <a href="stav.html">Stav projektu a testy</a> · <a href="bezpecnost.html">Bezpečnost</a> · <a href="soukromi.html">Ochrana soukromí</a> · <a href="zdroje.html">Zdrojové kódy</a> · Postaveno na Debianu a OpenZFS</span></div></footer>
 <script>/* světlý/tmavý režim – jako na hlavní stránce (platí do dalšího načtení) */
 document.getElementById("theme").onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==="dark":!matchMedia("(prefers-color-scheme: light)").matches;r.dataset.theme=d?"light":"dark"};</script>

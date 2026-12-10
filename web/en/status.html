@@ -5,7 +5,7 @@
 <script>document.documentElement.dataset.theme="dark"</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Project status – Holbox NAS</title>
-<meta name="description" content="Holbox NAS project status: current version, test results of every release on Proxmox and VMware ESXi, number of installations and security tests.">
+<meta name="description" content="Holbox NAS project status: current version, test results of every release on Proxmox and VMware ESXi and security tests.">
 <link rel="icon" href="../logo.svg?v=3" type="image/svg+xml">
 <link rel="alternate" hreflang="cs" href="../stav.html">
 <script>/* jazyk: uložená volba, jinak podle prohlížeče (čeština/slovenština → česky, ostatní → anglicky) */try{var a=document.querySelector('link[rel="alternate"][hreflang]'),l=localStorage.getItem("holbox-lang");if(a&&!l&&!/bot|crawl|spider|slurp|lighthouse|preview/i.test(navigator.userAgent))l=/^(cs|sk)\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||"")?"cs":"en";if(a&&l===a.hreflang)location.replace(a.href+location.hash)}catch(e){}</script>
@@ -235,7 +235,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 </div></header>
 
 <style>
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 10px 0 8px; }
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 10px 0 8px; }
 @media (max-width: 860px) { .kpis { grid-template-columns: 1fr 1fr; } }
 .kpi { padding: 16px 18px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
 .kpi .v { font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
@@ -250,7 +250,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 .pill.warn { background: rgba(245,158,11,.12); color: #f59e0b; border-color: rgba(245,158,11,.4); }
 </style>
 <section class="doc-hero"><div class="wrap">
-  <div class="kicker">Project status</div><h1>How Holbox is doing</h1><p>Every release is tested automatically on two hypervisors – Proxmox VE and VMware ESXi – before it is published. Here you can see what passed, how many NAS boxes are running and how the security tests went.</p>
+  <div class="kicker">Project status</div><h1>How Holbox is doing</h1><p>Every release is tested automatically on two hypervisors – Proxmox VE and VMware ESXi – before it is published. Here you can see what passed and how the security tests went.</p>
 </div></section>
 <div class="wrap doc">
 <aside class="toc"><b>On this page</b><a href="#ted">Now</a><a href="#testy">Release tests</a><a href="#co">What is tested</a><a href="#bezpecnost">Security</a></aside>
@@ -259,10 +259,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 <div class="kpis">
   <div class="kpi"><div class="v">1.68.0</div><div class="l">Current version · released 10 Dec 2026</div></div>
   <div class="kpi"><div class="v">1.68.0</div><div class="l">Installation ISO</div></div>
-  <div class="kpi"><div class="v" id="kInst">–</div><div class="l">Installations</div></div>
-  <div class="kpi"><div class="v" id="kRun">–</div><div class="l">Running this week <span id="kLatest"></span></div></div>
 </div>
-<p class="small">The numbers load live and are aggregates only – no places, devices or addresses (see <a href="privacy.html">Privacy</a>). A NAS reports only unless the user switched it off, so the real numbers are higher. <span id="kUpd"></span></p>
 
 <h2 id="testy">Release tests</h2>
 <table class="rel"><thead><tr><th>Version</th><th>Released</th><th>Tests before release</th></tr></thead><tbody>
@@ -277,16 +274,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 <h2 id="bezpecnost">Security</h2>
 <ul><li><b>OWASP ZAP 2.17.1 – správa NASu</b> (10. 12. 2026): authenticated scan: crawling, passive and active attacks on 67 administration pages (code injection, XSS, SQL, file paths…) – no real vulnerability, one security header was missing (fixed)</li><li><b>OWASP ZAP 2.17.1 – odkazy ke sdílení (z internetu)</b> (10. 12. 2026): unauthenticated active scan of the public share-link and drop-box pages – no vulnerability; the link blocked itself while passwords were being guessed</li><li><b>Lynis 3.1.4 – audit systému</b> (10. 12. 2026): 261 tests, hardening index 63/100 (a typical result for a server with open network services); no critical warning</li><li><b>Ruční testy</b> (10. 12. 2026): password guessing, forged requests (CSRF), escaping the shared folder (7 variants, symbolic link), forged file names in the drop box, TLS – all held</li></ul><p><a href="security.html">Detailed security test results →</a></p>
 </main></div>
-<script>/* živá souhrnná čísla (jen počty) */
-fetch("/api/public/stav").then(r => r.json()).then(d => {
-  const f = n => (n || 0).toLocaleString("en-GB");
-  document.getElementById("kInst").textContent = f(d.installs);
-  document.getElementById("kRun").textContent = f(d.running_week);
-  const vs = d.versions_week || {}, tot = Object.values(vs).reduce((a, b) => a + b, 0);
-  if (tot) document.getElementById("kLatest").textContent = "· " + Math.round(100 * (vs["1.68.0"] || 0) / tot) + " % on the latest version";
-  if (d.updated) document.getElementById("kUpd").textContent = "(updated " + new Date(d.updated).toLocaleString("en-GB") + ")";
-}).catch(() => {});
-</script>
+
 <footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home is free software under the <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 or later</a>, without warranty. HOLBOX™ is a trademark of Ondrej Holba (Czech application O-616129). The GPL covers the software only – the Holbox name and logo may not be used without permission.</span><span><a href="guide.html">Guide</a> · <a href="status.html">Project status and tests</a> · <a href="security.html">Security</a> · <a href="privacy.html">Privacy</a> · <a href="sources.html">Source code</a> · Built on Debian and OpenZFS</span></div></footer>
 <script>/* světlý/tmavý režim – jako na hlavní stránce (platí do dalšího načtení) */
 document.getElementById("theme").onclick=function(){var r=document.documentElement,d=r.dataset.theme?r.dataset.theme==="dark":!matchMedia("(prefers-color-scheme: light)").matches;r.dataset.theme=d?"light":"dark"};</script>

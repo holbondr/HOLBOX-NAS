@@ -379,24 +379,6 @@ function places(rows) {                                 // souhrn po městech (b
 }
 
 // Veřejná stránka holbox.cz/stav: JEN souhrnná čísla (žádná místa, země ani otisky). 10 min v mezipaměti Cloudflare.
-async function publicStatus(req, env, ctx) {
-  const cache = caches.default, key = new Request("https://holbox.cz/api/public/stav");
-  const hit = await cache.match(key);
-  if (hit) return hit;
-  const db = env.DB, one = async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) || {}).n || 0;
-  const vers = (await db.prepare(`SELECT version k, COUNT(*) n FROM (SELECT sid, version FROM active a WHERE day >= ?1
-      AND day = (SELECT MAX(day) FROM active b WHERE b.sid = a.sid AND b.day >= ?1)) GROUP BY version`).bind(dayAgo(6)).all()).results || [];
-  const r = new Response(JSON.stringify({
-    installs: await one("SELECT n FROM counters WHERE k = 'installs'"),
-    running_week: await one("SELECT COUNT(DISTINCT sid) n FROM active WHERE day >= ?", dayAgo(6)),
-    downloads: await one("SELECT COUNT(*) n FROM dl"),
-    versions_week: Object.fromEntries(vers.filter(x => x.k).map(x => [x.k, x.n])),
-    updated: new Date().toISOString(),
-  }), { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "public, max-age=600",
-                   "Access-Control-Allow-Origin": "*" } });
-  ctx && ctx.waitUntil ? ctx.waitUntil(cache.put(key, r.clone())) : await cache.put(key, r.clone());
-  return r;
-}
 
 async function stats(req, env) {
   const auth = req.headers.get("authorization") || "";
@@ -491,7 +473,6 @@ export default {
       await schema(env.DB);
       if (path === "/api/stats/ping" && req.method === "POST") return await statsPing(req, env);
       if (path === "/api/stats" && req.method === "GET") return await stats(req, env);
-      if (path === "/api/public/stav" && req.method === "GET") return await publicStatus(req, env, ctx);
       if (path === "/api/stats/visit" && req.method === "POST") return await statsVisit(req, env);
       if (path === "/api/feedback" && req.method === "POST") return await submit(req, env);
       if (path.startsWith("/api/feedback/") && req.method === "POST") {

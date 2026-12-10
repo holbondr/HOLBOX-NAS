@@ -4,7 +4,7 @@
 """Sestaví veřejnou stránku Stav projektu (web/stav.html, web/en/status.html).
 Data: verze a data vydání z CHANGELOG.md / CHANGELOG.en.md, verze ISO z odkazu ke stažení v index.html,
 výsledky testů z web-tools/testy.json (zapisuje predvydani.sh), výsledky bezpečnostních testů z web-tools/bezpecnost.json.
-Počty instalací a stažení načte stránka živě z holbox.cz/api/public/stav (jen souhrnná čísla).
+Počty instalací se veřejně nezobrazují (rozhodnutí 10. 12. 2026).
 Spouští ho deploy_web.sh; ručně: python3 web-tools/make_stav.py"""
 import html
 import json
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_navod import ROOT, build  # noqa: E402
 
 CSS_EXTRA = """
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 10px 0 8px; }
+.kpis { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 10px 0 8px; }
 @media (max-width: 860px) { .kpis { grid-template-columns: 1fr 1fr; } }
 .kpi { padding: 16px 18px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); }
 .kpi .v { font-size: 30px; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
@@ -34,8 +34,8 @@ CSS_EXTRA = """
 
 T = {
     "cs": dict(
-        title="Stav projektu – Holbox NAS", desc="Stav projektu Holbox NAS: aktuální verze, výsledky testů každého vydání na Proxmoxu a VMware ESXi, počet instalací a bezpečnostní testy.",
-        kicker="Stav projektu", h1="Jak je na tom Holbox", lead="Každé vydání se před zveřejněním automaticky testuje na dvou virtualizacích – Proxmox VE a VMware ESXi. Tady je vidět, co prošlo, kolik NASů běží a jak dopadly bezpečnostní testy.",
+        title="Stav projektu – Holbox NAS", desc="Stav projektu Holbox NAS: aktuální verze, výsledky testů každého vydání na Proxmoxu a VMware ESXi a bezpečnostní testy.",
+        kicker="Stav projektu", h1="Jak je na tom Holbox", lead="Každé vydání se před zveřejněním automaticky testuje na dvou virtualizacích – Proxmox VE a VMware ESXi. Tady je vidět, co prošlo a jak dopadly bezpečnostní testy.",
         cur="Aktuální verze", iso="Instalační ISO", inst="Instalací celkem", run="Běží tento týden", dl="Stažení ISO", latest="na nejnovější verzi",
         released="vydáno", toc="Na stránce", s_now="Teď", s_tests="Testy vydání", s_what="Co se testuje", s_sec="Bezpečnost",
         th=("Verze", "Vydáno", "Testy před vydáním"), notest="Výsledky testů zapisujeme od verze 1.67.3. Starší vydání prošla stejnou kontrolou, jen se výsledky neukládaly.", p_proxmox="Proxmox ✓", p_esxi="VMware ESXi ✓", p_hw="skutečný HW ✓",
@@ -49,8 +49,8 @@ T = {
         sec_none="Výsledky bezpečnostních testů se připravují.", sec_link="Podrobné výsledky bezpečnostních testů", sec_page="bezpecnost.html",
         menu="stav.html", other="en/status.html", up="aktualizováno"),
     "en": dict(
-        title="Project status – Holbox NAS", desc="Holbox NAS project status: current version, test results of every release on Proxmox and VMware ESXi, number of installations and security tests.",
-        kicker="Project status", h1="How Holbox is doing", lead="Every release is tested automatically on two hypervisors – Proxmox VE and VMware ESXi – before it is published. Here you can see what passed, how many NAS boxes are running and how the security tests went.",
+        title="Project status – Holbox NAS", desc="Holbox NAS project status: current version, test results of every release on Proxmox and VMware ESXi and security tests.",
+        kicker="Project status", h1="How Holbox is doing", lead="Every release is tested automatically on two hypervisors – Proxmox VE and VMware ESXi – before it is published. Here you can see what passed and how the security tests went.",
         cur="Current version", iso="Installation ISO", inst="Installations", run="Running this week", dl="ISO downloads", latest="on the latest version",
         released="released", toc="On this page", s_now="Now", s_tests="Release tests", s_what="What is tested", s_sec="Security",
         th=("Version", "Released", "Tests before release"), notest="Test results are recorded since version 1.67.3. Older releases went through the same checks, the results just were not stored.", p_proxmox="Proxmox ✓", p_esxi="VMware ESXi ✓", p_hw="real hardware ✓",
@@ -121,10 +121,7 @@ def content(lang):
 <div class="kpis">
   <div class="kpi"><div class="v">{cur_v}</div><div class="l">{t['cur']} · {t['released']} {html.escape(cur_d)}</div></div>
   <div class="kpi"><div class="v">{iso_version()}</div><div class="l">{t['iso']}</div></div>
-  <div class="kpi"><div class="v" id="kInst">–</div><div class="l">{t['inst']}</div></div>
-  <div class="kpi"><div class="v" id="kRun">–</div><div class="l">{t['run']} <span id="kLatest"></span></div></div>
 </div>
-<p class="small">{t['live_note']} <span id="kUpd"></span></p>
 
 <h2 id="testy">{t['s_tests']}</h2>
 <table class="rel"><thead><tr><th>{t['th'][0]}</th><th>{t['th'][1]}</th><th>{t['th'][2]}</th></tr></thead><tbody>
@@ -138,16 +135,7 @@ def content(lang):
 <h2 id="bezpecnost">{t['s_sec']}</h2>
 {sec_html}
 </main></div>
-<script>/* živá souhrnná čísla (jen počty) */
-fetch("/api/public/stav").then(r => r.json()).then(d => {{
-  const f = n => (n || 0).toLocaleString("{'cs-CZ' if lang == 'cs' else 'en-GB'}");
-  document.getElementById("kInst").textContent = f(d.installs);
-  document.getElementById("kRun").textContent = f(d.running_week);
-  const vs = d.versions_week || {{}}, tot = Object.values(vs).reduce((a, b) => a + b, 0);
-  if (tot) document.getElementById("kLatest").textContent = "· " + Math.round(100 * (vs["{cur_v}"] || 0) / tot) + " % {t['latest']}";
-  if (d.updated) document.getElementById("kUpd").textContent = "({t['up']} " + new Date(d.updated).toLocaleString("{'cs-CZ' if lang == 'cs' else 'en-GB'}") + ")";
-}}).catch(() => {{}});
-</script>"""
+"""
 
 
 SEV = {"cs": {"high": "vysoká", "medium": "střední", "low": "nízká", "info": "informace"},
