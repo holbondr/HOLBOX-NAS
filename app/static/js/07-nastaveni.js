@@ -314,7 +314,7 @@ function tfaCard(f) {
     ${f.enabled ? `<dl class="kv"><dt>Zapnuto od</dt><dd>${f.since ? dt(f.since) : "–"}</dd><dt>Záchranné kódy</dt><dd data-noi18n>${LANG === "en" ? `<b>${f.recovery_left}</b> of 10 left` : `zbývá <b>${f.recovery_left}</b> z 10`}</dd>
       <dt>Toto zařízení</dt><dd>${f.trusted ? "důvěryhodné (kód se 30 dní nezadává)" : "kód se zadává při každém přihlášení"}</dd></dl>
       <div class="row" style="margin-top:10px"><button class="btn sm" id="tfaRec">Nové záchranné kódy</button><button class="btn sm" id="tfaForget">Zapomenout důvěryhodná zařízení</button><button class="btn sm danger" id="tfaOff">Vypnout 2FA</button></div>
-      <p class="muted" style="font-size:12px">Ztratíš mobil i záchranné kódy? Na konzoli NASu (monitor a klávesnice nebo SSH jako root) spusť <code>holbox-nas-2fa-off</code>.</p>`
+      <p class="muted" style="font-size:12px">Ztratíš mobil i záchranné kódy? Na konzoli NASu (monitor a klávesnice, nebo SSH jako root s klíčem) spusť <code>holbox-nas-2fa-off</code>.</p>`
     : `<button class="btn primary" id="tfaOn">Zapnout dvoufázové ověření</button>`}
     <p class="muted" style="font-size:12px;margin-bottom:0">Ochrana proti hádání hesla: po ${f.lock.fails} neúspěšných pokusech během ${f.lock.window} minut se přihlašování z dané adresy na ${f.lock.time} minut zablokuje a přijde upozornění (zvoneček + Telegram).</p></div>`;
 }

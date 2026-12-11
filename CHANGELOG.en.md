@@ -2,6 +2,9 @@
 
 # November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.68.2 (unreleased)
+- **Two-factor authentication:** the lost-phone hint now says that root can log in over SSH with a key only (since 1.68.1) – otherwise run the command at the monitor and keyboard.
+
 ## 1.68.1 (11 Dec 2026)
 - **SSH security:** logging in to the system over SSH now works with a key only, never a password – guessing passwords over SSH is pointless. Signing in to the Holbox administration (name, password, optionally two-factor), shares, Holbox FTP/SFTP and backups/pairing between Holboxes work unchanged. If you really need a password for SSH, allow it in `/etc/ssh/sshd_config.d/00-holbox.conf` – updates will not overwrite your change.
 
