@@ -4,6 +4,7 @@
 
 ## 1.68.4 (nevydáno)
 - **Výpadek spojení:** místo technické hlášky „Failed to fetch“ správa srozumitelně řekne, že se spojení s NASem přerušilo a ať obnovíš stránku a případně znovu potvrdíš certifikát – stává se po změně adresy NASu nebo po připojení Tailscale, kdy NAS obnoví svůj certifikát.
+- **Certifikát správy:** po odpojení Tailscale (nebo když NASu ubude adresa) už NAS zbytečně nevystavuje nový certifikát – prohlížeč tak nehlásí chybu spojení. Nový certifikát vzniká jen při nové adrese nebo názvu NASu.
 
 ## 1.68.3 (11.12.2026)
 - **První nastavení:** po čisté instalaci se místo průvodce prvním nastavením (založení účtu správce) po pár vteřinách ukázalo přihlášení – a do správy se pak nedalo dostat. Průvodce teď zůstane na obrazovce.

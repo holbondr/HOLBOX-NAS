@@ -154,7 +154,9 @@ def ensure(switch=False, force=False, reload=True):
         dns, ipl = wanted_names()
         if force:
             why = "vydat znovu"
-        elif set(dns) != set(cur["dns"]) or set(ipl) != set(cur["ips"]):
+        elif not set(dns) <= set(cur["dns"]) or not set(ipl) <= set(cur["ips"]):
+            # jen když název/IP v certifikátu chybí; přebývající (odpojený Tailscale, stará IP) nevadí –
+            # zbytečná výměna by prohlížeči s výjimkou pro self-signed certifikát přerušila spojení
             why = "změna názvu nebo IP"
         elif cur["expires"] - time.time() < RENEW_DAYS * 86400:
             why = "končí platnost"
