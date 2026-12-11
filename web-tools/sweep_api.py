@@ -130,6 +130,10 @@ def params(r):
     if r == "/api/snapshots/browse":
         st, d = get("/api/snapshots")
         snaps = d if isinstance(d, list) else (d.get("snapshots") or [] if isinstance(d, dict) else [])
+        # zašifrovaná záloha (raw, bez klíče) správně hlásí „zamčená“ – vyzkoušej první snapshot, který jde otevřít
+        for sn in snaps[:20]:
+            if 200 <= get(r + "?name=" + q(sn["name"]), raw=True)[0] < 300:
+                return r + "?name=" + q(sn["name"])
         return r + "?name=" + q(snaps[0]["name"]) if snaps else None
     if r == "/api/pair/in/versions":
         st, d = get("/api/pair")

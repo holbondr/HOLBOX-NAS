@@ -41,5 +41,23 @@
   "write_test": true,
   "ui_pages": 44,
   "ok": true
+ },
+ {
+  "ver": "1.68.1",
+  "date": "2026-12-11",
+  "platform": "proxmox",
+  "api_pages": 69,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.68.1",
+  "date": "2026-12-11",
+  "platform": "esxi",
+  "api_pages": 67,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
  }
 ]
