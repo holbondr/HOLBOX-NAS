@@ -3077,7 +3077,10 @@ def op_tailscale(q):
         st = ts_status()
         me = st.get("Self") or {}
         ts_cert_sync(st.get("BackendState", ""), me.get("TailscaleIPs") or [])
-        out.update(state=st.get("BackendState", ""), auth_url=st.get("AuthURL", ""), host=me.get("HostName", ""),
+        # odkaz pro přihlášení jen když Tailscale opravdu čeká na přihlášení – po „Zrušit“ (Stopped) zůstává
+        # v tailscaled starý AuthURL, ale démon je pozastavený a odkaz by nic neudělal → karta ukáže „Zapnout“
+        out.update(state=st.get("BackendState", ""), host=me.get("HostName", ""),
+                   auth_url=st.get("AuthURL", "") if st.get("BackendState") == "NeedsLogin" else "",
                    dns=(me.get("DNSName") or "").rstrip("."), ips=me.get("TailscaleIPs") or [],
                    tailnet=(st.get("CurrentTailnet") or {}).get("Name", ""),
                    peers=sorted([{"name": x.get("HostName", ""), "dns": (x.get("DNSName") or "").rstrip("."), "os": x.get("OS", ""),
