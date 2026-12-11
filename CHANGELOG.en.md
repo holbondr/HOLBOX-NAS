@@ -2,7 +2,7 @@
 
 # November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.68.2 (unreleased)
+## 1.68.2 (11 Dec 2026)
 - **Two-factor authentication:** the lost-phone hint now says that root can log in over SSH with a key only (since 1.68.1) – otherwise run the command at the monitor and keyboard.
 - **Drop box antivirus:** after the NAS started, the clamav-freshclam-once service sometimes failed (two services updated the virus databases at once) – the redundant second service is now disabled, databases keep updating as before.
 
