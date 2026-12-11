@@ -2,6 +2,9 @@
 
 # November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.68.4 (unreleased)
+- **Lost connection:** instead of the technical message “Failed to fetch”, the administration now clearly says that the connection to the NAS was interrupted and that you should reload the page and confirm the certificate again if asked – this happens after the NAS address changes or Tailscale connects, when the NAS renews its certificate.
+
 ## 1.68.3 (11 Dec 2026)
 - **First setup:** after a clean installation, the first-setup wizard (creating the administrator account) was replaced by the login screen after a few seconds – and the administration could not be reached. The wizard now stays on screen.
 - **First setup:** the administrator account step now clearly says that you create a new name and password for the administration (at least 8 characters) and that it is not the password entered during installation; a short password is rejected right away.

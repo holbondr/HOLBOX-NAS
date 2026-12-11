@@ -2,6 +2,9 @@
 
 # Listopad – prosinec 2026 (21. 11. – 11. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.68.4 (nevydáno)
+- **Výpadek spojení:** místo technické hlášky „Failed to fetch“ správa srozumitelně řekne, že se spojení s NASem přerušilo a ať obnovíš stránku a případně znovu potvrdíš certifikát – stává se po změně adresy NASu nebo po připojení Tailscale, kdy NAS obnoví svůj certifikát.
+
 ## 1.68.3 (11.12.2026)
 - **První nastavení:** po čisté instalaci se místo průvodce prvním nastavením (založení účtu správce) po pár vteřinách ukázalo přihlášení – a do správy se pak nedalo dostat. Průvodce teď zůstane na obrazovce.
 - **První nastavení:** krok založení účtu správce jasně říká, že se zakládá nové jméno a heslo do správy (aspoň 8 znaků) a že to není heslo zadané při instalaci; krátké heslo průvodce odmítne hned.
