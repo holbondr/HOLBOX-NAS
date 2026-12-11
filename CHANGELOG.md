@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 11. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.68.3 (11.12.2026)
+- **První nastavení:** po čisté instalaci se místo průvodce prvním nastavením (založení účtu správce) po pár vteřinách ukázalo přihlášení – a do správy se pak nedalo dostat. Průvodce teď zůstane na obrazovce.
+- **První nastavení:** krok založení účtu správce jasně říká, že se zakládá nové jméno a heslo do správy (aspoň 8 znaků) a že to není heslo zadané při instalaci; krátké heslo průvodce odmítne hned.
+
 ## 1.68.2 (11.12.2026)
 - **Dvoufázové ověření:** nápověda pro ztracený mobil teď uvádí, že přes SSH se jako root přihlásíš jen klíčem (od 1.68.1) – jinak příkaz spusť u monitoru a klávesnice.
 - **Antivirus pro schránky:** po startu NASu se občas objevila chyba služby clamav-freshclam-once (dvě služby stahovaly virové databáze současně) – zbytečná druhá služba je vypnutá, databáze se stahují dál jako dosud.

@@ -70,13 +70,15 @@ const WIZ_PAGES = [
   },
   // 1 – účet správce
   async () => {
-    wizFrame(`<h1>Účet správce</h1><p class="muted">Tímto jménem a heslem se budeš přihlašovat do správy NASu. Heslo si dobře zapamatuj – bez něj se do správy nedostaneš.</p>
+    wizFrame(`<h1>Založ účet správce</h1><p class="muted">Tady si zakládáš nový účet do správy NASu – jméno a heslo si zvol sám. Tímto jménem a heslem se pak budeš přihlašovat.</p>
+      <p class="muted">Není to heslo zadané při instalaci – to patří systému a používá se jen u monitoru s klávesnicí. Nové heslo musí mít aspoň 8 znaků. Dobře si ho zapamatuj – bez něj se do správy nedostaneš.</p>
       <div class="form-grid"><label class="full">Jméno správce<input id="wUser" value="admin" autocomplete="username"></label>
       <label>Heslo (aspoň 8 znaků)<input type="password" id="wPw1" autocomplete="new-password"></label>
       <label>Heslo znovu<input type="password" id="wPw2" autocomplete="new-password"></label></div>`,
       `<button class="btn" id="wBack">Zpět</button><button class="btn primary" id="wNext">Vytvořit účet</button>`);
     $("#wBack").onclick = () => wizGo(0);
     $("#wNext").onclick = e => wizBusy(e.target, async () => {
+      if ($("#wPw1").value.length < 8) throw new Error("Heslo musí mít aspoň 8 znaků");
       if ($("#wPw1").value !== $("#wPw2").value) throw new Error("Hesla se neshodují");
       await api("/api/setup/account", { method: "POST", body: { user: $("#wUser").value.trim(), password: $("#wPw1").value, lang: LANG } });
       WIZ.me.user = $("#wUser").value.trim(); WIZ.me.setup = "wizard";

@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.68.3 (11 Dec 2026)
+- **First setup:** after a clean installation, the first-setup wizard (creating the administrator account) was replaced by the login screen after a few seconds – and the administration could not be reached. The wizard now stays on screen.
+- **First setup:** the administrator account step now clearly says that you create a new name and password for the administration (at least 8 characters) and that it is not the password entered during installation; a short password is rejected right away.
+
 ## 1.68.2 (11 Dec 2026)
 - **Two-factor authentication:** the lost-phone hint now says that root can log in over SSH with a key only (since 1.68.1) – otherwise run the command at the monitor and keyboard.
 - **Drop box antivirus:** after the NAS started, the clamav-freshclam-once service sometimes failed (two services updated the virus databases at once) – the redundant second service is now disabled, databases keep updating as before.

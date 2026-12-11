@@ -514,8 +514,8 @@ function fmDock() {
     d.onclick = () => { FS.mode = "fm"; fsSave(); location.hash = "#files"; }; }
   d.innerHTML = run.slice(0, 3).map(j => fmJobHtml(j, true)).join("");
 }
-// po načtení stránky: běží-li úloha (jiná karta, obnovení), ukázat ji
-setTimeout(() => { if (typeof ME_USER !== "undefined") fmJobsStart(); }, 2500);
+// po načtení stránky (běží-li úloha v jiné kartě / po obnovení) se úlohy začnou sledovat ze showApp() – jen přihlášený;
+// dřív to spouštěl časovač i na průvodci prvního nastavení → 401 → místo založení účtu se ukázalo přihlášení
 // klávesy F2, F5–F8 platí v celém Správci souborů (i když není kurzor v seznamu) – F5 tu nekopíruje stránku znovu
 document.addEventListener("keydown", e => {
   if (page !== "files" || FS.mode !== "fm" || !$("#fmRoot") || !$("#modal").classList.contains("hidden")) return;

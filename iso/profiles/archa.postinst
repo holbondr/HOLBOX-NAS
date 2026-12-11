@@ -109,6 +109,12 @@ cat > /etc/issue <<'S'
 
   Sprava NASu / NAS administration:  https://\4/
 
+  Pri prvnim otevreni si v prohlizeci zalozis ucet spravce - nove jmeno
+  a heslo (aspon 8 znaku). Heslo z instalace je jen pro tuto konzoli.
+  On first visit you create the administrator account in the browser -
+  a new name and password (8+ characters). The installation password
+  is only for this console.
+
 S
 cp /etc/issue /etc/issue.net 2>/dev/null
 

@@ -271,6 +271,7 @@ function showApp(me) {
   api("/api/net").then(n => { if (n.pending) netPending(n.pending, false); }).catch(() => { });
   if (me.hlidac) hlSet(me.hlidac);       // poplach hlídače ransomwaru hned po přihlášení (jinak až za 20 s)
   annLoad(); clearInterval(annTimer); annTimer = setInterval(annLoad, 60 * 1000);
+  if (typeof fmJobsStart === "function") fmJobsStart();   // běžící úlohy správce souborů (jiná karta, obnovení stránky)
 }
 // ------------------------------------------------------------ oznámení od autora (pruhy pod horní lištou)
 let ANN = [], annTimer = null;

@@ -81,11 +81,13 @@ d-i preseed/late_command string mkdir -p /target/usr/local/simple-cdd; \
     'Description: Holbox NAS installation is complete' \
     ' Now remove the installation USB stick (or DVD) and press Continue.' ' .' \
     ' The NAS restarts. On the first start it moves the system to ZFS (about a minute) and then restarts once more by itself. After that the monitor shows the address of the NAS administration (https://...).' \
+    ' .' ' Open that address in a browser: on the first visit you create the administrator account - a new name and password (at least 8 characters). The password entered during installation belongs to the system (login at the monitor) and is not used in the web administration.' \
     ' .' ' Secure Boot: we recommend switching it off in the BIOS/UEFI setup - installation and kernel updates are then simpler.' \
     ' .' ' If Secure Boot stays on, the NAS shows a short guide on the first start and restarts into a blue screen (MOK): press a key, choose Enroll MOK, Continue, Yes, enter the password holbox and choose Reboot. Without this step ZFS does not start.' \
     'Description-cs.UTF-8: Instalace Holbox NAS je hotová' \
     ' Teď vyjměte instalační flashku (nebo DVD) a klikněte na Pokračovat.' ' .' \
     ' NAS se restartuje. Při prvním startu přestěhuje systém na ZFS (asi minuta) a pak se ještě jednou sám restartuje. Potom uvidíte na monitoru adresu správy NASu (https://...).' \
+    ' .' ' Tu otevřete v prohlížeči: při prvním otevření si založíte účet správce – nové jméno a heslo (aspoň 8 znaků). Heslo zadané při instalaci patří systému (přihlášení u monitoru) a do webové správy se nepoužívá.' \
     ' .' ' Secure Boot: doporučujeme ho v nastavení BIOSu/UEFI vypnout – instalace i aktualizace jádra jsou pak jednodušší.' \
     ' .' ' Pokud Secure Boot necháte zapnutý, NAS při prvním startu ukáže krátký návod a restartuje se do modré obrazovky (MOK): stiskněte klávesu, zvolte Enroll MOK, Continue, Yes, zadejte heslo holbox a zvolte Reboot. Bez tohoto kroku se ZFS nespustí.' \
     > /tmp/archa.templates; debconf-loadtemplate archa /tmp/archa.templates; \
