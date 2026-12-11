@@ -93,6 +93,13 @@ if [ -f /etc/ssh/sshd_config.d/00-holbox.conf ] && command -v sshd >/dev/null 2>
         systemctl try-reload-or-restart ssh.service >/dev/null 2>&1 || true
     fi
 fi
+# Od 1.68.2: ClamAV (schránky) – databáze stahuje služba clamav-freshclam; Debianem zapnutý clamav-freshclam-once.timer
+# s ní koliduje (zámek logu → služba „failed“ v diagnostice), proto ho vypneme
+if systemctl list-unit-files clamav-freshclam-once.timer >/dev/null 2>&1 && \
+   systemctl is-enabled clamav-freshclam-once.timer >/dev/null 2>&1; then
+    systemctl disable --now clamav-freshclam-once.timer >/dev/null 2>&1 || true
+    systemctl reset-failed clamav-freshclam-once.service >/dev/null 2>&1 || true
+fi
 if [ ! -e /etc/nginx/sites-enabled/mininas ]; then
     ln -s /etc/nginx/sites-available/mininas /etc/nginx/sites-enabled/mininas
     rm -f /etc/nginx/sites-enabled/default

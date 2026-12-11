@@ -4,6 +4,7 @@
 
 ## 1.68.2 (nevydáno)
 - **Dvoufázové ověření:** nápověda pro ztracený mobil teď uvádí, že přes SSH se jako root přihlásíš jen klíčem (od 1.68.1) – jinak příkaz spusť u monitoru a klávesnice.
+- **Antivirus pro schránky:** po startu NASu se občas objevila chyba služby clamav-freshclam-once (dvě služby stahovaly virové databáze současně) – zbytečná druhá služba je vypnutá, databáze se stahují dál jako dosud.
 
 ## 1.68.1 (11.12.2026)
 - **Zabezpečení SSH:** do systému se přes SSH dá přihlásit už jen klíčem, heslem nikdo – hádání hesel přes SSH tak nemá smysl. Přihlášení do správy Holboxu (jméno, heslo, případně dvoufázové ověření), sdílení, FTP/SFTP Holboxu i zálohy a párování mezi Holboxy fungují beze změny. Kdo heslo pro SSH opravdu potřebuje, může ho povolit v souboru `/etc/ssh/sshd_config.d/00-holbox.conf` – aktualizace jeho úpravu nepřepíše.

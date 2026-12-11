@@ -4,6 +4,7 @@
 
 ## 1.68.2 (unreleased)
 - **Two-factor authentication:** the lost-phone hint now says that root can log in over SSH with a key only (since 1.68.1) – otherwise run the command at the monitor and keyboard.
+- **Drop box antivirus:** after the NAS started, the clamav-freshclam-once service sometimes failed (two services updated the virus databases at once) – the redundant second service is now disabled, databases keep updating as before.
 
 ## 1.68.1 (11 Dec 2026)
 - **SSH security:** logging in to the system over SSH now works with a key only, never a password – guessing passwords over SSH is pointless. Signing in to the Holbox administration (name, password, optionally two-factor), shares, Holbox FTP/SFTP and backups/pairing between Holboxes work unchanged. If you really need a password for SSH, allow it in `/etc/ssh/sshd_config.d/00-holbox.conf` – updates will not overwrite your change.
