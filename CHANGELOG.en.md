@@ -2,7 +2,7 @@
 
 # November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.68.4 (unreleased)
+## 1.68.4 (11 Dec 2026)
 - **Lost connection:** instead of the technical message “Failed to fetch”, the administration now clearly says that the connection to the NAS was interrupted and that you should reload the page and confirm the certificate again if asked – this happens after the NAS address changes or Tailscale connects, when the NAS renews its certificate.
 - **Administration certificate:** after disconnecting Tailscale (or when the NAS loses an address) the NAS no longer needlessly issues a new certificate, so the browser does not report a connection error. A new certificate is issued only for a new address or NAS name.
 

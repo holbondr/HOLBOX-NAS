@@ -102,11 +102,18 @@ let NAV = 0;
 let NFS_DEFAULT = "192.168.1.0/24";              // výchozí klienti NFS – přepíše se sítí NASu ze /api/shares
 // .catch(unlessStale(výchozí)) – chyba se nahradí výchozí hodnotou, ale zahozené načtení (přepnutí stránky) projde dál
 const unlessStale = v => e => { if (e && e.stale) throw e; return typeof v === "function" ? v(e) : v; };
+// srozumitelná hláška místo „Failed to fetch“ (typicky po výměně certifikátu NASu – nová IP, Tailscale – nebo při restartu)
+const NET_ERR = "Spojení s NASem se přerušilo. Obnov stránku (F5) – pokud prohlížeč ukáže varování o certifikátu, potvrď ho znovu. NAS mohl právě obnovit certifikát (třeba po změně adresy nebo připojení Tailscale).";
 async function api(path, opts = {}) {
   const o = { method: opts.method || "GET", headers: { "X-MiniNAS": "1" } };
   if (opts.body !== undefined) { o.headers["Content-Type"] = "application/json"; o.body = JSON.stringify(opts.body); }
   const nav = NAV;
-  const r = await fetch(path, o);
+  let r;
+  try { r = await fetch(path, o); }
+  catch (e) {                                   // síťová chyba („Failed to fetch“): NAS nedostupný, nebo vyměnil HTTPS certifikát
+    if (o.method === "GET" && nav !== NAV) { const x = new Error(""); x.stale = true; throw x; }
+    const x = new Error(NET_ERR); x.net = true; throw x;
+  }
   let d = {};
   try { d = await r.json(); } catch { }
   if (o.method === "GET" && nav !== NAV) { const e = new Error(""); e.stale = true; throw e; }
