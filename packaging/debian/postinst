@@ -86,7 +86,7 @@ PYEOF
         mv -f /etc/nginx/sites-available/.mininas.pred-csp /etc/nginx/sites-available/mininas
     fi
 fi
-# Od 1.68.1: root přes SSH jen klíčem (/etc/ssh/sshd_config.d/00-holbox.conf, conffile) – načte se bez odpojení
+# Od 1.68.1: SSH jen klíčem (root i ostatní) (/etc/ssh/sshd_config.d/00-holbox.conf, conffile) – načte se bez odpojení
 # běžících spojení; když by kontrola sshd -t neprošla, SSH zůstane, jak bylo
 if [ -f /etc/ssh/sshd_config.d/00-holbox.conf ] && command -v sshd >/dev/null 2>&1; then
     if sshd -t >/dev/null 2>&1; then

@@ -3,7 +3,7 @@
 # Listopad – prosinec 2026 (21. 11. – 10. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
 ## 1.68.1 (nevydáno)
-- **Zabezpečení SSH:** správce systému (root) se přes SSH přihlašuje už jen klíčem, ne heslem – hádání hesla roota tak nemá smysl. Ostatní uživatelé, SFTP Holboxu i zálohy a párování mezi Holboxy fungují beze změny. Kdo heslo pro roota opravdu potřebuje, může ho povolit v souboru `/etc/ssh/sshd_config.d/00-holbox.conf` – aktualizace jeho úpravu nepřepíše.
+- **Zabezpečení SSH:** do systému se přes SSH dá přihlásit už jen klíčem, heslem nikdo – hádání hesel přes SSH tak nemá smysl. Přihlášení do správy Holboxu (jméno, heslo, případně dvoufázové ověření), sdílení, FTP/SFTP Holboxu i zálohy a párování mezi Holboxy fungují beze změny. Kdo heslo pro SSH opravdu potřebuje, může ho povolit v souboru `/etc/ssh/sshd_config.d/00-holbox.conf` – aktualizace jeho úpravu nepřepíše.
 
 ## 1.68.0 (10.12.2026)
 - **Servisní protokol v PDF:** NAS každý měsíc sám sepíše přehledný protokol – celkové hodnocení a doporučení, systém, pooly a jejich zaplnění za měsíc (s grafem), kontrola dat, disky (SMART), zálohy, snapshoty, upozornění v období, UPS a zabezpečení. Protokol najdeš na stránce Upozornění, můžeš si ho kdykoli vytvořit i hned a nechat poslat e-mailem jako přílohu nebo do Telegramu. Hodí se pro vlastní přehled i pro správce, který NAS stará někomu jinému.

@@ -3,7 +3,7 @@
 # November – December 2026 (21 Nov – 10 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
 ## 1.68.1 (unreleased)
-- **SSH security:** the system administrator (root) now logs in over SSH with a key only, not a password – guessing the root password is pointless. Other users, Holbox SFTP and backups/pairing between Holboxes work unchanged. If you really need a root password, allow it in `/etc/ssh/sshd_config.d/00-holbox.conf` – updates will not overwrite your change.
+- **SSH security:** logging in to the system over SSH now works with a key only, never a password – guessing passwords over SSH is pointless. Signing in to the Holbox administration (name, password, optionally two-factor), shares, Holbox FTP/SFTP and backups/pairing between Holboxes work unchanged. If you really need a password for SSH, allow it in `/etc/ssh/sshd_config.d/00-holbox.conf` – updates will not overwrite your change.
 
 ## 1.68.0 (10 Dec 2026)
 - **PDF service report:** every month the NAS writes a clear report on its own – overall verdict and recommendations, system, pools and their growth over the month (with a chart), data check, disks (SMART), backups, snapshots, notifications in the period, UPS and security. You will find it on the Notifications page; you can also create one right away and have it sent by e-mail as an attachment or to Telegram. Useful for your own overview and for an administrator looking after a NAS for someone else.
