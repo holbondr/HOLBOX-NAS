@@ -2,7 +2,7 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.2 (unreleased)
+## 1.69.2 (13 Dec 2026)
 
 - Ransomware guard: restore after an attack removes the encrypted copy of a file only when the original was put back. Files created after the last snapshot therefore stay at least in their encrypted form instead of disappearing completely.
 - Factory reset now also cancels share links (otherwise old links would work again after the pool is imported), turns off FTP and SFTP and deletes the stored cloud backup credentials.

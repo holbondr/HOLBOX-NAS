@@ -2,7 +2,7 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.2 (nevydáno)
+## 1.69.2 (13.12.2026)
 
 - Hlídač ransomwaru: obnova po útoku smaže zašifrovanou kopii souboru jen tehdy, když se podařilo vrátit originál. Soubory, které vznikly až po posledním snapshotu, tak zůstanou aspoň v zašifrované podobě a nezmizí úplně.
 - Obnovení továrního nastavení teď zruší i odkazy ke sdílení (po znovupřipojení poolu by jinak staré odkazy fungovaly), vypne FTP a SFTP a smaže uložené přístupy ke cloudové záloze.
