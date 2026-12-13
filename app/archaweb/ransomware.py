@@ -55,4 +55,10 @@ def api_hlidac_act():
     d = request.get_json() or {}
     act = d.get("action")
     need(act in ("test", "restore", "unblock", "scan", "files"), "neznámá akce")
-    return jsonify(priv("hlidac", action=act, note=str(d.get("note") or "")[:40]))
+    r = priv("hlidac", action=act, note=str(d.get("note") or "")[:40], drop_snaps=bool(d.get("drop_snaps")))
+    if r.get("dropped"):
+        audit(f"Hlídač ransomwaru: planý poplach – smazány snapshoty poplachu ({r['dropped']})")
+    return jsonify(r)
+
+
+from archaweb.audit import audit  # noqa: E402

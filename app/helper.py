@@ -3575,11 +3575,16 @@ def op_hlidac(q):
         s["history"] = ([al] + (s.get("history") or []))[:30]
         s["alarm"] = None
         hlidac.save_state(s)
+        dropped = 0
         if not al.get("test"):
             op_apply_shares({})
             hlidac.remove_canaries()                # návnady mohl útok přepsat → založit znovu
             hlidac.place_canaries()
-        return {"rc": 0}
+            if q.get("drop_snaps"):                 # planý poplach: snapshoty poplachu (i podsložek) nejsou k ničemu
+                for n in al.get("snaps") or []:
+                    if re.fullmatch(r"[A-Za-z0-9_.:/-]+@hlidac_[0-9_-]+", n) and not sh(["zfs", "destroy", "-r", n], timeout=120)["rc"]:
+                        dropped += 1
+        return {"rc": 0, "dropped": dropped}
     need(False, "neznámá akce")
 
 

@@ -653,9 +653,10 @@ pages.hlidac = async quiet => {
   if (!al) return;
   $("#hlEnd").onclick = () => al.test ? act(() => api("/api/hlidac/akce", { method: "POST", body: { action: "unblock", note: "zkouška" } }), tr("Zkouška ukončena", "Test ended")).then(() => versionCheck())
     : confirmBox(tr("Odblokovat a ukončit poplach", "Unblock and end the alarm"),
-      tr(`Uživatel <b>${esc(al.user || "?")}</b> a počítač <b>${esc(al.machine || al.ip || "")}</b> se zase připojí ke sdíleným složkám. Udělej to, až bude počítač vyčištěný – nebo hned, pokud šlo o planý poplach. Snapshot poplachu zůstane (smažeš ho ve Snapshotech).`,
-        `User <b>${esc(al.user || "?")}</b> and computer <b>${esc(al.machine || al.ip || "")}</b> will be able to connect to shared folders again. Do it when the computer is clean – or right away if it was a false alarm. The alarm snapshot stays (delete it in Snapshots).`),
-      tr("Odblokovat", "Unblock"), () => api("/api/hlidac/akce", { method: "POST", body: { action: "unblock" } }).then(() => versionCheck()));
+      tr(`Uživatel <b>${esc(al.user || "?")}</b> a počítač <b>${esc(al.machine || al.ip || "")}</b> se zase připojí ke sdíleným složkám. Udělej to, až bude počítač vyčištěný – nebo hned, pokud šlo o planý poplach.`,
+        `User <b>${esc(al.user || "?")}</b> and computer <b>${esc(al.machine || al.ip || "")}</b> will be able to connect to shared folders again. Do it when the computer is clean – or right away if it was a false alarm.`)
+      + (al.snaps && al.snaps.length ? `</p><label class="check full"><input type="checkbox" id="hlDrop" ${(al.restore || {}).state ? "" : "checked"}> <span class="ck"><span>${tr("Planý poplach – smazat snapshoty poplachu", "False alarm – delete the alarm snapshots")}</span><small class="hint">${tr("Po skutečném útoku nech snapshoty být – je v nich stav souborů v okamžiku poplachu.", "After a real attack keep them – they hold the state of the files at the moment of the alarm.")}</small></span></label><p>` : ""),
+      tr("Odblokovat", "Unblock"), () => api("/api/hlidac/akce", { method: "POST", body: { action: "unblock", drop_snaps: !!($("#hlDrop") || {}).checked } }).then(() => versionCheck()));
   if (al.test) return;
   $("#hlRestore").onclick = () => confirmBox(tr("Obnovit poškozené soubory", "Restore damaged files"),
     tr("Soubory, které útok změnil, přejmenoval nebo smazal, se vrátí ze snapshotu před útokem; zašifrované kopie a vzkazy s výkupným se odstraní. Jejich podoba zůstane ve snapshotu poplachu, takže nic nezmizí natrvalo. Soubory, které vznikly až po posledním snapshotu, vrátit nejde.",

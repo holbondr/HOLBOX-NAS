@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.1 (nevydáno)
+
+- Hlídač ransomwaru: při ukončení planého poplachu jde rovnou smazat i snapshoty poplachu (volba v okně Odblokovat a ukončit poplach, předem zaškrtnutá, pokud se neobnovovaly soubory) – v seznamu snapshotů pak nezůstávají.
+
 ## 1.69.0 (13.12.2026)
 - **Záloha nastavení na poolech:** Holbox po každé změně nastavení uloží zašifrovanou zálohu nastavení i na všechny datové pooly (skrytá složka, posledních 10 záloh). Když odejde systémový disk nebo Holbox přeinstaluješ, stačí pool importovat – průvodce prvním spuštěním i okno po importu poolu zálohu najdou a nabídnou obnovu (vybereš, co obnovit). Zálohu otevře heslo správce, které platilo v době zálohy. Na kartě Nastavení → Systém → Záloha nastavení na poolech je přehled záloh a ruční obnova.
 - **Pool připojený později:** pool z jiného Holboxu nebo s novější zálohou Holbox nepřepíše, dokud se nerozhodneš (Obnovit nastavení / Nepoužít a ukládat sem). Sdílené složky obnovené dřív, než se pool připojil, začnou fungovat hned po jeho importu.
