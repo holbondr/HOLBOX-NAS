@@ -2,8 +2,9 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.1 (unreleased)
+## 1.69.1 (13 Dec 2026)
 
+- Settings backup on pools: saving can be started right away in Settings by entering the administrator password – no need to log out and back in (e.g. after an update).
 - Ransomware guard: when ending a false alarm you can delete the alarm snapshots right away (option in the Unblock and end the alarm window, pre-ticked if no files were restored) – they no longer stay in the snapshot list.
 
 ## 1.69.0 (13 Dec 2026)

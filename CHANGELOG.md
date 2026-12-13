@@ -2,8 +2,9 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.1 (nevydáno)
+## 1.69.1 (13.12.2026)
 
+- Záloha nastavení na poolech: v Nastavení jde ukládání zapnout hned zadáním hesla správce – není třeba se odhlásit a znovu přihlásit (např. po aktualizaci).
 - Hlídač ransomwaru: při ukončení planého poplachu jde rovnou smazat i snapshoty poplachu (volba v okně Odblokovat a ukončit poplach, předem zaškrtnutá, pokud se neobnovovaly soubory) – v seznamu snapshotů pak nezůstávají.
 
 ## 1.69.0 (13.12.2026)

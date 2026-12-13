@@ -13,7 +13,7 @@ const I18N_EN = {
   "Uložit teď": "Save now",
   "Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (posledních 10). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.": "After every settings change Holbox saves an encrypted backup to all pools (the last 10). If the system disk fails or you reinstall Holbox, attach the pool and restore the settings here or in the first-run wizard. The backup is opened with the administrator password that was valid when it was made.",
   "Naposledy uloženo:": "Last saved:", "na poolech:": "on pools:",
-  "Zálohy začnou po příštím přihlášení správce – heslo správce je šifruje.": "Backups start after the next administrator login – the administrator password encrypts them.",
+  "Zálohy šifruje heslo správce – začnou po příštím přihlášení, nebo hned, když ho zadáš:": "Backups are encrypted with the administrator password – they start after the next login, or right away if you enter it:", "Začít ukládat": "Start saving",
   "na poolu je záloha nastavení z jiného Holboxu": "the pool holds a settings backup from another Holbox",
   "na poolu je záloha nastavení se změnami, které současné nastavení nemá": "the pool holds a settings backup with changes the current settings don't have",
   "Dokud se nerozhodneš, Holbox sem zálohy neukládá.": "Until you decide, Holbox does not save backups there.",

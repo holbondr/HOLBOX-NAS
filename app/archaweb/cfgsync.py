@@ -18,6 +18,7 @@ import tarfile
 import threading
 import time
 from flask import jsonify, request
+from werkzeug.security import check_password_hash
 from archaweb.core import USERS, VERSION, CmdError, app, config, load_json, login_required, need, priv, save_json
 
 STATE = "/var/lib/mininas/cfgpool.json"
@@ -270,6 +271,17 @@ def api_cfgpool():
 def api_cfgpool_save():
     s = sync(force=True)
     need(s.get("key"), "Zálohy nastavení začnou po příštím přihlášení správce (heslo správce zálohu šifruje).")
+    return jsonify({"ok": True, "saved": sorted(s["pools"]), "errors": s["errors"], "held": s["held"]})
+
+
+@app.post("/api/cfgpool/key")
+@login_required
+def api_cfgpool_key():
+    """Zálohy hned, bez nového přihlášení (např. po aktualizaci): heslo správce zabalí klíč záloh."""
+    pw = str((request.get_json() or {}).get("password", ""))
+    need(config().get("admin_hash") and check_password_hash(config()["admin_hash"], pw), "heslo správce nesouhlasí")
+    priv("cfgpool", action="key", password=pw)
+    s = sync(force=True)
     return jsonify({"ok": True, "saved": sorted(s["pools"]), "errors": s["errors"], "held": s["held"]})
 
 

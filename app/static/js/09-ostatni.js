@@ -279,7 +279,8 @@ async function cfgCardLoad() {
   el.innerHTML = `<div class="card-head"><h2>Záloha nastavení na poolech</h2>${r.key ? `<button class="btn sm" id="cfgSave">Uložit teď</button>` : ""}</div>
     <p class="muted">Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (posledních 10). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.</p>
     ${r.key ? `<p><span>Naposledy uloženo:</span> <b data-noi18n>${r.last_t ? dt(r.last_t) : "–"}</b> · <span>na poolech:</span> <b data-noi18n>${r.saved.length ? r.saved.map(p => esc(PL(p))).join(", ") : "–"}</b></p>`
-      : `<div class="notice">Zálohy začnou po příštím přihlášení správce – heslo správce je šifruje.</div>`}
+      : `<div class="notice"><span>Zálohy šifruje heslo správce – začnou po příštím přihlášení, nebo hned, když ho zadáš:</span>
+          <div class="row" style="margin-top:8px"><input type="password" id="cfgPw" autocomplete="current-password" placeholder="Heslo správce" style="max-width:260px"><button class="btn sm primary" id="cfgKey">Začít ukládat</button></div></div>`}
     ${Object.entries(r.errors || {}).map(([p, e]) => `<p class="err"><b data-noi18n>${esc(PL(p))}:</b> <span>${esc(e)}</span></p>`).join("")}
     ${held.map(([p, h]) => `<div class="notice"><b data-noi18n>${esc(PL(p))}:</b> <span>${h.why === "foreign" ? "na poolu je záloha nastavení z jiného Holboxu" : "na poolu je záloha nastavení se změnami, které současné nastavení nemá"}</span> <span data-noi18n>(${esc(h.hostname || "?")}, ${dt(h.t)})</span>. <span>Dokud se nerozhodneš, Holbox sem zálohy neukládá.</span>
         <div class="row" style="margin-top:6px"><button class="btn sm primary" data-cfg-held="${esc(p)}">Obnovit nastavení…</button><button class="btn sm" data-cfg-acc="${esc(p)}">Nepoužít a ukládat sem</button></div></div>`).join("")}
@@ -291,6 +292,11 @@ async function cfgCardLoad() {
           ${x.current ? `<span class="badge ok">shodná se současným</span>` : `<button class="btn sm" data-cfg-res="${items.indexOf(x)}">Obnovit…</button>`}</div>`).join("")
           + (mine.length > 5 ? `<p class="muted" style="margin:4px 0">+ <span data-noi18n>${mine.length - 5}</span> <span>starších</span></p>` : "");
       }).join("")}</details>` : ""}`;
+  $("#cfgKey")?.addEventListener("click", async e => {
+    e.target.disabled = true;
+    try { const s = await api("/api/cfgpool/key", { method: "POST", body: { password: $("#cfgPw").value } }); toast(s.saved.length ? tr("Záloha nastavení uložena na pooly", "Settings backup saved to pools") : tr("Žádný pool pro uložení", "No pool to save to")); cfgCardLoad(); }
+    catch (er) { toast(er.message, true); e.target.disabled = false; }
+  });
   $("#cfgSave")?.addEventListener("click", async e => {
     e.target.disabled = true;
     try { const s = await api("/api/cfgpool/save", { method: "POST", body: {} }); toast(s.saved.length ? tr("Záloha nastavení uložena na pooly", "Settings backup saved to pools") : tr("Žádný pool pro uložení", "No pool to save to")); }

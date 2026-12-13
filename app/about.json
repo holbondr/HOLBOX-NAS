@@ -189,8 +189,8 @@
    "en": "Easier for beginners (based on a new-user test): a new folder is shared with snapshots right away, folder access set at the user, a USB backup disk prepared right in the backup window"
   },
   {
-   "cs": "Hlídač ransomwaru: návnady, vzkazy s výkupným, typické koncovky a lavina změn → snapshot, zablokování počítače, upozornění a obnova zasažených souborů jedním tlačítkem",
-   "en": "Ransomware guard: decoys, ransom notes, typical extensions and a flood of changes → snapshot, computer blocked, notification and one-click restore of affected files"
+   "cs": "Hlídač ransomwaru: návnady, vzkazy s výkupným, typické koncovky a lavina změn → snapshot, zablokování počítače, upozornění a obnova zasažených souborů jedním tlačítkem; po planém poplachu jdou snapshoty poplachu smazat rovnou při jeho ukončení",
+   "en": "Ransomware guard: decoys, ransom notes, typical extensions and a flood of changes → snapshot, computer blocked, notification and one-click restore of affected files; after a false alarm the alarm snapshots can be deleted right when ending it"
   },
   {
    "cs": "Obnovit…: jeden průvodce pro všechny obnovy a hledání souboru v koši, snapshotech i zálohách na USB",
