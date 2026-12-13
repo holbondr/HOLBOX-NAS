@@ -4497,7 +4497,7 @@ def op_links(q):
         links_save(d)
         if a == "av_off":                             # paměť zpátky – balíčky zůstanou, zapnutí je pak hned
             sh(["systemctl", "disable", "--now", "clamav-daemon.service", "clamav-freshclam.service"], timeout=60)
-            sh(["systemctl", "disable", "--now", "clamav-freshclam-once.timer"], timeout=30)   # jinak by stahoval dál
+            sh(["systemctl", "disable", "--now", "clamav-freshclam-once.timer", "clamav-freshclam-once.service"], timeout=30)   # jinak by stahoval dál
             return {"rc": 0, "av": av_state(d)}
         if not unit_busy(AV_INSTALL_UNIT):
             sh(["systemd-run", f"--unit={AV_INSTALL_UNIT}", "--collect", "--quiet", "/bin/sh", "-c", AV_SCRIPT], timeout=30)
@@ -4534,6 +4534,7 @@ AV_SCRIPT = (f"exec >{AV_LOG} 2>&1; set -e; "
              "systemctl enable clamav-freshclam.service clamav-daemon.service; "
              # Debian zapíná i clamav-freshclam-once.timer – souběh se službou freshclam končí chybou zámku logu
              "systemctl disable --now clamav-freshclam-once.timer 2>/dev/null || true; "
+             "systemctl disable clamav-freshclam-once.service 2>/dev/null || true; "     # Debian ji zapíná i pro start systému
              "systemctl reset-failed clamav-freshclam-once.service 2>/dev/null || true; "
              "systemctl restart clamav-freshclam.service; systemctl restart clamav-daemon.service; "
              "for i in $(seq 120); do [ -S /run/clamav/clamd.ctl ] && break; sleep 2; done; echo HOTOVO")

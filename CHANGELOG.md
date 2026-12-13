@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.3 (nevydáno)
+
+- Antivirus schránek: při startu Holboxu se už nesrazí dvě aktualizace virové databáze (služba aktualizace se pak hlásila jako chybná v diagnostice).
+
 ## 1.69.2 (13.12.2026)
 
 - Hlídač ransomwaru: obnova po útoku smaže zašifrovanou kopii souboru jen tehdy, když se podařilo vrátit originál. Soubory, které vznikly až po posledním snapshotu, tak zůstanou aspoň v zašifrované podobě a nezmizí úplně.
