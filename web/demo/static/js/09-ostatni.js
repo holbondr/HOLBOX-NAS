@@ -277,7 +277,7 @@ async function cfgCardLoad() {
   if (!$("#cfgCard")) return;
   const held = Object.entries(r.held || {}), items = r.items.filter(x => !x.bad);
   el.innerHTML = `<div class="card-head"><h2>Záloha nastavení na poolech</h2>${r.key ? `<button class="btn sm" id="cfgSave">Uložit teď</button>` : ""}</div>
-    <p class="muted">Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (posledních 10). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.</p>
+    <p class="muted">Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (poslední 3). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.</p>
     ${r.key ? `<p><span>Naposledy uloženo:</span> <b data-noi18n>${r.last_t ? dt(r.last_t) : "–"}</b> · <span>na poolech:</span> <b data-noi18n>${r.saved.length ? r.saved.map(p => esc(PL(p))).join(", ") : "–"}</b></p>`
       : `<div class="notice"><span>Zálohy šifruje heslo správce – začnou po příštím přihlášení, nebo hned, když ho zadáš:</span>
           <div class="row" style="margin-top:8px"><input type="password" id="cfgPw" autocomplete="current-password" placeholder="Heslo správce" style="max-width:260px"><button class="btn sm primary" id="cfgKey">Začít ukládat</button></div></div>`}
@@ -306,7 +306,7 @@ async function cfgCardLoad() {
   $$("[data-cfg-res]", el).forEach(b => b.onclick = () => poolRestore(items[b.dataset.cfgRes]));
   $$("[data-cfg-held]", el).forEach(b => b.onclick = () => { const x = items.find(i => i.pool === b.dataset.cfgHeld); if (x) poolRestore(x); });
   $$("[data-cfg-acc]", el).forEach(b => b.onclick = () => confirmBox("Nepoužít zálohu na poolu",
-    "Holbox začne na pool ukládat zálohy současného nastavení. Starší zálohy na poolu postupně nahradí (drží se posledních 10).", "Nepoužít a ukládat sem",
+    "Holbox začne na pool ukládat zálohy současného nastavení. Starší zálohy na poolu postupně nahradí (drží se poslední 3).", "Nepoužít a ukládat sem",
     async () => { await cfgAccept(b.dataset.cfgAcc); cfgCardLoad(); }));
 }
 

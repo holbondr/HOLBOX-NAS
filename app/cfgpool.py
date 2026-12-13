@@ -25,7 +25,7 @@ import time
 
 DIR = ".holbox"                                   # na kořeni poolu (Prohlížeč souborů, hledání i analyzátor ji skrývají)
 SUB = "nastaveni"
-KEEP = 10
+KEEP = 3
 KEYF = "/etc/archa-nas/cfgpool.json"              # {"dk": hex, "wrap": {...}} – jen root
 FORMAT = "holbox-nastaveni-1"
 NAME_RE = re.compile(r"^nastaveni_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.hbx\Z")

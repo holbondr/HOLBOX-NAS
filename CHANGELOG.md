@@ -2,8 +2,9 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.3 (nevydáno)
+## 1.69.3 (13.12.2026)
 
+- Záloha nastavení na poolech: na každém poolu se drží poslední 3 zálohy nastavení (dřív 10), starší se smažou při další záloze.
 - Antivirus schránek: při startu Holboxu se už nesrazí dvě aktualizace virové databáze (služba aktualizace se pak hlásila jako chybná v diagnostice).
 
 ## 1.69.2 (13.12.2026)

@@ -11,7 +11,7 @@ const I18N_EN = {
   // záloha nastavení na poolech (1.69.0)
   "Záloha nastavení na poolech": "Settings backup on pools",
   "Uložit teď": "Save now",
-  "Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (posledních 10). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.": "After every settings change Holbox saves an encrypted backup to all pools (the last 10). If the system disk fails or you reinstall Holbox, attach the pool and restore the settings here or in the first-run wizard. The backup is opened with the administrator password that was valid when it was made.",
+  "Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (poslední 3). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.": "After every settings change Holbox saves an encrypted backup to all pools (the last 3). If the system disk fails or you reinstall Holbox, attach the pool and restore the settings here or in the first-run wizard. The backup is opened with the administrator password that was valid when it was made.",
   "Naposledy uloženo:": "Last saved:", "na poolech:": "on pools:",
   "Zálohy šifruje heslo správce – začnou po příštím přihlášení, nebo hned, když ho zadáš:": "Backups are encrypted with the administrator password – they start after the next login, or right away if you enter it:", "Začít ukládat": "Start saving",
   "na poolu je záloha nastavení z jiného Holboxu": "the pool holds a settings backup from another Holbox",
@@ -20,7 +20,7 @@ const I18N_EN = {
   "Obnovit nastavení…": "Restore settings…", "Nepoužít a ukládat sem": "Don't use, save here", "Nepoužít": "Don't use",
   "Zálohy na poolech (": "Backups on pools (", "starších": "older", "jiný Holbox": "other Holbox", "shodná se současným": "same as current",
   "Nepoužít zálohu na poolu": "Don't use the backup on the pool",
-  "Holbox začne na pool ukládat zálohy současného nastavení. Starší zálohy na poolu postupně nahradí (drží se posledních 10).": "Holbox will start saving backups of the current settings to the pool. They gradually replace the older backups there (the last 10 are kept).",
+  "Holbox začne na pool ukládat zálohy současného nastavení. Starší zálohy na poolu postupně nahradí (drží se poslední 3).": "Holbox will start saving backups of the current settings to the pool. They gradually replace the older backups there (the last 3 are kept).",
   "Obnovit nastavení z poolu": "Restore settings from pool",
   "Záloha je zašifrovaná heslem správce, které platilo v době zálohy.": "The backup is encrypted with the administrator password that was valid when it was made.",
   "Heslo správce ze zálohy": "Administrator password from the backup",

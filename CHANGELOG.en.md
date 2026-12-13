@@ -2,8 +2,9 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.3 (unreleased)
+## 1.69.3 (13 Dec 2026)
 
+- Settings backup on pools: each pool keeps the last 3 settings backups (previously 10); older ones are deleted with the next backup.
 - Drop-box antivirus: two virus database updates no longer collide at startup (the update service then showed as failed in diagnostics).
 
 ## 1.69.2 (13 Dec 2026)
