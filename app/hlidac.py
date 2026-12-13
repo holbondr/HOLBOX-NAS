@@ -48,10 +48,12 @@ THRESH = {"low": 600, "normal": 250, "high": 120}  # body za 5 minut (přepis st
                                                    # smazání = 0,2; nahrání nového souboru = 0)
 BAD_EXT = {"locked", "encrypted", "encrypt", "crypt", "crypted", "cry", "crypz", "cryp1", "enc1", "lockbit", "lockbit3",
            "ryk", "conti", "akira", "djvu", "wncry", "wcry", "wnry", "locky", "zepto", "odin", "cerber", "cerber3",
-           "crysis", "dharma", "phobos", "stop", "basta", "blackcat", "hive", "royal", "play", "rhysida", "medusa",
-           "babuk", "makop", "mallox", "deadbolt", "qlocker", "ech0raix", "eking", "eight", "devos", "kraken", "pay",
-           "pay2key", "ransom", "rnsmwr", "lockfile", "readme_locked", "fucked", "kkk", "xxx", "zzz", "aaa", "abc",
-           "micro", "vvv", "ccc", "ecc", "ezz", "exx", "xyz", "r5a", "r4a", "good", "lol", "omg", "rdm", "rrk", "encr"}
+           "crysis", "dharma", "phobos", "basta", "blackcat", "hive", "royal", "play", "rhysida", "medusa",
+           "babuk", "makop", "mallox", "deadbolt", "qlocker", "ech0raix", "eking", "eight", "devos", "kraken",
+           "pay2key", "ransom", "rnsmwr", "lockfile", "readme_locked", "fucked", "r5a", "r4a", "rdm", "rrk", "encr"}
+# Obecné koncovky starých/zaniklých ransomwarů (TeslaCrypt .xxx/.aaa/.abc/.ccc/.micro…, .stop, .pay, .good, .lol…) tu
+# záměrně nejsou – mají je i běžné staré soubory (např. ANO.XXX z DOSu) a dělaly plané poplachy při kopírování.
+TEMP_SUFFIX = (".part", ".crdownload", ".partial", ".download", ".tmp", "~")   # dočasné jméno během kopírování
 NOTE_EXT = {"txt", "html", "htm", "hta", "url", "rtf", "png", "bmp"}
 NOTE_WORDS = ("decrypt", "recover", "restore", "unlock", "ransom", "encrypt", "locked", "your_files", "yourfiles",
               "how_to", "howto", "readme", "read_me", "instruction", "!!!", "files_back", "back_files", "help_")
@@ -231,7 +233,9 @@ def is_finish(path, to):
     if not to or os.path.dirname(path) != os.path.dirname(to):
         return False
     a, b = os.path.basename(path), os.path.basename(to)
-    return len(a) > len(b) and len(b) >= 3 and (a.startswith(b) or a.startswith("." + b)) and ext_of(b) not in BAD_EXT
+    if b and any(a == b + x for x in TEMP_SUFFIX):     # i krátká jména bez koncovky („$H.part“ → „$H“)
+        return True
+    return len(a) > len(b) and len(b) >= 3 and (a.startswith(b) or a.startswith("." + b))
 
 
 def is_canary(p):
@@ -286,11 +290,13 @@ def classify(e, root="", t=None):
         if is_note(to):
             return (0, "note")
         e1, e2 = ext_of(path), ext_of(to)
-        if e2 in BAD_EXT and e1 != e2:
-            return (1, "badext")
         if is_finish(path, to):                        # dokončení kopie (foto.jpg.part → foto.jpg) = nahrání souboru;
             old = OLDER(root, to, t) if root else None    # počítá se jen, když tím přepsal soubor, který už existoval
+            if e2 in BAD_EXT:                          # nový soubor s podezřelou koncovkou = jen bod (lavina), přepis
+                return (1, "change") if old is False else (1, "badext")   # starého / nejde poznat = jako dřív
             return (1, "change") if old else None
+        if e2 in BAD_EXT and e1 != e2:
+            return (1, "badext")
         return (1, "change") if e1 != e2 else None   # přesun / přejmenování se stejnou koncovkou = běžná práce
     if act in ("write", "overwrite"):
         if is_note(path):                              # vzkaz zapsaný do nového souboru (bez create_file v protokolu)

@@ -2,6 +2,9 @@
 
 # November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.68.6 (unreleased)
+- **Ransomware guard:** copying old backups to the NAS (e.g. from Dolphin) could raise a false alarm and block the computer – old files with extensions such as .XXX (e.g. from DOS) were taken for ransomware. Finishing a copy (file.part → file) now counts as uploading a new file, also for short names without an extension, and generic extensions of long-dead ransomware (.xxx, .aaa, .abc, .ccc, .micro, .stop, .pay…) were removed from the list of suspicious ones. Real renaming of files to .locked, .encrypted etc. is still caught as before.
+
 ## 1.68.5 (11 Dec 2026)
 - **Remote access:** after “Cancel” during the Tailscale login, the card kept showing a login link that did nothing (Tailscale was stopped) – it now shows the Turn on button, which gives a new valid link.
 

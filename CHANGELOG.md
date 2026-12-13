@@ -2,6 +2,9 @@
 
 # Listopad – prosinec 2026 (21. 11. – 11. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.68.6 (nevydáno)
+- **Hlídač ransomwaru:** při kopírování starých záloh na NAS (třeba z Dolphinu) mohl vyhlásit planý poplach a zablokovat počítač – staré soubory s koncovkou jako .XXX (např. z DOSu) bral za ransomware. Dokončení kopie (soubor.part → soubor) se teď bere jako nahrání nového souboru i u krátkých jmen bez koncovky a ze seznamu podezřelých koncovek zmizely obecné koncovky dávno zaniklých ransomwarů (.xxx, .aaa, .abc, .ccc, .micro, .stop, .pay…). Skutečné přejmenovávání souborů na .locked, .encrypted apod. hlídač zachytí jako dosud.
+
 ## 1.68.5 (11.12.2026)
 - **Vzdálený přístup:** po „Zrušit“ přihlašování do Tailscale karta dál ukazovala odkaz pro přihlášení, který ale nic neudělal (Tailscale byl zastavený) – teď ukáže tlačítko Zapnout a s ním nový platný odkaz.
 
