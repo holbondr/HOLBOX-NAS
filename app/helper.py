@@ -1355,11 +1355,17 @@ def op_factory_cleanup(q):
     hs = load_json(HLIDAC_STATE, {})                # hlídač ransomwaru: uvolnit podržené snapshoty, zrušit blokace
     for n in ((hs.get("alarm") or {}).get("pre") or {}).values() if isinstance(hs, dict) else []:
         sh(["zfs", "release", "holbox-hlidac", str(n)], timeout=30)
-    for f in [BACKUP_KEY, BACKUP_KEY + ".pub", ROOT_STATE + "/backup-state.json", HLIDAC_STATE, ROOT_STATE + "/trash.json"] + glob.glob("/var/log/archa-nas-backup/*.log") + glob.glob(SPACE_DIR + "/*.json"):
+    for f in [BACKUP_KEY, BACKUP_KEY + ".pub", ROOT_STATE + "/backup-state.json", HLIDAC_STATE, ROOT_STATE + "/trash.json",
+              FTP_HASHES, LINKS_STATE, LINKS_EVENTS] + glob.glob("/var/log/archa-nas-backup/*.log") + glob.glob(SPACE_DIR + "/*.json") \
+            + glob.glob(SECRET_DIR + "/cloud/*.json"):         # přístupy k cloudu (B2 klíče a heslo šifrování)
         try:
             os.remove(f)
         except OSError:
             pass
+    try:                                            # odkazy ke sdílení: po znovupřipojení poolu by staré odkazy zase fungovaly
+        links_save({"links": []})
+    except (OSError, KeyError):
+        pass
     return {"rc": 0}
 
 

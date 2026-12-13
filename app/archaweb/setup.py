@@ -197,7 +197,8 @@ def factory_run(wipe, lock_hash, who):
         step(4)
         # účet, přizpůsobení a záznamy
         c = config()
-        for k in ("admin_user", "admin_hash", "totp", "telegram", "mail", "pool_labels", "disk_pos", "disk_order", "disk_lock", "no_backup", "trash_days", "ntfy"):
+        for k in ("admin_user", "admin_hash", "totp", "telegram", "mail", "pool_labels", "disk_pos", "disk_order", "disk_lock", "no_backup", "trash_days", "ntfy",
+                  "ftp_enabled", "ftp_plain", "sftp_enabled"):
             c.pop(k, None)
         c["ups"] = json.loads(json.dumps(UPS_DEFAULT))
         c["setup_done"] = False
@@ -207,6 +208,7 @@ def factory_run(wipe, lock_hash, who):
         else:
             c.pop("reset_lock", None)
         save_json(CONF, c)
+        tryit("FTP a SFTP", lambda: priv("ftp", cmd="apply"))   # vypne server (jako po instalaci)
         for f_, empty in ((EVENTS, []), (FEEDBACK, [])):
             tryit("záznamy", lambda f_=f_, empty=empty: save_json(f_, empty))
         for f_ in (USAGE_FILE, CFG_STATE):                     # CFG_STATE: po obnově se zálohy na poolech posuzují znovu

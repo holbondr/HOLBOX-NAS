@@ -427,7 +427,12 @@ def zed_event(e):
     elif sub == "resilver_start":
         notify("info", f"{P}: začalo dopočítávání dat na disk (resilver)", "Po dokončení bude pool opět chráněný.", t=e.get("t"))
     elif sub in ("vdev_remove", "removal"):
-        notify("bad", f"{P}: disk {tag or '?'} odebrán", key=f"rm:{pool}:{dev}", t=e.get("t"))
+        try:                                       # po výměně / odebrání disku v Holboxu pool zůstane v pořádku – není to chyba
+            ok = pool_status(pool).get("state") == "ONLINE"
+        except CmdError:
+            ok = False
+        notify("info" if ok else "bad", f"{P}: disk {tag or '?'} odebrán" + (" – pool je v pořádku" if ok else ""),
+               key=f"rm:{pool}:{dev}", t=e.get("t"))
 
 
 SELFHEAL = "/var/lib/mininas/selfheal.json"        # samoopravy poškozených bloků čekající na ověření (kontrola dat)

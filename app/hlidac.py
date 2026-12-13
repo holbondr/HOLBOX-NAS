@@ -1054,13 +1054,14 @@ def _restore(al):
             if p == mp or p.startswith(mp + "/"):
                 return d, mp, os.path.relpath(p, mp)
         return None, None, None
-    victims, junk, written = {}, {}, set()
+    victims, junk, written, renamed = {}, {}, set(), {}
     for e in evs:
         if is_canary(e["path"]) or "/.recycle/" in "/" + e["path"]:
             continue
         if e["act"] == "rename" and e.get("to"):
             victims[(e["share"], e["path"])] = 1
             junk[(e["share"], e["to"])] = 1
+            renamed[(e["share"], e["to"])] = e["path"]     # zašifrovaná kopie → původní soubor
         elif e["act"] in ("write", "overwrite", "delete"):
             victims[(e["share"], e["path"])] = 1
             if e["act"] != "delete":
@@ -1093,7 +1094,8 @@ def _restore(al):
             continue
         d, mp, r = where(sh_, rel)
         if d and d in pre:
-            plan[(d, mp)]["remove"].append(r)
+            src_ = renamed.get((sh_, rel))
+            plan[(d, mp)]["remove"].append((r, where(sh_, src_)[2] if src_ else None))
     tot = {"ok": 0, "removed": 0, "missing": 0, "nosnap": sum(nosnap.values()), "nosnap_ds": sorted(nosnap),
            "shares": sorted({k[0] for k in list(victims) + list(junk)})}
     try:
@@ -1135,17 +1137,7 @@ def _restore(al):
         def work(job=job, snap=snap):
             res = {"ok": 0, "removed": 0, "missing": 0}
             base = f"/.zfs/snapshot/{snap}"
-            for rel in job["remove"]:                 # zašifrované kopie a vzkazy – původní podoba je ve snapshotu poplachu
-                p = "/" + rel
-                if os.path.lexists(p) and not os.path.lexists(base + p):
-                    try:
-                        if os.path.isdir(p) and not os.path.islink(p):
-                            shutil.rmtree(p)
-                        else:
-                            os.remove(p)
-                        res["removed"] += 1
-                    except OSError:
-                        pass
+            back = set()                              # originály, které se opravdu vrátily
             for rel in job["restore"]:
                 src, dst = base + "/" + rel, "/" + rel
                 if not os.path.lexists(src) or os.path.islink(src):
@@ -1178,6 +1170,21 @@ def _restore(al):
                     res["ok"] += 1
                 except OSError:
                     res["missing"] += 1
+                    continue
+                back.add(rel)
+            for rel, orig in job["remove"]:           # zašifrované kopie a vzkazy – původní podoba je ve snapshotu poplachu
+                p = "/" + rel
+                if orig and orig not in back:          # originál se vrátit nepodařilo → zašifrovanou kopii nechat (jediná podoba souboru)
+                    continue
+                if os.path.lexists(p) and not os.path.lexists(base + p):
+                    try:
+                        if os.path.isdir(p) and not os.path.islink(p):
+                            shutil.rmtree(p)
+                        else:
+                            os.remove(p)
+                        res["removed"] += 1
+                    except OSError:
+                        pass
             return res
         try:
             r = H.in_jail(os.path.realpath(mp), work)
