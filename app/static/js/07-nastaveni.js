@@ -160,6 +160,7 @@ pages.settings = async () => {
       <div class="row"><button class="btn primary" id="sBk">Stáhnout zálohu nastavení</button>
         <button class="btn" id="rPick">Obnovit nastavení ze zálohy…</button><input type="file" id="rFile" accept=".gz,.tgz,application/gzip" hidden>
         <span class="spacer"></span><a class="btn ghost sm" href="https://holbox.cz/${LANG === "en" ? "en/" : ""}#obnova" target="_blank" rel="noopener">Co dělat, když se něco pokazí ↗</a></div></div>
+    <div class="card" id="cfgCard"><h2>Záloha nastavení na poolech</h2><p class="muted">Načítám…</p></div>
     ${st ? `<div class="card"><div class="card-head"><h2>Anonymní statistika</h2>
         <label class="check" style="margin:0"><input type="checkbox" id="stOn" ${st.enabled ? "checked" : ""}> <span>zapnuto</span></label></div>
       <p class="muted" style="margin:0">Čtyřikrát denně NAS anonymně ohlásí, že běží, a jakou má verzi – autor tak ví, kolik NASů a jakých verzí se používá a přibližně kde. Bez osobních údajů a bez souborů. <a href="https://holbox.cz/soukromi.html" target="_blank" rel="noopener">Ochrana soukromí</a></p></div>` : ""}
@@ -210,6 +211,7 @@ pages.settings = async () => {
     async () => { await api("/api/tls", { method: "POST", body: { action: "switch" } }); toast("Certifikát přepnut – načítám stránku znovu"); setTimeout(() => location.reload(), 1500); }));
   $("#tlsReissue")?.addEventListener("click", () => act(() => api("/api/tls", { method: "POST", body: { action: "reissue" } }), "Certifikát vydán znovu"));
   $("#sBk").onclick = settingsDownloadDialog;
+  cfgCardLoad();
   $("#rPick").onclick = () => $("#rFile").click();
   $("#rFile").onchange = () => { const f = $("#rFile").files[0]; $("#rFile").value = ""; if (f) restoreDialog(f); };
   $("#aOk").onclick = async () => {

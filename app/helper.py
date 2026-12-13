@@ -3641,7 +3641,8 @@ def _op_find(q):
             if time.time() - t0 > LIMIT:
                 partial = True
                 return
-            dirs[:] = [x for x in dirs if x not in (".zfs", ".recycle") and not os.path.islink(os.path.join(cur, x))]
+            dirs[:] = [x for x in dirs if x not in (".zfs", ".recycle") and not (x == ".holbox" and cur == root)
+                       and not os.path.islink(os.path.join(cur, x))]
             for name in dirs + files:
                 if text in name.casefold() and not name.startswith("_holbox_hlidac"):
                     p = os.path.join(cur, name)
@@ -4554,6 +4555,71 @@ def links_events():
     return lines
 
 
+# ---------------------------------------------------------------- záloha nastavení na poolech (cfgpool.py)
+
+def cfg_mounts(writable=True):
+    """{pool: přípojný bod kořene} – připojené datové pooly. writable: jen ty, kam se zálohy nastavení ukládají
+    (ne cíle místních záloh – ty přijímají zfs receive a bývají odpojené –, ne pooly jen pro čtení)."""
+    tgt = set()
+    if writable:
+        tgt = {j.get("target_pool") for j in load_json(BACKUP_JOBS, []) if isinstance(j, dict) and j.get("type") == "local"}
+    out = {}
+    for p in pools():
+        if p in tgt:
+            continue
+        v = sh(["zfs", "get", "-H", "-o", "value", "mountpoint,mounted,readonly", p])["out"].split("\n")
+        if len(v) >= 3 and v[1] == "yes" and (v[2] == "off" or not writable) and mounted_dir(v[0]):
+            out[p] = v[0]
+    return out
+
+
+def op_cfgpool(q):
+    """Záloha nastavení na poolech: key (heslo správce → zabalit klíč) · state · save · list · open."""
+    import cfgpool as CP
+    a = q.get("action")
+    try:
+        if a == "key":
+            return {"rc": 0, "changed": CP.set_password(str(q.get("password") or ""))}
+        if a == "state":
+            return {"rc": 0, "key": CP.has_key(), "targets": sorted(cfg_mounts())}
+        if a == "save":
+            data = base64.b64decode(str(q.get("data") or ""))
+            need(0 < len(data) <= 16 * 1024 * 1024, "neplatná záloha")
+            m = q.get("meta") if isinstance(q.get("meta"), dict) else {}
+            strl = lambda v: [str(x)[:80] for x in v[:200]] if isinstance(v, list) else []
+            meta = {"t": float(m.get("t") or time.time()), "created": str(m.get("created", ""))[:40],
+                    "version": str(m.get("version", ""))[:20], "hostname": str(m.get("hostname", ""))[:64],
+                    "nas_id": str(m.get("nas_id", ""))[:40], "fp": str(m.get("fp", ""))[:64],
+                    "pools": strl(m.get("pools")), "shares": strl(m.get("shares")), "users": strl(m.get("users"))}
+            if not CP.has_key():
+                return {"rc": 0, "saved": [], "errors": {}, "nokey": True}
+            only = q.get("pools") if isinstance(q.get("pools"), list) else None
+            saved, errs = [], {}
+            for p, mp in cfg_mounts().items():
+                if only is not None and p not in only:
+                    continue
+                try:
+                    CP.save(mp, data, meta)
+                    saved.append(p)
+                except (CP.Bad, OSError) as e:
+                    errs[p] = str(e)
+            return {"rc": 0, "saved": saved, "errors": errs}
+        if a == "list":
+            items = []
+            for p, mp in cfg_mounts(writable=False).items():
+                for x in CP.listing(mp):
+                    items.append(dict(x, pool=p))
+            return {"rc": 0, "items": items}
+        if a == "open":
+            mps = cfg_mounts(writable=False)
+            need(q.get("pool") in mps, "pool se zálohou není připojený")
+            data, meta = CP.open_backup(mps[q["pool"]], str(q.get("name") or ""), str(q.get("password") or ""))
+            return {"rc": 0, "data": base64.b64encode(data).decode(), "meta": meta}
+    except CP.Bad as e:
+        raise Deny(str(e))
+    need(False, "neznámá akce")
+
+
 OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_unmount, "videothumbs": op_videothumbs, "share_perms": op_share_perms, "passdb_export": op_passdb_export,
        "passdb_import": op_passdb_import, "hostname": op_hostname, "timezone": op_timezone, "tls": op_tls, "net_apply": op_net_apply,
        "net_confirm": op_net_confirm, "net_revert": op_net_revert, "backup_run": op_backup_run, "backup_key": op_backup_key, "factory_cleanup": op_factory_cleanup,
@@ -4572,7 +4638,7 @@ OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_u
        "enc_auto": op_enc_auto, "enc_info": op_enc_info, "enc_unguard": op_enc_unguard, "vol_restore": op_vol_restore,
        "fileops_start": op_fileops_start, "fileops_list": op_fileops_list, "fileops_cancel": op_fileops_cancel,
        "fileops_clear": op_fileops_clear, "fileops_quick": op_fileops_quick,
-       "cloud_check": op_cloud_check, "cloud_set": op_cloud_set, "cloud_drop": op_cloud_drop, "cloud_purge": op_cloud_purge, "cloud_view": op_cloud_view, "links": op_links}
+       "cloud_check": op_cloud_check, "cloud_set": op_cloud_set, "cloud_drop": op_cloud_drop, "cloud_purge": op_cloud_purge, "cloud_view": op_cloud_view, "links": op_links, "cfgpool": op_cfgpool}
 
 
 def handle(q):

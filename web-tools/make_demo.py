@@ -78,6 +78,13 @@ def tidy(d):
         if k.startswith("/api/logs") and isinstance(v, dict):
             v = dict(v, items=[x for x in v.get("items", []) if not str(x.get("id", "")).startswith("sshd")])
         out[k] = scale(k.split("?")[0], walk(v))
+    cfg = out.get("/api/cfgpool")
+    if isinstance(cfg, dict) and not cfg.get("items"):     # testovací NAS bez klíče → ukázkový stav záloh nastavení na poolu
+        now = int((out.get("/api/me") or {}).get("now") or 0)
+        ver = (out.get("/api/me") or {}).get("version") or ""
+        items = [{"name": f"nastaveni_{i}.hbx", "pool": "pool1", "t": now - 3600 * (2 + 26 * i), "version": ver,
+                  "hostname": "holbox", "same": True, "current": i == 0} for i in range(6)]
+        out["/api/cfgpool"] = dict(cfg, key=True, last_t=items[0]["t"], saved=["pool1"], items=items)
     return out
 
 

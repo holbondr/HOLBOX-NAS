@@ -154,7 +154,10 @@ async function importDialog() {
     b.disabled = true; b.textContent = "Importuji…";
     try {
       const r = await api("/api/pool/import", { method: "POST", body: { id: p.id, name: $(`[data-imp-name="${b.dataset.imp}"]`).value.trim() } });
-      closeModal(); toast("Pool " + r.name + " importován"); go("storage");
+      closeModal(); toast("Pool " + r.name + " importován");
+      if (WIZ) return wizDraw();                    // průvodce: krok Úložiště nabídne zálohu nastavení sám
+      go("storage");
+      if (r.cfg) cfgOffer(r.cfg);
     } catch (e) { $("#impErr").textContent = e.message; b.disabled = false; b.textContent = "Importovat"; }
   });
 }
@@ -168,10 +171,17 @@ async function upload(path, fd) {
   if (!r.ok) throw new Error(d.error || ("HTTP " + r.status));
   return d;
 }
-async function restoreDialog(file) {
-  const fd = new FormData(); fd.append("file", file); fd.append("dry", "1");
-  let b;
-  try { b = await upload("/api/settings/restore", fd); } catch (e) { return toast(e.message, true); }
+// zdroj obnovy: soubor z počítače, nebo záloha na poolu {pool, name, bpw} (heslo správce z doby zálohy)
+function restoreForm(src, extra) {
+  const fd = new FormData();
+  if (src instanceof Blob) fd.append("file", src);
+  else { fd.append("src_pool", src.pool); fd.append("src_name", src.name); fd.append("bpw", src.bpw); }
+  Object.entries(extra).forEach(([k, v]) => fd.append(k, v));
+  return fd;
+}
+async function restoreDialog(file, pre) {
+  let b = pre;
+  if (!b) try { b = await upload("/api/settings/restore", restoreForm(file, { dry: "1" })); } catch (e) { return toast(e.message, true); }
   const names = { account: "Účet správce (přihlašovací jméno a heslo ze zálohy)", labels: "Názvy poolů, pozice disků a jazyk",
     shares: "Sdílené složky (SMB/NFS) a jejich oprávnění", snapshots: "Plány automatických snapshotů", smb: "Uživatelé pro sdílení a jejich hesla",
     backup: "Zálohovací úlohy a klíč NASu pro zálohy přes síť",
@@ -205,7 +215,7 @@ async function restoreDialog(file) {
     const parts = $$("[data-part]", box).filter(c => c.checked).map(c => c.dataset.part);
     if (!parts.length) return $("#rErr").textContent = "Vyber, co obnovit";
     if (!$("#rPw").value) { $("#rPw").focus(); return $("#rErr").textContent = tr("Zadej heslo správce", "Enter the administrator password"); }
-    const f2 = new FormData(); f2.append("file", file); f2.append("parts", parts.join(",")); f2.append("password", $("#rPw").value);
+    const f2 = restoreForm(file, { parts: parts.join(","), password: $("#rPw").value });
     $("#rOk").disabled = true;
     try {
       const r = await upload("/api/settings/restore", f2);
@@ -223,6 +233,75 @@ async function restoreDialog(file) {
       } else toast("Nastavení obnoveno");
     } catch (e) { $("#rErr").textContent = e.message; $("#rOk").disabled = false; }
   };
+}
+
+// ------------------------------------------------------------ záloha nastavení na poolech (1.69.0)
+const cfgWho = x => `<span data-noi18n><b>${esc(x.hostname || "?")}</b> · ${dt(x.t)} · Holbox ${esc(x.version || "")}</span>`;
+// po importu poolu se zálohou nastavení (mimo průvodce)
+function cfgOffer(x) {
+  confirmBox("Na poolu je záloha nastavení", `<span>Na poolu</span> <b data-noi18n>${esc(PL(x.pool))}</b> <span>je záloha nastavení Holboxu:</span> ${cfgWho(x)}.
+    <span>Můžeš z ní vrátit sdílené složky, uživatele, plány snapshotů, zálohy a další nastavení – vybereš, co obnovit.</span>`,
+    "Obnovit nastavení…", async () => { setTimeout(() => poolRestore(x), 50); });
+}
+async function poolRestore(x) {
+  const box = modal(`<h2>Obnovit nastavení z poolu</h2>
+    <dl class="kv"><dt>Pool</dt><dd data-noi18n>${esc(PL(x.pool))}</dd><dt>Ze zálohy NASu</dt><dd data-noi18n><b>${esc(x.hostname || "?")}</b></dd>
+      <dt>Vytvořena</dt><dd data-noi18n>${dt(x.t)}</dd><dt>Verze</dt><dd data-noi18n>${esc(x.version || "")}</dd>
+      ${(x.shares || []).length ? `<dt>Sdílené složky</dt><dd data-noi18n>${x.shares.map(esc).join(", ")}</dd>` : ""}</dl>
+    <p class="muted">Záloha je zašifrovaná heslem správce, které platilo v době zálohy.</p>
+    <label style="max-width:320px">Heslo správce ze zálohy<input type="password" id="cpPw" autocomplete="off"></label>
+    <div class="err" id="cpErr"></div>
+    <div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="cpOk">Pokračovat</button></div>`);
+  box.querySelector("[data-x]").onclick = closeModal;
+  $("#cpPw").addEventListener("keydown", e => { if (e.key === "Enter") $("#cpOk").click(); });
+  $("#cpOk").onclick = async () => {
+    const src = { pool: x.pool, name: x.name, bpw: $("#cpPw").value };
+    if (!src.bpw) { $("#cpPw").focus(); return $("#cpErr").textContent = tr("Zadej heslo správce ze zálohy", "Enter the administrator password from the backup"); }
+    $("#cpOk").disabled = true; $("#cpOk").textContent = tr("Otevírám…", "Opening…");
+    try { const b = await upload("/api/settings/restore", restoreForm(src, { dry: "1" })); restoreDialog(src, b); }
+    catch (e) { if (!$("#cpErr")) return; $("#cpErr").textContent = e.message; $("#cpOk").disabled = false; $("#cpOk").textContent = tr("Pokračovat", "Continue"); }
+  };
+}
+// nalezené zálohy, které nejsou shodné se současným nastavením (nejnovější z každého poolu)
+function cfgCandidates(r) {
+  const seen = new Set(), done = new Set([...(r.accept || []), ...(r.saved || [])]);   // o poolu už je rozhodnuto / ukládá se na něj
+  return r.items.filter(x => !x.bad && !x.current && !done.has(x.pool) && !seen.has(x.pool) && seen.add(x.pool));
+}
+async function cfgAccept(pool) {
+  await api("/api/cfgpool/accept", { method: "POST", body: { pool } });
+}
+async function cfgCardLoad() {
+  const el = $("#cfgCard"); if (!el) return;
+  let r;
+  try { r = await api("/api/cfgpool"); } catch (e) { if ($("#cfgCard")) $("#cfgCard").innerHTML = `<h2>Záloha nastavení na poolech</h2><div class="err">${esc(e.message)}</div>`; return; }
+  if (!$("#cfgCard")) return;
+  const held = Object.entries(r.held || {}), items = r.items.filter(x => !x.bad);
+  el.innerHTML = `<div class="card-head"><h2>Záloha nastavení na poolech</h2>${r.key ? `<button class="btn sm" id="cfgSave">Uložit teď</button>` : ""}</div>
+    <p class="muted">Po každé změně nastavení uloží Holbox zašifrovanou zálohu na všechny pooly (posledních 10). Když odejde systémový disk nebo Holbox přeinstaluješ, připoj pool a nastavení obnov tady nebo v průvodci prvním spuštěním. Zálohu otevře heslo správce, které platilo v době zálohy.</p>
+    ${r.key ? `<p><span>Naposledy uloženo:</span> <b data-noi18n>${r.last_t ? dt(r.last_t) : "–"}</b> · <span>na poolech:</span> <b data-noi18n>${r.saved.length ? r.saved.map(p => esc(PL(p))).join(", ") : "–"}</b></p>`
+      : `<div class="notice">Zálohy začnou po příštím přihlášení správce – heslo správce je šifruje.</div>`}
+    ${Object.entries(r.errors || {}).map(([p, e]) => `<p class="err"><b data-noi18n>${esc(PL(p))}:</b> <span>${esc(e)}</span></p>`).join("")}
+    ${held.map(([p, h]) => `<div class="notice"><b data-noi18n>${esc(PL(p))}:</b> <span>${h.why === "foreign" ? "na poolu je záloha nastavení z jiného Holboxu" : "na poolu je záloha nastavení se změnami, které současné nastavení nemá"}</span> <span data-noi18n>(${esc(h.hostname || "?")}, ${dt(h.t)})</span>. <span>Dokud se nerozhodneš, Holbox sem zálohy neukládá.</span>
+        <div class="row" style="margin-top:6px"><button class="btn sm primary" data-cfg-held="${esc(p)}">Obnovit nastavení…</button><button class="btn sm" data-cfg-acc="${esc(p)}">Nepoužít a ukládat sem</button></div></div>`).join("")}
+    ${items.length ? `<details><summary>Zálohy na poolech (<span data-noi18n>${items.length}</span>)</summary>
+      ${[...new Set(items.map(x => x.pool))].map(pool => {
+        const mine = items.filter(x => x.pool === pool);
+        return `<div style="margin:10px 0 4px"><b data-noi18n>${esc(PL(pool))}</b></div>` + mine.slice(0, 5).map(x => `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:5px 0;border-top:1px solid var(--line)">
+          <span style="flex:1;min-width:0">${cfgWho(x)}${x.same ? "" : ` <span class="badge warn">jiný Holbox</span>`}</span>
+          ${x.current ? `<span class="badge ok">shodná se současným</span>` : `<button class="btn sm" data-cfg-res="${items.indexOf(x)}">Obnovit…</button>`}</div>`).join("")
+          + (mine.length > 5 ? `<p class="muted" style="margin:4px 0">+ <span data-noi18n>${mine.length - 5}</span> <span>starších</span></p>` : "");
+      }).join("")}</details>` : ""}`;
+  $("#cfgSave")?.addEventListener("click", async e => {
+    e.target.disabled = true;
+    try { const s = await api("/api/cfgpool/save", { method: "POST", body: {} }); toast(s.saved.length ? tr("Záloha nastavení uložena na pooly", "Settings backup saved to pools") : tr("Žádný pool pro uložení", "No pool to save to")); }
+    catch (er) { toast(er.message, true); }
+    cfgCardLoad();
+  });
+  $$("[data-cfg-res]", el).forEach(b => b.onclick = () => poolRestore(items[b.dataset.cfgRes]));
+  $$("[data-cfg-held]", el).forEach(b => b.onclick = () => { const x = items.find(i => i.pool === b.dataset.cfgHeld); if (x) poolRestore(x); });
+  $$("[data-cfg-acc]", el).forEach(b => b.onclick = () => confirmBox("Nepoužít zálohu na poolu",
+    "Holbox začne na pool ukládat zálohy současného nastavení. Starší zálohy na poolu postupně nahradí (drží se posledních 10).", "Nepoužít a ukládat sem",
+    async () => { await cfgAccept(b.dataset.cfgAcc); cfgCardLoad(); }));
 }
 
 // ------------------------------------------------------------ iSCSI disky (pro Windows)

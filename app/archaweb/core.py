@@ -456,6 +456,7 @@ def api_login():
     c = config()
     if d.get("user") == c.get("admin_user", "admin") and c.get("admin_hash") \
             and check_password_hash(c["admin_hash"], str(d.get("password", ""))):
+        key_async(str(d.get("password", "")))         # klíč záloh nastavení na poolech (heslo je k dispozici jen teď)
         if c.get("totp") and not trusted_device(c, d["user"]):
             session.clear()
             session["pending"] = {"user": d["user"], "t": int(time.time())}
@@ -713,11 +714,13 @@ def api_admin_password():
     c["admin_hash"] = generate_password_hash(d["new"])
     new_session_gen(c)
     save_json(CONF, c)
+    key_async(d["new"])
     return jsonify({"ok": True})
 
 
 # Odkazy na ostatní části webu (až na konci souboru – části se navzájem volají,
 # import tady funguje v libovolném pořadí načtení).
+from archaweb.cfgsync import key_async
 from archaweb.cloud import fb_load, nas_id
 from archaweb.notify import notify
 from archaweb.settings import qr_svg

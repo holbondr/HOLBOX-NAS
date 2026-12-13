@@ -650,6 +650,8 @@ def api_files():
     for e in scan_dir(p):
         if e.name == ".zfs" or e.name.startswith("_holbox_hlidac"):     # návnady hlídače ransomwaru
             continue
+        if e.name == ".holbox" and p == root:            # zálohy nastavení na kořeni poolu (jen root)
+            continue
         try:
             st = e.stat(follow_symlinks=False)
             is_dir = e.is_dir(follow_symlinks=False)

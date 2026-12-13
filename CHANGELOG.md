@@ -1,8 +1,11 @@
 # Holbox NAS – změny
 
-# Listopad – prosinec 2026 (21. 11. – 11. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
+# Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.68.6 (nevydáno)
+## 1.69.0 (13.12.2026)
+- **Záloha nastavení na poolech:** Holbox po každé změně nastavení uloží zašifrovanou zálohu nastavení i na všechny datové pooly (skrytá složka, posledních 10 záloh). Když odejde systémový disk nebo Holbox přeinstaluješ, stačí pool importovat – průvodce prvním spuštěním i okno po importu poolu zálohu najdou a nabídnou obnovu (vybereš, co obnovit). Zálohu otevře heslo správce, které platilo v době zálohy. Na kartě Nastavení → Systém → Záloha nastavení na poolech je přehled záloh a ruční obnova.
+- **Pool připojený později:** pool z jiného Holboxu nebo s novější zálohou Holbox nepřepíše, dokud se nerozhodneš (Obnovit nastavení / Nepoužít a ukládat sem). Sdílené složky obnovené dřív, než se pool připojil, začnou fungovat hned po jeho importu.
+- **Disk s poolem k importu:** když připojíš disk s poolem, který jde importovat, Holbox to ohlásí ve zvonku.
 - **Hlídač ransomwaru:** při kopírování starých záloh na NAS (třeba z Dolphinu) mohl vyhlásit planý poplach a zablokovat počítač – staré soubory s koncovkou jako .XXX (např. z DOSu) bral za ransomware. Dokončení kopie (soubor.part → soubor) se teď bere jako nahrání nového souboru i u krátkých jmen bez koncovky a ze seznamu podezřelých koncovek zmizely obecné koncovky dávno zaniklých ransomwarů (.xxx, .aaa, .abc, .ccc, .micro, .stop, .pay…). Skutečné přejmenovávání souborů na .locked, .encrypted apod. hlídač zachytí jako dosud.
 
 ## 1.68.5 (11.12.2026)

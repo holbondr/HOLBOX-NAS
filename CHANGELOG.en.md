@@ -1,8 +1,11 @@
 # Holbox NAS – changes
 
-# November – December 2026 (21 Nov – 11 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
+# November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.68.6 (unreleased)
+## 1.69.0 (13 Dec 2026)
+- **Settings backup on pools:** after every settings change Holbox also saves an encrypted settings backup to all data pools (hidden folder, last 10 backups). If the system disk fails or you reinstall Holbox, just import the pool – the first-run wizard and the window after a pool import find the backup and offer to restore it (you choose what to restore). The backup is opened with the administrator password that was valid when it was made. Settings → System → Settings backup on pools lists the backups and allows a manual restore.
+- **Pool attached later:** Holbox does not overwrite a pool from another Holbox or one with a newer backup until you decide (Restore settings / Don't use, save here). Shared folders restored before their pool was attached start working right after the pool import.
+- **Disk with an importable pool:** when you connect a disk with a pool that can be imported, Holbox announces it in the bell.
 - **Ransomware guard:** copying old backups to the NAS (e.g. from Dolphin) could raise a false alarm and block the computer – old files with extensions such as .XXX (e.g. from DOS) were taken for ransomware. Finishing a copy (file.part → file) now counts as uploading a new file, also for short names without an extension, and generic extensions of long-dead ransomware (.xxx, .aaa, .abc, .ccc, .micro, .stop, .pay…) were removed from the list of suspicious ones. Real renaming of files to .locked, .encrypted etc. is still caught as before.
 
 ## 1.68.5 (11 Dec 2026)

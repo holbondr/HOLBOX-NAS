@@ -56,6 +56,7 @@ def api_setup_account():
         need(setup_state() == "account", "účet správce už je nastavený – přihlas se")
         c = config()
         c.update(admin_user=user, admin_hash=generate_password_hash(pw), setup_done=False)
+        key_async(pw)
         c.pop("reset_lock", None)
         if d.get("lang") in ("en", "cs"):
             c["lang"] = d["lang"]
@@ -87,6 +88,7 @@ def api_setup_done():
     c = config()
     c["setup_done"] = True
     save_json(CONF, c)
+    kick()                                           # první záloha nastavení na pooly
     return jsonify({"ok": True})
 
 
@@ -207,7 +209,7 @@ def factory_run(wipe, lock_hash, who):
         save_json(CONF, c)
         for f_, empty in ((EVENTS, []), (FEEDBACK, [])):
             tryit("záznamy", lambda f_=f_, empty=empty: save_json(f_, empty))
-        for f_ in (USAGE_FILE,):
+        for f_ in (USAGE_FILE, CFG_STATE):                     # CFG_STATE: po obnově se zálohy na poolech posuzují znovu
             try:
                 os.remove(f_)
             except OSError:
@@ -288,6 +290,7 @@ def api_setup_factory():
 
 # Odkazy na ostatní části webu (až na konci souboru – části se navzájem volají,
 # import tady funguje v libovolném pořadí načtení).
+from archaweb.cfgsync import STATE as CFG_STATE, key_async, kick
 from archaweb.apps import VM_NAME, iscsi_conf, iscsi_save, need_no_iscsi
 from archaweb.backups import BACKUP_JOBS
 from archaweb.cloud import FEEDBACK

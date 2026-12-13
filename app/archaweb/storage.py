@@ -1061,6 +1061,14 @@ def api_pool_import():
              ") nebo přes jiný pool tohoto NASu – import zrušen. Uprav přípojné body na jiném počítači (zfs set mountpoint=…).")
     run("zfs", "mount", "-a", check=False)
     apply_shares()                                   # sdílení z obnovené zálohy začnou fungovat
+    cfg = None
+    try:                                             # záloha nastavení Holboxu na poolu → web nabídne obnovu
+        items = [x for x in found_items() if x.get("pool") == target and not x.get("bad")]
+        if items and not items[0].get("current"):
+            cfg = items[0]
+    except CmdError:
+        pass
+    kick()
     ic = iscsi_conf()
     if target != p["name"] and any(x.get("pool") == p["name"] for x in ic["disks"]):
         for x in ic["disks"]:                        # pool importovaný pod jiným názvem → iSCSI disky jdou s ním
@@ -1074,7 +1082,7 @@ def api_pool_import():
             pass
     notify("info", f"Pool {target} importován", f"Disky: {', '.join(x.replace('/dev/', '') for x in p['devices'])}")
     trim_refresh()
-    return jsonify({"ok": True, "name": target})
+    return jsonify({"ok": True, "name": target, "cfg": cfg})
 
 
 @app.post("/api/pool/<name>/export")
@@ -1448,6 +1456,7 @@ def api_pool_destroy(name):
 
 # Odkazy na ostatní části webu (až na konci souboru – části se navzájem volají,
 # import tady funguje v libovolném pořadí načtení).
+from archaweb.cfgsync import found_items, kick
 from archaweb.apps import ISCSI, iscsi_conf, need_no_iscsi
 from archaweb.hw import unit_state
 from archaweb.notify import notify, scrub_schedule

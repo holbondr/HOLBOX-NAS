@@ -16,7 +16,7 @@ trap 'rm -rf "$B"' EXIT
 P="$B/archa-nas"
 install -d "$P/DEBIAN" "$P/opt/mininas/static" "$P/lib/systemd/system" "$P/usr/share/archa-nas" \
     "$P/usr/share/doc/archa-nas" "$P/usr/share/keyrings" "$P/etc/apt/sources.list.d"
-install -m 755 "$ROOT/app/mininas.py" "$ROOT/app/autosnap.py" "$ROOT/app/backup.py" "$ROOT/app/helper.py" "$ROOT/app/kernelcheck.py" "$ROOT/app/updcheck.py" "$ROOT/app/vm.py" "$ROOT/app/tlscert.py" "$ROOT/app/updguard.py" "$ROOT/app/bootenv.py" "$ROOT/app/ups.py" "$ROOT/app/iscsi.py" "$ROOT/app/mok.py" "$ROOT/app/power.py" "$ROOT/app/spindown.py" "$ROOT/app/trim.py" "$ROOT/app/hlidac.py" "$ROOT/app/space.py" "$ROOT/app/cloudb2.py" "$ROOT/app/aplikace.py" "$ROOT/app/dlna.py" "$ROOT/app/ftp.py" "$ROOT/app/fileops.py" "$ROOT/app/odkazy.py" "$ROOT/app/poolimport.py" "$P/opt/mininas/"
+install -m 755 "$ROOT/app/mininas.py" "$ROOT/app/autosnap.py" "$ROOT/app/backup.py" "$ROOT/app/helper.py" "$ROOT/app/kernelcheck.py" "$ROOT/app/updcheck.py" "$ROOT/app/vm.py" "$ROOT/app/tlscert.py" "$ROOT/app/updguard.py" "$ROOT/app/bootenv.py" "$ROOT/app/ups.py" "$ROOT/app/iscsi.py" "$ROOT/app/mok.py" "$ROOT/app/power.py" "$ROOT/app/spindown.py" "$ROOT/app/trim.py" "$ROOT/app/hlidac.py" "$ROOT/app/space.py" "$ROOT/app/cloudb2.py" "$ROOT/app/aplikace.py" "$ROOT/app/dlna.py" "$ROOT/app/ftp.py" "$ROOT/app/fileops.py" "$ROOT/app/odkazy.py" "$ROOT/app/poolimport.py" "$ROOT/app/cfgpool.py" "$P/opt/mininas/"
 install -d "$P/opt/mininas/archaweb" && install -m 644 "$ROOT"/app/archaweb/*.py "$P/opt/mininas/archaweb/"
 install -d "$P/etc/apt/apt.conf.d"
 install -m 644 "$ROOT/app/99archa-nas-zfscheck" "$P/etc/apt/apt.conf.d/"

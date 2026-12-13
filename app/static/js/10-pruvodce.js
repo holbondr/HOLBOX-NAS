@@ -92,7 +92,7 @@ const WIZ_PAGES = [
       <p class="muted">Jen písmena bez diakritiky, čísla a pomlčka.</p>
       <label style="max-width:320px">Časové pásmo<span id="wTzBox"><select id="wTz" disabled><option>…</option></select></span></label>
       <p class="muted">Předvyplněno podle tvého prohlížeče – zkontroluj ho. Podle něj běží snapshoty a noční údržba.</p>
-      <div class="wiz-alt"><b>Přeinstalováváš NAS?</b> <span class="muted">Máš-li zálohu nastavení (soubor .tar.gz ze stránky Nastavení), obnov ji – vrátí sdílené složky, uživatele, plány snapshotů i zálohy. Pooly pak jen importuješ v dalším kroku.</span>
+      <div class="wiz-alt"><b>Přeinstalováváš NAS?</b> <span class="muted">Holbox si nastavení ukládá i na pooly – stačí v dalším kroku pool importovat a průvodce ti zálohu z něj nabídne. Máš-li zálohu jako soubor (.tar.gz ze stránky Nastavení), můžeš ji obnovit i tady.</span>
         <div><input type="file" id="wFile" accept=".gz,.tgz,application/gzip" hidden><button class="btn sm" id="wRestore">Obnovit nastavení ze zálohy…</button></div></div>`,
       `<button class="btn primary" id="wNext">Pokračovat</button>`);
     api("/api/timezone").then(z => {
@@ -111,14 +111,19 @@ const WIZ_PAGES = [
   async () => {
     wizFrame(`<h1>Úložiště</h1><div class="empty">Zjišťuji disky…</div>`, "");
     await loadLabels();
-    let s, imp = [];
-    try { [s, imp] = await Promise.all([api("/api/storage"), api("/api/pool/importable").catch(unlessStale([]))]); } catch (e) { if (e.stale) return; return wErr(e); }
+    let s, imp = [], cfg = null;
+    try { [s, imp, cfg] = await Promise.all([api("/api/storage"), api("/api/pool/importable").catch(unlessStale([])), api("/api/cfgpool").catch(() => null)]); } catch (e) { if (e.stale) return; return wErr(e); }
     if (!WIZ || WIZ.step !== 3) return;
+    const cand = cfg ? cfgCandidates(cfg) : [];
     const inImp = d => (imp || []).some(p => (p.devices || []).includes(d.path));      // disky odpojených poolů nejsou „stará data“
     const free = s.disks.filter(d => d.free), dirty = s.disks.filter(d => !d.free && !d.pool && !d.system && !inImp(d));
     const impOk = imp.filter(p => p.ok);
     wizFrame(`<h1>Úložiště</h1><p class="muted">Data se ukládají do poolu – skupiny disků, které se navzájem jistí (podobně jako RAID). Když jeden disk odejde, data zůstanou.</p>
       ${s.pools.length ? `<h3 class="wiz-h">Pooly v NASu</h3>${s.pools.map(p => `<div class="wiz-item ok">✓ <b data-noi18n>${esc(p.label || PL(p.name))}</b> <span class="muted" data-noi18n>${bytes(p.usable || p.size)}</span> ${layoutBadge(p)}</div>`).join("")}` : ""}
+      ${cand.length ? `<div class="wiz-alt"><b>Na poolu je záloha nastavení</b>
+        <span class="muted">Holbox si na každý pool ukládá své nastavení. Obnovou vrátíš sdílené složky, uživatele a jejich hesla, plány snapshotů, zálohy, upozornění i účet správce – vybereš, co obnovit. Otevře ji heslo správce z doby zálohy. Data na poolu zůstanou, ať se rozhodneš jakkoli. Chceš-li začít s čistým nastavením, zvol Nepoužít.</span>
+        ${cand.map((x, i) => `<div class="wiz-item"><b data-noi18n>${esc(PL(x.pool))}</b> <span class="muted" data-noi18n>·</span> ${cfgWho(x)}
+          <div class="row" style="margin-top:6px"><button class="btn sm primary" data-wcfg="${i}">Obnovit nastavení…</button><button class="btn sm" data-wcfg-no="${i}">Nepoužít</button></div></div>`).join("")}</div>` : ""}
       ${impOk.length ? `<h3 class="wiz-h">Nalezené pooly z dřívějška</h3><p class="muted">Na discích jsou pooly s daty – např. z předchozí instalace. Import je připojí, nic se nemaže.</p>
         ${impOk.map(p => `<div class="wiz-item"><b data-noi18n>${esc(p.name)}</b> <span class="muted" data-noi18n>${p.devices.length} ×</span></div>`).join("")}
         <button class="btn primary" id="wImp">Importovat pool…</button>` : ""}
@@ -135,6 +140,8 @@ const WIZ_PAGES = [
     $("#wNext").onclick = () => wizGo(4);
     $("#wPool")?.addEventListener("click", () => poolDialog(free));
     $("#wImp")?.addEventListener("click", () => importDialog());
+    $$("[data-wcfg]").forEach(b => b.onclick = () => poolRestore(cand[b.dataset.wcfg]));
+    $$("[data-wcfg-no]").forEach(b => b.onclick = e => wizBusy(e.target, async () => { await cfgAccept(cand[b.dataset.wcfgNo].pool); wizDraw(); }));
   },
   // 4 – první sdílená složka
   async () => {

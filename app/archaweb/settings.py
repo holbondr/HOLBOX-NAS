@@ -8,6 +8,7 @@ import socket
 import time
 from datetime import datetime
 from flask import jsonify, request
+from werkzeug.security import check_password_hash
 from archaweb.core import (CONF, CmdError, DATASET_RE, GROUPS, NAME_RE, SHARES, SMB_GROUP, SMB_USER, SNAPCONF,
     UQUOTA, USERS, VERSION, app, config, load_json, login_required, need, need_password, new_session_gen, priv, run, save_json,
     sh)
@@ -166,9 +167,14 @@ def api_settings_restore():
     """Obnova ze zálohy. dry=1 → jen náhled obsahu; jinak obnoví vybrané části (parts=account,labels,…).
     Síť se tu neukládá – vrací se hodnoty, které web předvyplní do formuláře Síť (s 90s pojistkou)."""
     need((request.content_length or 0) <= 8 * 1024 * 1024, "soubor je příliš velký – to není záloha nastavení")
-    f = request.files.get("file")
-    need(f, "vyber soubor se zálohou")
-    bk = read_backup(f.stream)
+    pmeta = None
+    if request.form.get("src_pool"):                     # záloha nastavení uložená na poolu (šifrovaná heslem správce)
+        stream, pmeta = pool_backup(request.form["src_pool"], request.form.get("src_name", ""), request.form.get("bpw", ""))
+        bk = read_backup(stream)
+    else:
+        f = request.files.get("file")
+        need(f, "vyber soubor se zálohou")
+        bk = read_backup(f.stream)
     man, cfg = bk["manifest"], bk["config"]
     have_pools = {p["name"] for p in pools()}
     have_ds = {d["name"] for d in datasets()}
@@ -209,6 +215,8 @@ def api_settings_restore():
     if "account" in parts:
         need(re.match(r"^(pbkdf2|scrypt):", cfg["admin_hash"]), "neplatný otisk hesla v záloze")
         c["admin_user"], c["admin_hash"] = str(cfg.get("admin_user") or c.get("admin_user", "admin"))[:64], cfg["admin_hash"]
+        if re.fullmatch(r"[0-9a-f]{16}", str(cfg.get("nas_id", ""))):
+            c["nas_id"] = cfg["nas_id"]                  # stejný Holbox – jeho zálohy na poolech jsou „vlastní“
         new_session_gen(c)
         t = cfg.get("totp")                                # 2FA patří k účtu: ze zálohy, nebo vypnuté
         if isinstance(t, dict) and re.fullmatch(r"[A-Z2-7]{32}", str(t.get("secret", ""))):
@@ -436,7 +444,10 @@ def api_settings_restore():
         priv("tls", action="import", crt=base64.b64encode(bk["ca"]["crt"]).decode(),
              key=base64.b64encode(bk["ca"]["key"]).decode(), meta=meta if isinstance(meta, dict) else {})
         done.append("tls")
-    priv("log", name="archa-nas-restore.log", line=f"{datetime.now():%F %T} obnova ze zálohy {man.get('hostname')} {man.get('created')}: {','.join(done)}")
+    priv("log", name="archa-nas-restore.log", line=f"{datetime.now():%F %T} obnova ze zálohy {man.get('hostname')} {man.get('created')}"
+         f"{' (pool ' + request.form['src_pool'] + ')' if pmeta is not None else ''}: {','.join(done)}")
+    acc_pw = request.form.get("bpw", "") if pmeta is not None and "account" in parts and check_password_hash(cfg["admin_hash"], request.form.get("bpw", "")) else None
+    after_restore((pmeta or {}).get("fp"), acc_pw, "account" in parts)
     return jsonify({"ok": True, "done": done, "net": bk["net"] if "net" in parts else None,
                     "shares_missing": info["shares_missing"] if "shares" in parts else []})
 
@@ -445,6 +456,7 @@ def api_settings_restore():
 # import tady funguje v libovolném pořadí načtení).
 from archaweb.apps import IQN_RE, ISCSI, ISCSI_NAME_RE, iscsi_conf, iscsi_save
 from archaweb.backups import BACKUP_JOBS, bk as backup_mod
+from archaweb.cfgsync import after_restore, pool_backup
 from archaweb.hw import POWER_CONF, UPS_DEFAULT, UPS_TEST, maint_conf
 from archaweb.notify import MAIL_DEFAULT, MAIL_PROVIDERS, MAIL_RE, NOTIFY_LEVELS, TG_DEFAULT, TG_TOKEN_RE
 from archaweb.shares import GROUP_RE, apply_shares, datasets, users

@@ -1,6 +1,6 @@
 {
  "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
- "updated": "2026-12-10",
+ "updated": "2026-12-13",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -133,8 +133,8 @@
    "en": "System logs: records of all NAS services without SSH – severity and period filters (incl. the previous boot before a crash), search, live follow, download; Samba and update log files; change log for shares (who created, modified, renamed or deleted a file); automatic deletion of old logs (system 3 months / 1 GB, change log 6 months / 500 MB, adjustable)"
   },
   {
-   "cs": "Nastavení: síť (DHCP / pevná IP s 90s pojistkou, záložní DHCP pro novou síťovou kartu), název, záloha a obnova celého nastavení jedním souborem (včetně Home Assistanta)",
-   "en": "Settings: network (DHCP / static IP with a 90 s safety net, fallback DHCP for a new network card), name, backup and restore of all settings in one file (including Home Assistant)"
+   "cs": "Nastavení: síť (DHCP / pevná IP s 90s pojistkou, záložní DHCP pro novou síťovou kartu), název, záloha a obnova celého nastavení jedním souborem (včetně Home Assistanta); šifrovaná záloha nastavení i na každém poolu – po přeinstalaci ji průvodce po importu poolu nabídne k obnovení",
+   "en": "Settings: network (DHCP / static IP with a 90 s safety net, fallback DHCP for a new network card), name, backup and restore of all settings in one file (including Home Assistant); an encrypted settings backup on every pool too – after a reinstall the wizard offers it once the pool is imported"
   },
   {
    "cs": "Ovládání: průvodce prvním spuštěním, čeština i angličtina (i srozumitelné české hlášky ZFS), časové pásmo podle prohlížeče, tmavý, tyrkysový i světlý vzhled, restart a vypnutí z webu",

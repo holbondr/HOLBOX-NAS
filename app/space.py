@@ -104,7 +104,7 @@ def scan(ds):
                 except OSError:
                     continue
                 if stat.S_ISDIR(st.st_mode):
-                    if rel == "" and e.name == ".zfs":
+                    if rel == "" and e.name in (".zfs", ".holbox"):   # .holbox = zálohy nastavení na kořeni poolu
                         continue
                     crel = e.name if not rel else rel + "/" + e.name
                     if st.st_dev != root_dev:                # vnořený dataset (nebo jiný připojený systém souborů)
