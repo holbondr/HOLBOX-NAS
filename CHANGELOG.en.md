@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.69.4 (14 Dec 2026)
+
+- Syncthing: the ransomware guard's bait files and the share's recycle bin are not synced to paired devices – Holbox sets them as default ignored files, so every newly added folder gets them (for an existing installation after updating Syncthing in Apps).
+
 ## 1.69.3 (13 Dec 2026)
 
 - Settings backup on pools: each pool keeps the last 3 settings backups (previously 10); older ones are deleted with the next backup.

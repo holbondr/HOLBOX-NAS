@@ -357,6 +357,32 @@ def deploy(app, a, step0, total_steps):
     gsh(f"cd {d} && docker-compose up -d --remove-orphans", 900)
 
 
+ST_IGNORES = ("_holbox_hlidac.*", ".recycle")       # návnady hlídače a koš sdílení nemají jít na spárovaná zařízení
+ST_IGNORES_PY = """import os, xml.etree.ElementTree as ET
+p = "/srv/apps/syncthing/data/config/config.xml"
+t = ET.parse(p); r = t.getroot()
+d = r.find("defaults")
+if d is None:
+    d = ET.SubElement(r, "defaults")
+ig = d.find("ignores")
+if ig is None:
+    ig = ET.SubElement(d, "ignores")
+have = {x.text for x in ig.findall("line")}
+for pat in %r:
+    if pat not in have:
+        ET.SubElement(ig, "line").text = pat
+t.write(p + ".holbox", encoding="utf-8")
+st = os.stat(p); os.chown(p + ".holbox", st.st_uid, st.st_gid); os.chmod(p + ".holbox", st.st_mode & 0o777)
+os.replace(p + ".holbox", p)
+"""
+
+
+def st_ignores():
+    """Výchozí ignorované vzory Syncthingu – každá nově přidaná složka je dostane do .stignore (návnady, koš)."""
+    gwrite("/srv/apps/syncthing/holbox_ignores.py", ST_IGNORES_PY % (ST_IGNORES,))
+    gsh("docker stop syncthing >/dev/null && python3 /srv/apps/syncthing/holbox_ignores.py; rc=$?; docker start syncthing >/dev/null; exit $rc", 180)
+
+
 def after_start(app, a):
     if app == "syncthing":                          # přihlášení do webu Syncthingu (jinak by byl otevřený celé síti)
         end = time.time() + 180                     # první start vytvoří /var/syncthing/config
@@ -366,7 +392,8 @@ def after_start(app, a):
                 break
             time.sleep(3)
         gsh(f"docker exec -u 1000:1000 syncthing syncthing generate --home=/var/syncthing/config --no-port-probing "
-            f"--gui-user=holbox --gui-password='{a['gui_password']}' >/dev/null && docker restart syncthing >/dev/null", 120)
+            f"--gui-user=holbox --gui-password='{a['gui_password']}' >/dev/null", 120)
+        st_ignores()                                # zastaví, doplní výchozí vzory a znovu spustí
 
 
 STEPS_NEW = ["Programy pro virtualizaci", "Stažení systému pro aplikace", "Disk a příprava systému", "Start prostředí a instalace Dockeru",
@@ -429,6 +456,11 @@ def update(app):
         old = a["version"]
         a["version"] = latest(app, fresh=True)
         deploy(app, a, 2, steps)
+        if app == "syncthing":
+            try:
+                st_ignores()                        # i u starších instalací (od 1.69.4)
+            except Exception as e:  # noqa – aktualizace aplikace kvůli tomu nesmí selhat
+                print("syncthing ignores", e, flush=True)
         gsh("docker image prune -f", 300, check=False)
         c["apps"][app] = a
         save_env(c)
