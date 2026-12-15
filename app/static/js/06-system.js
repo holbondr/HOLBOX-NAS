@@ -636,14 +636,17 @@ function haResForm(a, c) {
   const rams = [2, 3, 4, 6, 8, 12, 16].filter(g => g <= maxGB), cur = c ? c.ram_mb / 1024 : memGB >= 12 ? 4 : memGB >= 6 ? 3 : 2;
   const cpus = Array.from({ length: a.checks.cpus }, (_, i) => i + 1), curC = c ? c.cpus : Math.min(2, a.checks.cpus);
   const usbSel = c ? c.usb.map(u => u.vid + ":" + u.pid) : [];
-  const usbAll = [...a.usb, ...(c ? c.usb.filter(u => !a.usb.some(x => x.vid === u.vid && x.pid === u.pid)) : [])];
+  // USB úložiště (rámečky s disky, flash disky) se nenabízí – předání by NASu vzalo disk (a všechny stejné rámečky najednou)
+  const stor = new Set(a.usb.filter(u => u.storage).map(u => u.vid + ":" + u.pid));
+  const usbAll = [...a.usb.filter(u => !stor.has(u.vid + ":" + u.pid) && !(stor.has(u.vid + ":" + u.pid))), ...(c ? c.usb.filter(u => !a.usb.some(x => x.vid === u.vid && x.pid === u.pid)) : [])]
+    .filter((u, i, arr) => arr.findIndex(x => x.vid === u.vid && x.pid === u.pid) === i);
   return `<div class="form-grid"><label>Paměť<select id="hRam">${rams.map(g => `<option value="${g * 1024}" ${g === cur ? "selected" : ""}>${g} GB</option>`).join("")}</select></label>
       <label>Jádra procesoru<select id="hCpu">${cpus.map(n => `<option ${n === curC ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>
     <p class="exp-h">USB zařízení pro Home Assistant</p>
     ${usbAll.length ? usbAll.map(u => `<label class="check exp-disk"><input type="checkbox" data-usb="${esc(u.vid)}:${esc(u.pid)}" data-uname="${esc(u.name)}" ${usbSel.includes(u.vid + ":" + u.pid) ? "checked" : ""}>
       <b data-noi18n>${esc(u.name)}</b> <span class="muted" data-noi18n>${esc(u.vid)}:${esc(u.pid)}</span>${a.usb.some(x => x.vid === u.vid && x.pid === u.pid) ? "" : ` <span class="badge warn">nepřipojeno</span>`}</label>`).join("")
       : `<p class="muted">Žádné USB zařízení není připojené.</p>`}
-    <p class="muted" style="font-size:12.5px">Typicky Zigbee nebo Z-Wave klíčenka (Sonoff, ConBee, SkyConnect…). Zařízení se předá Home Assistantu celé – NAS ho pak nepoužívá.</p>`;
+    <p class="muted" style="font-size:12.5px">Typicky Zigbee nebo Z-Wave klíčenka (Sonoff, ConBee, SkyConnect…). USB disky a rámečky s disky se nenabízí. Zařízení se předá Home Assistantu celé – NAS ho pak nepoužívá.</p>`;
 }
 const haUsb = box => $$("[data-usb]", box).filter(i => i.checked).map(i => ({ vid: i.dataset.usb.split(":")[0], pid: i.dataset.usb.split(":")[1], name: i.dataset.uname }));
 function haWizard(a) {

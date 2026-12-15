@@ -190,8 +190,17 @@ def usb_devices():
         if ":" in n or not os.path.exists(os.path.join(d, "idVendor")) or rd(d, "bDeviceClass") == "09" or rd(d, "idVendor") == "1d6b":
             continue
         name = " ".join(x for x in (rd(d, "manufacturer"), rd(d, "product")) if x) or "USB zařízení"
-        out.append({"vid": rd(d, "idVendor"), "pid": rd(d, "idProduct"), "name": name[:80], "port": n})
+        # úložiště (USB rámečky, flash disky, čtečky karet): rozhraní třídy 08 – nesmí se předat (vzalo by NASu disk,
+        # a protože se předává podle výrobce:modelu, i všechny stejné rámečky najednou)
+        storage = rd(d, "bDeviceClass") == "08" or any(rd(os.path.join(d, i), "bInterfaceClass") == "08"
+                                                        for i in os.listdir(d) if i.startswith(n + ":"))
+        out.append({"vid": rd(d, "idVendor"), "pid": rd(d, "idProduct"), "name": name[:80], "port": n, "storage": storage})
     return out
+
+
+def usb_storage_ids():
+    """výrobce:model připojených USB úložišť – ty se Home Assistantu předat nesmí"""
+    return {f'{u["vid"]}:{u["pid"]}' for u in usb_devices() if u.get("storage")}
 
 
 def hypervisor():
@@ -289,6 +298,10 @@ def api_apps_ha():
     if act in ("start", "stop", "restart", "snapshot", "snap_delete_auto", *keys):
         if act == "uninstall":
             need(d.get("confirm") == "homeassistant", "pro odinstalaci napiš homeassistant")
+        if act in ("install", "settings") and d.get("usb"):
+            bad = usb_storage_ids()
+            need(not any(f'{u.get("vid")}:{u.get("pid")}' in bad for u in d["usb"] if isinstance(u, dict)),
+                 "USB disk nebo rámeček s diskem nejde předat Home Assistantu – NAS by o disk přišel")
         r = priv("vm", cmd=act, name=VM_NAME, **{k: d.get(k) for k in keys.get(act, ())})
         need(r.get("rc", 0) == 0, (r.get("err") or "akce selhala").strip()[-300:])
         return jsonify(r)

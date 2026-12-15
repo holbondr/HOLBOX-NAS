@@ -1724,3 +1724,10 @@ td.sn-when .muted { font-size: 12px; }
 .app-acts { position: absolute; left: 82px; bottom: 14px; z-index: 1; display: flex; gap: 6px; }
 .app-acts .btn.sm { display: inline-flex; align-items: center; gap: 5px; }
 .app-acts svg { width: 14px; height: 14px; }
+/* dlaždice s tlačítky: rámeček nese celá buňka, tlačítka v řádku pod textem (zalomí se, nevylezou z dlaždice) */
+.app-cell.with-acts { display: flex; flex-direction: column; background: var(--panel); border: 1px solid rgba(59,130,246,.45); border-radius: var(--radius); box-shadow: var(--shadow); }
+.app-cell.with-acts:hover { border-color: var(--accent); }
+.app-cell.with-acts .app-tile { order: 0; border: 0; box-shadow: none; background: transparent; padding-bottom: 8px; height: auto; flex: 1; }
+.app-cell.with-acts .app-acts { order: 1; position: static; flex-wrap: wrap; padding: 0 16px 14px 82px; }
+.app-cell.with-acts .app-acts { padding: 10px 16px 12px; margin: 0 16px; padding-left: 0; padding-right: 0; border-top: 1px solid var(--line); flex-wrap: nowrap; }
+.app-cell.with-acts .app-acts .btn.sm { flex: 1; justify-content: center; }

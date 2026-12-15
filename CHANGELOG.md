@@ -5,6 +5,7 @@
 ## 1.69.12 (nevydáno)
 
 - Aplikace: na dlaždici nainstalované aplikace jsou tlačítka Otevřít a Nastavení (u Home Assistantu rovnou jeho nastavení), dlaždice v řadě jsou stejně vysoké a paměť je rozdělená po aplikacích (každá svou barvou, zvlášť prostředí pro aplikace) s legendou a údajem, kolik zbývá pro NAS.
+- Home Assistant: v nastavení se mezi USB zařízeními už nenabízí USB disky a rámečky s disky – předání by NASu vzalo disk (a protože se předává podle typu zařízení, i všechny stejné rámečky najednou); server takové předání odmítne i sám.
 
 ## 1.69.11 (15.12.2026)
 
