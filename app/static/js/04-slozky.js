@@ -116,14 +116,26 @@ pages.datasets = async () => {
   main().innerHTML = `
     <div class="row"><div><h1>Složky (datasety)</h1><p class="sub">Každá složka má vlastní místo, snapshoty a sdílení v síti</p></div><span class="spacer"></span>
       <button class="btn primary" id="newDs" ${ds.length ? "" : "disabled"}>+ Nová složka</button></div>
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>Název</th><th class="num">Využito</th><th class="num">Volno</th><th class="num">Kvóta</th><th>Sdílení</th><th>Snapshoty</th><th></th></tr></thead><tbody>
-    ${ds.map(d => `<tr><td>${d.root ? "<b>" + esc(DL(d.name)) + "</b> <span class='badge'>pool</span>" : esc(DL(d.name))}${d.enc ? (d.locked && d.enc_root ? ` <span class="badge warn" title="Šifrovaná složka je zamčená – data nejdou číst ani sdílet, dokud ji neodemkneš">${ic("lock","sm")}<span>zamčená</span></span>`
-        : ` <span class="badge info" title="${d.enc_root ? (d.auto ? "Šifrovaná – po startu NASu se odemyká sama" : "Šifrovaná – po startu NASu ji odemkni heslem") : "Šifrovaná (je uvnitř šifrované složky)"}">${ic("lock","sm")}<span>šifrovaná</span></span>`) : ""}${d.backup ? ` <span class="badge info" title="Sem se ukládá záloha – soubory neměň, další záloha by je přepsala">záloha „${esc(d.backup)}“</span>` : ""}</td>
-      <td class="num">${bytes(d.used)}</td><td class="num">${bytes(d.avail)}</td><td class="num">${d.quota ? bytes(d.quota) : "–"}</td>
-      <td>${d.backup ? "" : shOf(d.name).length ? shOf(d.name).map(n => `<span class="badge info" data-noi18n>${esc(n)}</span>`).join(" ") : d.root ? `<span class="muted">–</span>` : `<a class="muted" href="#shares">nesdílená</a>`}</td>
-      <td>${d.backup || d.root && !snapOf(d.name) ? `<span class="muted">–</span>` : snapOf(d.name) ? `<span class="badge ok">automaticky</span>` : `<a class="badge warn" href="#snapshots" title="Bez snapshotů nejde vrátit smazané nebo přepsané soubory">vypnuté</a>`}</td>
-      <td class="actions">${d.enc_root ? (d.locked ? `<button class="btn sm primary" data-unlock="${esc(d.name)}">Odemknout…</button>` : `<button class="btn sm" data-lock="${esc(d.name)}">Zamknout</button>`) : ""}<button class="btn sm" data-edit="${esc(d.name)}">Upravit</button>${d.root ? "" : `<button class="btn sm danger" data-del="${esc(d.name)}">Smazat</button>`}</td></tr>`).join("")
-      || `<tr><td colspan="7" class="empty">${emptyArt("folder", "Žádné složky – nejdřív vytvoř pool v Úložišti.")}</td></tr>`}
+    <div class="card ds-card"><div class="table-wrap"><table class="ds-table"><thead><tr><th>Název</th><th class="num">Využito</th><th class="num">Kvóta</th><th>Sdílení</th><th>Snapshoty</th><th></th></tr></thead><tbody>
+    ${ds.map(d => {
+      const encB = d.enc ? (d.locked && d.enc_root ? ` <span class="badge warn" title="Šifrovaná složka je zamčená – data nejdou číst ani sdílet, dokud ji neodemkneš">${ic("lock","sm")}<span>zamčená</span></span>`
+        : ` <span class="badge info" title="${d.enc_root ? (d.auto ? "Šifrovaná – po startu NASu se odemyká sama" : "Šifrovaná – po startu NASu ji odemkni heslem") : "Šifrovaná (je uvnitř šifrované složky)"}">${ic("lock","sm")}<span>šifrovaná</span></span>`) : "";
+      const acts = `<td class="actions">${d.enc_root ? (d.locked ? `<button class="btn sm primary" data-unlock="${esc(d.name)}">Odemknout…</button>` : `<button class="btn sm" data-lock="${esc(d.name)}">Zamknout</button>`) : ""}<button class="btn sm" data-edit="${esc(d.name)}">Upravit</button>${d.root ? "" : `<button class="btn sm danger" data-del="${esc(d.name)}">Smazat</button>`}</td>`;
+      if (d.root) {                                     // záhlaví poolu: zaplnění a volné místo jednou pro všechny jeho složky
+        const tot = (d.used || 0) + (d.avail || 0), pct = tot ? Math.round(d.used / tot * 100) : 0;
+        return `<tr class="ds-pool"><td colspan="5"><div class="dsp"><span class="dsp-ic">${ic("storage", "sm")}</span><b>${esc(DL(d.name))}</b><span class="badge">pool</span>${encB}
+          <div class="dsp-cap">${pctBar(pct)}<span data-noi18n>${tr(`využito <b>${bytes(d.used)}</b> · volno <b>${bytes(d.avail)}</b> z ${bytes(tot)}`, `used <b>${bytes(d.used)}</b> · free <b>${bytes(d.avail)}</b> of ${bytes(tot)}`)}</span></div></div></td>${acts}</tr>`;
+      }
+      const parts = d.name.split("/"), depth = parts.length - 1, pool = ds.find(x => x.root && x.name === parts[0]) || {};
+      const qp = d.quota ? Math.round(d.used / d.quota * 100) : 0, sp = pool.used ? Math.max(1, Math.round(d.used / pool.used * 100)) : 0;
+      return `<tr class="ds-row"><td><div class="dsn" style="--dep:${depth - 1}"><span class="dsn-ic">${ic("folder", "sm")}</span><span class="dsn-t" data-noi18n>${esc(parts[parts.length - 1])}</span>${encB}${d.backup ? ` <span class="badge info" title="Sem se ukládá záloha – soubory neměň, další záloha by je přepsala">záloha „${esc(d.backup)}“</span>` : ""}</div></td>
+      <td class="num"><div class="dsu"><span>${bytes(d.used)}</span>${d.quota ? pctBar(qp) : `<div class="bar soft" title="${tr(`${sp} % z využitého místa poolu`, `${sp} % of the pool's used space`)}"><span style="width:${sp}%"></span></div>`}</div></td>
+      <td class="num">${d.quota ? `<b>${bytes(d.quota)}</b><div class="dsq ${qp >= 95 ? "t-hot" : qp >= 80 ? "t-warm" : "muted"}">${tr(`volno ${bytes(d.avail)}`, `${bytes(d.avail)} free`)}</div>` : `<span class="muted">–</span>`}</td>
+      <td>${d.backup ? "" : shOf(d.name).length ? shOf(d.name).map(n => `<span class="badge info" data-noi18n>${esc(n)}</span>`).join(" ") : `<a class="muted" href="#shares">nesdílená</a>`}</td>
+      <td>${d.backup ? `<span class="muted">–</span>` : snapOf(d.name) ? `<span class="badge ok">automaticky</span>` : `<a class="badge warn" href="#snapshots" title="Bez snapshotů nejde vrátit smazané nebo přepsané soubory">vypnuté</a>`}</td>
+      ${acts}</tr>`;
+    }).join("")
+      || `<tr><td colspan="6" class="empty">${emptyArt("folder", "Žádné složky – nejdřív vytvoř pool v Úložišti.")}</td></tr>`}
     </tbody></table></div></div>`;
   $("#newDs").onclick = () => dsDialog(ds);
   $$("[data-unlock]").forEach(b => b.onclick = () => encUnlockDialog(b.dataset.unlock));

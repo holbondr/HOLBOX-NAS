@@ -1530,3 +1530,21 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .pbox .bg-cap { font-size: 14px; }
 .pbox .bg-cap .muted { color: var(--text); font-weight: 600; }
 .pbox .bg-title > b { font-size: 15px; }
+
+/* Složky: pool jako záhlaví skupiny (zaplnění + volno jednou), složky odsazené s ikonou, využití s malým pruhem */
+.ds-table tr.ds-pool td { background: color-mix(in srgb, var(--accent) 7%, var(--panel2)); border-top: 1px solid var(--line); padding-top: 12px; padding-bottom: 12px; }
+.ds-table tbody tr.ds-pool:not(:first-child) td { border-top: 10px solid var(--panel); }
+.ds-table .dsp { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ds-table .dsp > b { font-size: 15px; }
+.ds-table .dsp-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent2, var(--accent)); }
+.ds-table .dsp-cap { display: flex; align-items: center; gap: 10px; margin-left: 12px; font-size: 13px; color: var(--muted); }
+.ds-table .dsp-cap b { color: var(--text); }
+.ds-table .dsp-cap .bar { width: 220px; height: 8px; }
+.ds-table .dsn { display: flex; align-items: center; gap: 8px; padding-left: calc(14px + var(--dep, 0) * 22px); position: relative; }
+.ds-table .dsn::before { content: ""; position: absolute; left: calc(4px + var(--dep, 0) * 22px); top: -14px; bottom: 50%; width: 8px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); border-bottom-left-radius: 4px; }
+.ds-table .dsn-ic { color: var(--muted); display: inline-flex; }
+.ds-table .dsn-t { font-weight: 600; }
+.ds-table .dsu { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.ds-table .dsu .bar { width: 110px; height: 5px; }
+.ds-table .bar.soft > span { background: color-mix(in srgb, var(--accent) 55%, transparent); }
+.ds-table .dsq { font-size: 11.5px; margin-top: 2px; }
