@@ -2,7 +2,7 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.6 (nevydáno)
+## 1.69.6 (15.12.2026)
 
 - Okno O Holbox NAS: doplněné kvóty přes FTP a SFTP a obnova hlídače ransomwaru, oddíl „Co ještě není hotové“ zrušený.
 

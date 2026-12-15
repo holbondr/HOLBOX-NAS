@@ -2,7 +2,7 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.6 (unreleased)
+## 1.69.6 (15.12.2026)
 
 - About Holbox NAS window: added quotas over FTP and SFTP and the ransomware guard restore; the “Not done yet” section was removed.
 

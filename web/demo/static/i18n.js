@@ -2110,7 +2110,6 @@ const I18N_EN = {
   "Na čem běží": "What it runs on",
   "V čem je vytvořený": "What it is built with",
   "Co umí": "Features",
-  "Co ještě není hotové": "Not done yet",
   "– sdílení se uloží, ale nebude aktivní.": "– the share is saved but will not be active.",
   "Správu disků": "Disk Management",
   "Připoj disky pro data a klikni Znovu zkontrolovat.": "Connect data disks and click Check again.",
