@@ -2,7 +2,7 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.12 (unreleased)
+## 1.69.12 (15.12.2026)
 
 - Apps: an installed app tile has Open and Settings buttons (Settings opens the app management page), tiles in a row have the same height and memory is split per app (each in its own colour, the app environment separately) with a legend and how much is left for the NAS.
 - Home Assistant: USB disks and disk enclosures are no longer offered among USB devices in its settings – passing one would take a disk away from the NAS (and, since devices are passed by type, all identical enclosures at once); the server refuses it as well.

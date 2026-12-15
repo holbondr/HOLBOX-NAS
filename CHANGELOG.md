@@ -2,7 +2,7 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.12 (nevydáno)
+## 1.69.12 (15.12.2026)
 
 - Aplikace: na dlaždici nainstalované aplikace jsou tlačítka Otevřít a Nastavení (Nastavení otevře stránku správy aplikace), dlaždice v řadě jsou stejně vysoké a paměť je rozdělená po aplikacích (každá svou barvou, zvlášť prostředí pro aplikace) s legendou a údajem, kolik zbývá pro NAS.
 - Home Assistant: v nastavení se mezi USB zařízeními už nenabízí USB disky a rámečky s disky – předání by NASu vzalo disk (a protože se předává podle typu zařízení, i všechny stejné rámečky najednou); server takové předání odmítne i sám.

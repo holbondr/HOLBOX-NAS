@@ -52,3 +52,4 @@
 :root[data-accent="teal"] .fm-row.sel td { background: rgba(20,184,166,.16); }
 :root[data-accent="teal"] .fm-j-ic { background: rgba(20,184,166,.14); }
 :root[data-accent="teal"][data-theme="light"] .fm-row.sel td { background: rgba(20,184,166,.13); }
+:root[data-accent="teal"] .app-cell.with-acts { border: 1px solid rgba(20,184,166,.45); }

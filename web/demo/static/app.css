@@ -1702,3 +1702,32 @@ td.sn-when > * { display: block; }
 td.sn-when .muted { font-size: 12px; }
 .hl-grid .hl-sens select { width: auto !important; min-width: 240px; max-width: 100%; }
 .hl-grid .hl-sens select { align-self: flex-start; width: 260px !important; }
+
+/* Aplikace: dlaždice stejně vysoké s popisem na 3 řádky, tlačítko Otevřít u běžící aplikace, paměť po dílech s legendou */
+.app-cell { position: relative; display: grid; }
+.app-tile { height: 100%; }
+.app-tile.has-open { padding-bottom: 50px; }
+.app-open { position: absolute; left: 82px; bottom: 14px; z-index: 1; }
+.app-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mem-bar { display: flex; height: 10px; margin-top: 10px; border-radius: 99px; overflow: hidden; background: var(--panel2); gap: 2px; }
+.mem-bar > span { display: block; height: 100%; min-width: 3px; }
+.mem-bar .m0, .mem-leg .m0 { background: var(--accent); }
+.mem-bar .m1, .mem-leg .m1 { background: #a855f7; }
+.mem-bar .m2, .mem-leg .m2 { background: #06b6d4; }
+.mem-bar .m3, .mem-leg .m3 { background: #6366f1; }
+.mem-bar .mfree { background: transparent; }
+.mem-leg .mfree { background: var(--panel2); border: 1px solid var(--line); }
+.mem-leg { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.mem-leg > span { display: inline-flex; align-items: center; gap: 7px; }
+.mem-leg b { color: var(--text); font-weight: 600; }
+.mem-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.app-acts { position: absolute; left: 82px; bottom: 14px; z-index: 1; display: flex; gap: 6px; }
+.app-acts .btn.sm { display: inline-flex; align-items: center; gap: 5px; }
+.app-acts svg { width: 14px; height: 14px; }
+/* dlaždice s tlačítky: rámeček nese celá buňka, tlačítka v řádku pod textem (zalomí se, nevylezou z dlaždice) */
+.app-cell.with-acts { display: flex; flex-direction: column; background: var(--panel); border: 1px solid rgba(59,130,246,.45); border-radius: var(--radius); box-shadow: var(--shadow); }
+.app-cell.with-acts:hover { border-color: var(--accent); }
+.app-cell.with-acts .app-tile { order: 0; border: 0; box-shadow: none; background: transparent; padding-bottom: 8px; height: auto; flex: 1; }
+.app-cell.with-acts .app-acts { order: 1; position: static; flex-wrap: wrap; padding: 0 16px 14px 82px; }
+.app-cell.with-acts .app-acts { padding: 10px 16px 12px; margin: 0 16px; padding-left: 0; padding-right: 0; border-top: 1px solid var(--line); flex-wrap: nowrap; }
+.app-cell.with-acts .app-acts .btn.sm { flex: 1; justify-content: center; }

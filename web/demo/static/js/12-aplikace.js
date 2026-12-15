@@ -50,9 +50,12 @@ function appsOverview(a) {
   const keys = Object.keys(APP_INFO);
   const tile = k => {
     const s = appState(a, k), i = APP_INFO[k];
-    return `<button class="app-tile ${s.inst ? "on" : ""}" data-app-tile="${k}"><span class="app-logo">${APP_LOGO[k]}</span>
+    const x = k === "ha" ? (a.ha || {}) : (((a.catalog || {}).apps || {})[k] || {});
+    const url = s.inst && !s.busy && x.url && (k === "ha" ? x.state === "active" && x.ha_ready !== false : x.running && x.ready !== false) ? x.url : "";
+    const acts = s.inst && !s.busy;                  // nainstalovaná: Otevřít (když běží) + Nastavení (= správa aplikace)
+    return `<div class="app-cell${acts ? " with-acts" : ""}">${acts ? `<div class="app-acts">${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">${tr("Otevřít", "Open")} ↗</a>` : ""}<button type="button" class="btn sm" data-app-set="${k}">${ic("sliders", "sm")}${tr("Nastavení", "Settings")}</button></div>` : ""}<button class="app-tile ${s.inst ? "on" : ""}${acts ? " has-open" : ""}" data-app-tile="${k}"><span class="app-logo">${APP_LOGO[k]}</span>
       <span class="app-tt"><b>${esc(i.title)}</b>${s.inst ? `<span class="badge ${s.cls || ""}">${esc(s.txt)}</span>${s.update ? ` <span class="badge warn">${tr("nová verze", "new version")}</span>` : ""}${s.ram ? `<small>${tr("paměť", "memory")} ${ram(s.ram * 1048576)}</small>` : ""}`
-        : `<small>${esc(LANG === "en" ? i.en : i.cs)}</small>`}</span></button>`;
+        : `<small class="app-desc">${esc(LANG === "en" ? i.en : i.cs)}</small>`}</span></button></div>`;
   };
   const on = keys.filter(k => appState(a, k).inst), off = keys.filter(k => !appState(a, k).inst);
   const memT = a.checks.mem_total, used = on.reduce((s, k) => s + (appState(a, k).ram || 0) * 1048576, 0);
@@ -60,10 +63,16 @@ function appsOverview(a) {
     <div id="apPage" data-noi18n>
     ${on.length ? `<h3 class="app-sec">${tr("Nainstalované", "Installed")}</h3><div class="app-grid">${on.map(tile).join("")}</div>` : ""}
     ${off.length ? `<h3 class="app-sec">${on.length ? tr("Další aplikace", "More apps") : tr("Nabídka aplikací", "Available apps")}</h3><div class="app-grid">${off.map(tile).join("")}</div>` : ""}
-    <div class="card block app-mem"><div class="row"><b>${tr("Paměť", "Memory")}</b><span class="spacer"></span><span class="muted">${tr("celkem", "total")} ${ram(memT)} · ${tr("aplikace", "apps")} ${ram(used + (on.some(k => k !== "ha") ? 1024 * 1048576 : 0))} · ${tr("pro NAS zbývá", "left for the NAS")} ${ram(Math.max(0, memT - used - (on.some(k => k !== "ha") ? 1024 * 1048576 : 0)))}</span></div>
-      <div class="bar"><span style="width:${Math.min(100, (used + (on.some(k => k !== "ha") ? 1024 * 1048576 : 0)) / memT * 100).toFixed(1)}%"></span></div>
-      <p class="muted" style="font-size:12.5px;margin:8px 0 0">${tr("Immich a Syncthing běží ve společném prostředí s Dockerem (vlastní virtuální stroj, +1 GB paměti). Nic z toho se neinstaluje, dokud si aplikaci nevybereš.", "Immich and Syncthing run in a shared Docker environment (its own virtual machine, +1 GB memory). Nothing is installed until you pick an app.")}</p></div></div>`;
+    ${(() => { const dock = on.some(k => k !== "ha") ? 1024 * 1048576 : 0, parts = on.map(k => [APP_INFO[k].title, (appState(a, k).ram || 0) * 1048576]).filter(x => x[1]);
+      if (dock) parts.push([tr("prostředí pro aplikace (Docker)", "app environment (Docker)"), dock]);
+      const apps = parts.reduce((t, x) => t + x[1], 0), free = Math.max(0, memT - apps), pc = v => (v / memT * 100).toFixed(1);
+      return `<div class="card block app-mem"><div class="row"><b>${tr("Paměť", "Memory")}</b><span class="spacer"></span><span class="muted">${tr("celkem", "total")} ${ram(memT)}</span></div>
+      <div class="mem-bar" role="img" aria-label="${tr("aplikace", "apps")} ${ram(apps)}, ${tr("pro NAS", "for the NAS")} ${ram(free)}">${parts.map((x, i) => `<span class="m${i % 4}" style="width:${pc(x[1])}%" title="${esc(x[0])} ${ram(x[1])}"></span>`).join("")}<span class="mfree" style="width:${pc(free)}%"></span></div>
+      <div class="mem-leg">${parts.map((x, i) => `<span><i class="m${i % 4}"></i>${esc(x[0])} <b>${ram(x[1])}</b></span>`).join("")}<span><i class="mfree"></i>${tr("zbývá pro NAS", "left for the NAS")} <b>${ram(free)}</b></span></div>
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">${tr("Immich a Syncthing běží ve společném prostředí s Dockerem (vlastní virtuální stroj, +1 GB paměti). Nic z toho se neinstaluje, dokud si aplikaci nevybereš.", "Immich and Syncthing run in a shared Docker environment (its own virtual machine, +1 GB memory). Nothing is installed until you pick an app.")}</p></div>`; })()}</div>`;
   $$("[data-app-tile]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appTile; render(); });
+  // Nastavení: stránka správy aplikace (stav, restart, snapshoty, zálohy, ⚙ nastavení)
+  $$("[data-app-set]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appSet; render(); });
 }
 
 // ------------------------------------------------------------ detail aplikace z katalogu
