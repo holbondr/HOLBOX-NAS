@@ -7,7 +7,7 @@
 - Storage and disks: larger, bolder pool name, buttons (Data check, Expand…, ⋯) and usage line in the pool frame – easier to read.
 - Storage and disks: the frames of further pools are no longer green and orange (those mean “OK” and “warning”) but cyan, pink, indigo and teal – a pool colour is never mistaken for a status.
 - Folders: a clearer page – each pool has its own header with usage and free space, folders are indented below it with an icon (without repeating the pool name), and the used space has a small bar: with a quota it shows how full the quota is, without one the share of the pool.
-- Shared folders: the folder shown as “Pool › folder” instead of a technical path, and each connection address labelled with its system (Windows, Mac / Linux, NFS) with a Copy button.
+- Shared folders: the folder shown without the technical path, and each connection address labelled with its system (Windows, Mac / Linux, NFS) with a Copy button.
 - Shared folders: shares are grouped by pool (a header with the number of shares, alphabetical inside), the Folder column no longer repeats the pool.
 - Users: initials next to the name, a “main account” label, space in folders without a quota summed up in one line with a breakdown on click, and group members shown as labels with initials.
 - Snapshots: settings and list grouped by pool and folder; each folder shows its setting, how many snapshots it has and how much space they take; the list shows the three newest with older ones on click, and “X h ago” next to the date.
