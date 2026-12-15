@@ -2,8 +2,9 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.7 (unreleased)
+## 1.69.7 (15.12.2026)
 
+- Ransomware guard: a newly created shared folder is watched immediately (before, only after about a minute).
 - NFS: after a user quota is removed, NFS can write again to files and folders that users uploaded while the quota was set (before, NFS could only read them).
 - NFS in a folder with quotas: files and folders uploaded over NFS can now be overwritten via Windows sharing, FTP and SFTP – Holbox immediately adds write access for other users (the NFS computer creates them read-only for others). Files uploaded over NFS earlier are checked once too.
 - NFS: subfolders created on the Folders page are visible over NFS including their content (before, they appeared empty and could not be written to).

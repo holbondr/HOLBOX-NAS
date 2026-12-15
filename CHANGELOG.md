@@ -2,8 +2,9 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.7 (nevydáno)
+## 1.69.7 (15.12.2026)
 
+- Hlídač ransomwaru: nově založenou sdílenou složku hlídá hned (dřív až zhruba po minutě).
 - NFS: po zrušení kvóty uživatele jde přes NFS znovu zapisovat i do souborů a složek, které uživatelé nahráli v době kvóty (dřív k nim měl NFS jen čtení).
 - NFS ve složce s kvótou: soubory a složky nahrané přes NFS jdou přepsat i přes Windows sdílení, FTP a SFTP – Holbox jim hned doplní zápis pro ostatní uživatele (počítač s NFS je zakládá jen pro čtení ostatním). Jednou projde i soubory nahrané přes NFS dřív.
 - NFS: podsložky vytvořené na stránce Složky jsou přes NFS vidět i s obsahem (dřív se ukazovaly jako prázdné a nešlo do nich zapisovat).
