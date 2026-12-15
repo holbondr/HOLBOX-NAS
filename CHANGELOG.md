@@ -6,6 +6,7 @@
 
 - Uživatelé: přístup ke sdíleným složkám je pod sebou – název složky a vedle něj právo (zápis, čtení); stejně u skupin.
 - Koš: souhrn v jednom klidném pruhu (V koši, Automatické mazání, Koš je zapnutý pro), u souborů a složek ikony, u data smazání „před X d“ a velikost zarovnaná vpravo.
+- Hlídač ransomwaru: nahoře souhrn (kolik složek hlídá, kdy byl poslední poplach), užší výběr citlivosti, hlídané složky ve sloupcích vedle sebe a v předchozích poplaších „před X d“, uživatel tučně a obnovené soubory zeleně.
 
 ## 1.69.10 (15.12.2026)
 

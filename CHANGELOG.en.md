@@ -6,6 +6,7 @@
 
 - Users: access to shared folders is listed one below another – the folder name with its right next to it (write, read); the same for groups.
 - Recycle bin: the summary in one calm strip (In the bin, Automatic deletion, Enabled for), icons for files and folders, “X d ago” next to the deletion date and sizes aligned right.
+- Ransomware guard: a summary at the top (how many folders it watches, when the last alarm was), a narrower sensitivity choice, watched folders in columns, and in previous alarms “X d ago”, the user in bold and restored files in green.
 
 ## 1.69.10 (15.12.2026)
 
