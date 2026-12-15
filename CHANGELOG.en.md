@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.69.10 (unreleased)
+
+- Storage and disks: larger, bolder pool name, buttons (Data check, Expand…, ⋯) and usage line in the pool frame – easier to read.
+
 ## 1.69.9 (15.12.2026)
 
 - Overview: new performance charts – smooth scrolling, an axis that adapts without jumping, a grid with values, network and disks mirrored (download and read up, upload and write down), min · avg · max below each chart, and hovering shows the same moment in all four charts.

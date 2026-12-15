@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.10 (nevydáno)
+
+- Úložiště a disky: v rámečku poolu větší a tučnější název, tlačítka (Kontrola dat, Rozšířit…, ⋯) i údaj o zaplnění – lépe se čte.
+
 ## 1.69.9 (15.12.2026)
 
 - Přehled: nové grafy výkonu – jedou plynule, osa se přizpůsobuje bez cukání, mřížka s hodnotami, síť a disky zrcadlově (stahování a čtení nahoru, odesílání a zápis dolů), pod grafem min · Ø · max a najetí myší ukáže stejný okamžik ve všech čtyřech grafech.

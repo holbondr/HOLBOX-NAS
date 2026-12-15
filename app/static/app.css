@@ -1525,3 +1525,8 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ch-stats .r { margin-left: auto; }
 .ch-dot { display: inline-block; width: 8px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
 .bay .plate .pl-sn > span { white-space: nowrap; }
+/* rámeček poolu: tlačítka (Kontrola dat, Rozšířit…, ⋯) a řádek zaplnění větší a tučnější */
+.pbox .pacts .btn.sm, .pbox .pacts .pmenu > summary.btn.sm { font-size: 14px; font-weight: 600; padding: 5px 12px; }
+.pbox .bg-cap { font-size: 14px; }
+.pbox .bg-cap .muted { color: var(--text); font-weight: 600; }
+.pbox .bg-title > b { font-size: 15px; }
