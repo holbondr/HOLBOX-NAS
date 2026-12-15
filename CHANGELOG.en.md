@@ -7,11 +7,12 @@
 - Storage and disks: larger, bolder pool name, buttons (Data check, Expand…, ⋯) and usage line in the pool frame – easier to read.
 - Storage and disks: the frames of further pools are no longer green and orange (those mean “OK” and “warning”) but cyan, pink, indigo and teal – a pool colour is never mistaken for a status.
 - Folders: a clearer page – each pool has its own header with usage and free space, folders are indented below it with an icon (without repeating the pool name), and the used space has a small bar: with a quota it shows how full the quota is, without one the share of the pool.
-- Shared folders: a share icon next to the name (SMB blue, NFS-only purple), the folder shown as “Pool › folder” instead of a technical path, and each connection address labelled with its system (Windows, Mac / Linux, NFS) with a Copy button.
+- Shared folders: the folder shown as “Pool › folder” instead of a technical path, and each connection address labelled with its system (Windows, Mac / Linux, NFS) with a Copy button.
 - Shared folders: shares are grouped by pool (a header with the number of shares, alphabetical inside), the Folder column no longer repeats the pool.
-- Users: an avatar with initials (a disabled user is grey), a “main account” label, space in folders without a quota summed up in one line with a breakdown on click, and group members shown as labels with an avatar.
+- Users: initials next to the name, a “main account” label, space in folders without a quota summed up in one line with a breakdown on click, and group members shown as labels with initials.
 - Snapshots: settings and list grouped by pool and folder; each folder shows its setting, how many snapshots it has and how much space they take; the list shows the three newest with older ones on click, and “X h ago” next to the date.
-- Backup: each job has a coloured stripe by its state (fine, error, waiting for the disk, running), an icon of the backup kind and source → target as two nodes joined by a line (USB, NTFS, CLOUD, HOLBOX); the details sit side by side and the last backup shows how long ago it ran. Folders not backed up on purpose are laid out in a tidy grid.
+- Backup: values sit right next to their labels, the last backup shows how long ago it ran, a job with an error or waiting for its disk has a coloured edge; folders not backed up on purpose are laid out in a tidy grid.
+- On the Notifications page the browser no longer fills the saved sign-in name into the search box.
 
 ## 1.69.9 (15.12.2026)
 

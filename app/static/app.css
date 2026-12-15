@@ -1617,18 +1617,17 @@ table tr.sn-tog td { padding-top: 4px; padding-bottom: 8px; }
 .bk-node { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .bk-node > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .bk-node .muted { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
-.bk-line { flex: 1 1 60px; min-width: 60px; position: relative; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 11px); opacity: .8; }
-.bk-line > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 1px 9px; border-radius: 99px; font-size: 10.5px; font-weight: 700; letter-spacing: .06em;
+.bk-line { flex: none; width: 96px; position: relative; height: 2px; background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 11px); opacity: .8; }
+.bk-line > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 1px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; letter-spacing: .06em;
   color: var(--accent2, var(--accent)); background: var(--panel2); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
 .bk-line.run { animation: bkflow .9s linear infinite; background-size: 22px 2px; }
 @keyframes bkflow { from { background-position: 0 0; } to { background-position: 22px 0; } }
 @media (prefers-reduced-motion: reduce) { .bk-line.run { animation: none; } }
-.bk-flow .bk-arrow { margin-left: -12px; font-size: 18px; }
+.bk-flow .bk-arrow { margin-left: -16px; font-size: 18px; }
+/* údaje: jeden sloupec pod sebou, hodnota hned vedle popisku (ne na druhém konci karty) */
 @media (min-width: 761px) {
-  .bk-job .kv { grid-auto-flow: column; grid-template-rows: auto auto; grid-template-columns: none; grid-auto-columns: minmax(0, auto); justify-content: start; gap: 3px 34px; padding: 2px 2px 4px; }
-  .bk-job .kv dt { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+  .bk-job .kv { grid-template-columns: 150px minmax(0, 1fr); gap: 7px 16px; }
   .bk-job .kv dd { text-align: left; }
-  .bk-job .kv dd .notice { margin: 0; max-width: 360px; }
 }
 @media (max-width: 760px) { .bk-line { display: none; } .bk-flow .bk-arrow { margin-left: 4px; } }
 .bk-nb { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 6px 18px; margin-top: 8px; }
@@ -1637,3 +1636,21 @@ table tr.sn-tog td { padding-top: 4px; padding-bottom: 8px; }
 .bk-nbi .btn.sm { padding: 2px 9px; }
 .bk-flow > .bk-node { flex-direction: row; align-items: center; }
 .bk-flow { gap: 14px 18px; }
+
+/* Klidnější vzhled (Složky, Sdílené složky, Uživatelé, Snapshoty, Zálohování): bez barevných čtverečků, podbarvení a čárkovaných spojnic */
+.ds-table tr.ds-pool td, table tr.sh-pool td { background: transparent; border-top: 0; border-bottom: 1px solid var(--line); padding-top: 16px; padding-bottom: 6px; }
+.ds-table tbody tr.ds-pool:not(:first-child) td, table tbody tr.sh-pool:not(:first-child) td { border-top: 0; padding-top: 28px; }
+.ds-table .dsp-ic, tr.sh-pool .dsp-ic, .bk-title .dsp-ic { width: auto; height: auto; background: none; border-radius: 0; color: var(--muted); }
+.ds-table .dsp > b, tr.sh-pool .dsp > b { font-size: 14px; }
+.ds-table .dsp-cap .bar { width: 160px; height: 6px; }
+.shn-ic, .shn-ic.nfs { width: auto; height: auto; background: none; border-radius: 0; color: var(--muted); }
+.u-av, :root[data-theme="light"] .u-av { width: 32px; height: 32px; font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--panel2); border-color: var(--line); }
+.u-av.sm, :root[data-theme="light"] .u-av.sm { width: 20px; height: 20px; font-size: 10px; }
+.u-mc { background: transparent; }
+.bk-job, .bk-job.bk-ok, .bk-job.bk-run { border-left: 1px solid var(--line); }
+.bk-job.bk-fail { border-left: 3px solid var(--bad, #ef4444); }
+.bk-job.bk-wait { border-left: 3px solid var(--warn, #f59e0b); }
+.bk-nic, .bk-line { display: none; }
+.bk-flow .bk-arrow { margin-left: 0; font-size: 22px; }
+.bk-node .muted { font-size: 12.5px; text-transform: none; letter-spacing: 0; }
+.bk-title .muted { font-size: 12px; }

@@ -161,7 +161,7 @@ function dsDialog(all, d) {
     <details class="full d-adv"><summary class="muted">Pokročilé</summary><label style="margin-top:8px">Komprese<select id="dComp">${comp(d ? d.compression : "lz4")}</select></label></details>
     ${d ? (d.enc_root ? `<div class="full enc-box"><b>${ic("lock", "sm")} Šifrování</b>
         <label class="check"><input type="checkbox" id="dAuto" ${d.auto ? "checked" : ""}> <span class="ck"><span>Odemykat automaticky po startu NASu</span><small class="hint">Pohodlné – heslo se uloží v systému NASu. Chrání pak jen při krádeži samotných datových disků, ne celého NASu.</small></span></label>
-        <label class="d-autopw">Heslo složky (pro zapnutí automatického odemykání)<input type="password" id="dAutoPw" autocomplete="off"></label>
+        <label class="d-autopw">Heslo složky (pro zapnutí automatického odemykání)<input type="password" id="dAutoPw" autocomplete="new-password"></label>
         <button class="btn sm" type="button" id="dChPw">Změnit heslo…</button></div>` : "")
       : `<label class="check full"><input type="checkbox" id="dEnc"> <span class="ck"><span>Šifrovat</span><small class="hint">Data jsou na discích zašifrovaná – bez hesla je nikdo nepřečte (krádež NASu, vyřazený disk, záloha u rodiny). Zapomenuté heslo = data jsou ztracená.</small></span></label>
         <p class="muted full d-encpar" style="margin:0">Umístění je šifrované – nová složka v něm bude šifrovaná sama (stejným heslem).</p>
@@ -220,7 +220,7 @@ function encRecoveryDialog(name, pw) {
 }
 function encUnlockDialog(name) {
   const box = modal(`<h2 data-noi18n>${ic("unlock", "sm")} ${LANG === "en" ? "Unlock" : "Odemknout"} ${esc(DL(name))}</h2>
-    <label>Heslo složky<input type="password" id="euPw" autocomplete="off"></label>
+    <label>Heslo složky<input type="password" id="euPw" autocomplete="new-password"></label>
     <div class="err" id="euErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="euOk">Odemknout</button></div>`);
   box.querySelector("[data-x]").onclick = closeModal;
   const go = async () => { const ok = $("#euOk"); ok.disabled = true;
@@ -230,7 +230,7 @@ function encUnlockDialog(name) {
 }
 function encPasswordDialog(name) {
   const box = modal(`<h2 data-noi18n>${LANG === "en" ? "Change password" : "Změnit heslo"} – ${esc(DL(name))}</h2>
-    <label>Současné heslo<input type="password" id="epOld" autocomplete="off"></label>
+    <label>Současné heslo<input type="password" id="epOld" autocomplete="new-password"></label>
     <label style="margin-top:10px">Nové heslo (aspoň 8 znaků)<input type="password" id="epNew" autocomplete="new-password"></label>
     <label style="margin-top:10px">Nové heslo znovu<input type="password" id="epNew2" autocomplete="new-password"></label>
     <div class="err" id="epErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="epOk">Změnit heslo</button></div>`);

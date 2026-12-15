@@ -249,7 +249,7 @@ async function poolRestore(x) {
       <dt>Vytvořena</dt><dd data-noi18n>${dt(x.t)}</dd><dt>Verze</dt><dd data-noi18n>${esc(x.version || "")}</dd>
       ${(x.shares || []).length ? `<dt>Sdílené složky</dt><dd data-noi18n>${x.shares.map(esc).join(", ")}</dd>` : ""}</dl>
     <p class="muted">Záloha je zašifrovaná heslem správce, které platilo v době zálohy.</p>
-    <label style="max-width:320px">Heslo správce ze zálohy<input type="password" id="cpPw" autocomplete="off"></label>
+    <label style="max-width:320px">Heslo správce ze zálohy<input type="password" id="cpPw" autocomplete="new-password"></label>
     <div class="err" id="cpErr"></div>
     <div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="cpOk">Pokračovat</button></div>`);
   box.querySelector("[data-x]").onclick = closeModal;

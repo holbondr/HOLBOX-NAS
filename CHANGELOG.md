@@ -7,11 +7,12 @@
 - Úložiště a disky: v rámečku poolu větší a tučnější název, tlačítka (Kontrola dat, Rozšířit…, ⋯) i údaj o zaplnění – lépe se čte.
 - Úložiště a disky: barvy rámečků dalších poolů už nejsou zelená a oranžová (ty patří stavu „v pořádku“ a „pozor“), ale tyrkysová, růžová, indigová a mořská – barva poolu se tak nesplete se stavem.
 - Složky: přehlednější stránka – každý pool má vlastní záhlaví se zaplněním a volným místem, složky jsou pod ním odsazené s ikonou (bez opakovaného názvu poolu) a u využitého místa je malý pruh: se kvótou ukazuje její zaplnění, bez kvóty podíl na poolu.
-- Sdílené složky: ikona sdílení u názvu (SMB modrá, jen NFS fialová), složka jako „Pool › složka“ místo technické cesty a u každé adresy pro připojení popisek systému (Windows, Mac / Linux, NFS) s tlačítkem Kopírovat.
+- Sdílené složky: složka jako „Pool › složka“ místo technické cesty a u každé adresy pro připojení popisek systému (Windows, Mac / Linux, NFS) s tlačítkem Kopírovat.
 - Sdílené složky: sdílení jsou seskupená podle poolu (záhlaví s počtem sdílení, uvnitř podle abecedy), ve sloupci Složka už se pool neopakuje.
-- Uživatelé: avatar s iniciálami (zakázaný uživatel šedý), štítek „hlavní účet“, místo ve složkách bez kvóty shrnuté do jednoho řádku s rozpisem po rozkliknutí a členové skupin jako štítky s avatarem.
+- Uživatelé: iniciály u jména, štítek „hlavní účet“, místo ve složkách bez kvóty shrnuté do jednoho řádku s rozpisem po rozkliknutí a členové skupin jako štítky s iniciálami.
 - Snapshoty: nastavení i seznam seskupené podle poolů a složek; u každé složky vidíš, jak je nastavená, kolik má snapshotů a kolik zabírají; v seznamu tři nejnovější a starší po rozkliknutí, u data „před X h“.
-- Zálohování: každá úloha má barevný proužek podle stavu (v pořádku, chyba, čeká na disk, běží), ikonu druhu zálohy a zdroj → cíl jako dva uzly se spojnicí (USB, NTFS, CLOUD, HOLBOX); údaje jsou vedle sebe a u poslední zálohy vidíš, jak je to dávno. Záměrně nezálohované složky jsou přehledně v mřížce.
+- Zálohování: hodnoty jsou hned vedle popisků, u poslední zálohy vidíš, jak je to dávno, úloha s chybou nebo čekající na disk má barevný okraj; záměrně nezálohované složky jsou přehledně v mřížce.
+- Na stránce Upozornění už prohlížeč nevyplňuje do vyhledávání uložené přihlašovací jméno.
 
 ## 1.69.9 (15.12.2026)
 
