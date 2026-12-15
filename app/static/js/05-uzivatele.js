@@ -17,7 +17,8 @@ const quotaVal = el => { const n = el.querySelector(".q-num").value.trim().repla
 pages.users = async () => {
   const d = await api("/api/users");
   const qds = d.quota_datasets || [];
-  const accTxt = u => u.shares.length ? u.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}" title="${s.access === "rw" ? "čtení i zápis" : "jen čtení"}${s.via ? " – přes skupinu " + esc(s.via) : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}${s.via ? " " + ic("users", "sm") : ""}</span>`).join(" ") : `<span class="muted">žádná sdílení</span>`;
+  // přístup ke sdíleným složkám: pod sebou – název složky a právo (zápis zeleně, čtení šedě), přes skupinu s ikonou
+  const accTxt = u => u.shares.length ? `<div class="u-acc">${u.shares.map(s => `<div class="u-ac ${s.access === "rw" ? "rw" : "ro"}" title="${s.access === "rw" ? "čtení i zápis" : "jen čtení"}${s.via ? " – přes skupinu " + esc(s.via) : ""}"><span class="u-ac-n" data-noi18n>${esc(s.share)}</span><span class="u-ac-a">${s.access === "rw" ? "zápis" : "čtení"}${s.via ? " " + ic("users", "sm") : ""}</span></div>`).join("")}</div>` : `<span class="muted">žádná sdílení</span>`;
   // místo: složky s kvótou jako pruhy, složky bez kvóty jedním souhrnným řádkem (rozpis po rozbalení)
   const spaceTxt = u => {
     const rows = qds.filter(q => u.quota[q.dataset] && (u.quota[q.dataset].quota || u.quota[q.dataset].used));
@@ -51,7 +52,7 @@ pages.users = async () => {
       ${d.groups.length ? `<div class="table-wrap"><table><thead><tr><th>Skupina</th><th>Členové</th><th>Přístup ke sdíleným složkám</th><th></th></tr></thead><tbody>
       ${d.groups.map(g => `<tr><td>${ic("users","sm")}<b data-noi18n>${esc(g.name)}</b><div class="muted">${esc(g.desc || "")}</div></td>
         <td>${g.members.length ? `<div class="u-mem">${g.members.map(m => `<span class="u-mc" data-noi18n>${avatar(m, true)}${esc(m)}</span>`).join("")}</div>` : `<span class="muted">bez členů</span>`}</td>
-        <td>${g.shares.length ? g.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}</span>`).join(" ") : `<span class="muted">zatím žádná – nastav u sdílené složky</span>`}</td>
+        <td>${g.shares.length ? `<div class="u-acc">${g.shares.map(s => `<div class="u-ac ${s.access === "rw" ? "rw" : "ro"}"><span class="u-ac-n" data-noi18n>${esc(s.share)}</span><span class="u-ac-a">${s.access === "rw" ? "zápis" : "čtení"}</span></div>`).join("")}</div>` : `<span class="muted">zatím žádná – nastav u sdílené složky</span>`}</td>
         <td class="actions"><button class="btn sm" data-g-edit="${esc(g.name)}">Upravit</button><button class="btn sm danger" data-g-del="${esc(g.name)}">Smazat</button></td></tr>`).join("")}
       </tbody></table></div>` : `<div class="muted">${emptyArt("users", "Zatím žádné skupiny. Skupina (např. <b>Rodiče</b>, <b>Děti</b>) spojí víc uživatelů – u sdílené složky pak nastavíš oprávnění jednou pro celou skupinu a nový člen ho dostane automaticky.")}</div>`}</div>
     <details class="card block help" open><summary><h2 style="display:inline">Jak fungují uživatelé, skupiny a kvóty</h2></summary><div class="help-grid">

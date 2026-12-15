@@ -1660,3 +1660,10 @@ table tr.sn-tog td { padding-top: 4px; padding-bottom: 8px; }
 .bk-nbp:first-child { padding-top: 2px; }
 .bk-nbi { background: none; border-radius: 0; padding: 6px 0 6px 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
 .bk-nbi .shf { color: var(--text); }
+/* Uživatelé: přístup ke sdíleným složkám pod sebou (název – právo) */
+.u-acc { display: grid; grid-template-columns: max-content max-content; gap: 3px 14px; font-size: 13px; }
+.u-ac { display: contents; }
+.u-ac-n { font-weight: 600; }
+.u-ac-a { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.u-ac.rw .u-ac-a { color: var(--ok, #22c55e); }
+.u-ac-a svg { width: 13px; height: 13px; }
