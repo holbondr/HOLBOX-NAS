@@ -81,8 +81,8 @@
    "en": "Folders and space: datasets with quotas and compression, Space usage page with history charts and an explorer of what takes up space in a folder (subfolders, largest files)"
   },
   {
-   "cs": "Sdílení: SMB (Windows, Mac) a NFS (Linux), oprávnění pro všechny, vybrané uživatele nebo skupiny, uživatelé NASu se skupinami a kvótami na uživatele; záloha Macu přes Time Machine (Mac najde NAS sám, volitelný limit místa)",
-   "en": "Sharing: SMB (Windows, Mac) and NFS (Linux), permissions for everyone, selected users or groups, NAS users with groups and per-user quotas; Mac backup with Time Machine (the Mac finds the NAS on its own, optional space limit)"
+   "cs": "Sdílení: SMB (Windows, Mac) a NFS (Linux, i s podsložkami a kvótami), oprávnění pro všechny, vybrané uživatele nebo skupiny, uživatelé NASu se skupinami a kvótami na uživatele; záloha Macu přes Time Machine (Mac najde NAS sám, volitelný limit místa)",
+   "en": "Sharing: SMB (Windows, Mac) and NFS (Linux, including subfolders and quotas), permissions for everyone, selected users or groups, NAS users with groups and per-user quotas; Mac backup with Time Machine (the Mac finds the NAS on its own, optional space limit)"
   },
   {
    "cs": "iSCSI disky pro Windows: tenké přidělení místa (zabírá se jen to, co je na disku), jeden disk = jeden počítač s heslem CHAP, návod k připojení, zvětšení disku",

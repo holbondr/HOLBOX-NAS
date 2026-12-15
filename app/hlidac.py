@@ -499,6 +499,9 @@ def follow():
         p.wait()
 
 
+MISS = {}                                         # sdílení mimo seznam hlídaných → kdy naposledy hledáno
+
+
 def _follow(p, actors, roots, roots_t, canary_t, st, st_t):
     for line in p.stdout:
         t = now()
@@ -525,6 +528,13 @@ def _follow(p, actors, roots, roots_t, canary_t, st, st_t):
         if isinstance(m, list):
             m = bytes(x & 0xFF for x in m if isinstance(x, int)).decode("utf-8", "replace")
         e = H.audit_entry(str(m or ""), roots)
+        if e and e["share"] not in roots and t - MISS.get(e["share"], 0) > 60:
+            # neznámé sdílení (právě založené) → seznam načíst hned, ne až za minutu (nová složka by byla bez ochrany);
+            # vyjmuté sdílení / Time Machine nejvýš jednou za minutu
+            MISS[e["share"]] = t
+            roots = {n: r for n, (d, r) in watched_shares().items()}
+            roots_t = t
+            e = H.audit_entry(str(m or ""), roots)
         if not e or e["share"] not in roots:
             continue
         c = classify(e, roots.get(e["share"], ""), et or None)
