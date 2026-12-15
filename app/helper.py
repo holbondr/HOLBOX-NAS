@@ -856,7 +856,7 @@ def op_apply_shares(q):
     owner = owner_mode_datasets()
     shared = ftp_shared_datasets(owner)
     grouped = owner | shared
-    uid, gid = pwd.getpwnam(SMB_USER).pw_uid, pwd.getpwnam(SMB_USER).pw_gid
+    uid = pwd.getpwnam(SMB_USER).pw_uid
     ugid = grp.getgrnam(SMB_GROUP).gr_gid
     smb = ["# Generuje Holbox NAS – neupravovat ručně", ""]
     nfs = ["# Generuje Holbox NAS – neupravovat ručně"]
@@ -920,7 +920,9 @@ def op_apply_shares(q):
             clients = str(s.get("nfs_clients") or lan_subnet())
             if not re.match(r"^[0-9./*a-zA-Z-]+\Z", clients):
                 clients = lan_subnet()
-            nfs.append(f"{path} {clients}({'ro' if ro else 'rw'},sync,no_subtree_check,all_squash,anonuid={uid},anongid={ugid if d in grouped else gid})")
+            # NFS vždy jako nas se skupinou archa-users (all_squash nepřidá další skupiny): po zrušení kvóty zůstanou
+            # soubory a složky uživatelů (uživatel:archa-users 664/2775) a se skupinou nas by do nich NFS nezapsal
+            nfs.append(f"{path} {clients}({'ro' if ro else 'rw'},sync,no_subtree_check,all_squash,anonuid={uid},anongid={ugid})")
     try:                                            # složka bez kvót: zapomenout převod (při nové kvótě proběhne znovu)
         for f in os.listdir(OWNER_STATE):
             d = f.replace("%", "/")
