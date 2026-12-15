@@ -1667,3 +1667,22 @@ table tr.sn-tog td { padding-top: 4px; padding-bottom: 8px; }
 .u-ac-a { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
 .u-ac.rw .u-ac-a { color: var(--ok, #22c55e); }
 .u-ac-a svg { width: 13px; height: 13px; }
+
+/* Koš (klidný vzhled): souhrn v jednom pruhu se třemi částmi, ikony souborů místo emoji, datum + „před X“ */
+.tr-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 16px 0; }
+.tr-cell { padding: 0 20px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tr-cell + .tr-cell { border-left: 1px solid var(--line); }
+.tr-lbl { font-size: 11.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.tr-strip .tr-big b { font-size: 24px; }
+.tr-strip .tr-days { flex-direction: row; align-items: center; gap: 10px; margin: 0; }
+.tr-strip .tr-days select { width: auto; }
+.tr-strip .muted { font-size: 12.5px; }
+.tr-on { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tr-on .shf { color: var(--text); }
+.tr-nm { display: inline-flex; align-items: center; gap: 7px; }
+.tr-nm svg { flex: none; color: var(--muted); }
+.tr-grp td { background: transparent; }
+.tr-tbl .sn-when { display: table-cell; }
+.tr-tbl .sn-when > span { display: block; line-height: 1.3; }
+.tr-tbl .sn-when .muted { font-size: 12px; }
+@media (max-width: 900px) { .tr-strip { grid-template-columns: 1fr; gap: 14px; } .tr-cell + .tr-cell { border-left: 0; border-top: 1px solid var(--line); padding-top: 14px; } }

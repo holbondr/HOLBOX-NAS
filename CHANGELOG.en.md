@@ -5,6 +5,7 @@
 ## 1.69.11 (unreleased)
 
 - Users: access to shared folders is listed one below another – the folder name with its right next to it (write, read); the same for groups.
+- Recycle bin: the summary in one calm strip (In the bin, Automatic deletion, Enabled for), icons for files and folders, “X d ago” next to the deletion date and sizes aligned right.
 
 ## 1.69.10 (15.12.2026)
 
