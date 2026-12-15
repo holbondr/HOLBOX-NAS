@@ -11,7 +11,7 @@
 - Sdílené složky: sdílení jsou seskupená podle poolu (záhlaví s počtem sdílení, uvnitř podle abecedy), ve sloupci Složka už se pool neopakuje.
 - Uživatelé: iniciály u jména, štítek „hlavní účet“, místo ve složkách bez kvóty shrnuté do jednoho řádku s rozpisem po rozkliknutí a členové skupin jako štítky s iniciálami.
 - Snapshoty: nastavení i seznam seskupené podle poolů a složek; u každé složky vidíš, jak je nastavená, kolik má snapshotů a kolik zabírají; v seznamu tři nejnovější a starší po rozkliknutí, u data „před X h“.
-- Zálohování: hodnoty jsou hned vedle popisků, u poslední zálohy vidíš, jak je to dávno, úloha s chybou nebo čekající na disk má barevný okraj; záměrně nezálohované složky jsou přehledně v mřížce.
+- Zálohování: hodnoty jsou hned vedle popisků, u poslední zálohy vidíš, jak je to dávno, úloha s chybou nebo čekající na disk má barevný okraj; záměrně nezálohované složky jsou pod sebou seskupené podle poolu.
 - Na stránce Upozornění už prohlížeč nevyplňuje do vyhledávání uložené přihlašovací jméno.
 
 ## 1.69.9 (15.12.2026)

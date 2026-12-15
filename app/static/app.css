@@ -1654,3 +1654,9 @@ table tr.sn-tog td { padding-top: 4px; padding-bottom: 8px; }
 .bk-flow .bk-arrow { margin-left: 0; font-size: 22px; }
 .bk-node .muted { font-size: 12.5px; text-transform: none; letter-spacing: 0; }
 .bk-title .muted { font-size: 12px; }
+/* Záměrně nezálohované složky: pod sebou, seskupené podle poolu, úzký seznam (tlačítko blízko názvu) */
+.bk-nb { display: block; max-width: 560px; margin-top: 10px; }
+.bk-nbp { padding: 12px 0 5px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.bk-nbp:first-child { padding-top: 2px; }
+.bk-nbi { background: none; border-radius: 0; padding: 6px 0 6px 6px; border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.bk-nbi .shf { color: var(--text); }

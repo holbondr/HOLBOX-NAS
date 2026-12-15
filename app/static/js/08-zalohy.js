@@ -54,7 +54,8 @@ pages.backup = async quiet => {
     ${pr && (pr.outgoing.length || pr.incoming.length || pr.pending) ? pairCard(pr, b) : ""}
     ${(b.no_backup || []).length ? `<div class="card block" data-noi18n><div class="card-head"><h2>${tr("Záměrně nezálohované složky", "Folders not backed up on purpose")}</h2></div>
       <p class="muted">${tr("Přehled je nehlásí jako nezálohované (ani jejich podsložky).", "The Overview does not report them as not backed up (nor their subfolders).")}</p>
-      <div class="bk-nb">${b.no_backup.map(n => `<div class="bk-nbi"><span class="shf">${ic("folder", "sm")}<b>${esc(DL(n)).replace(/ \/ /g, " › ")}</b></span><button class="btn sm ghost" data-reback="${esc(n)}">${tr("Znovu upozorňovat", "Report again")}</button></div>`).join("")}</div></div>` : ""}
+      <div class="bk-nb">${[...new Set(b.no_backup.map(n => n.split("/")[0]))].map(p => `<div class="bk-nbp"><b data-noi18n>${esc(PL(p))}</b></div>`
+        + b.no_backup.filter(n => n.split("/")[0] === p).sort((x, y) => x.localeCompare(y, "cs")).map(n => `<div class="bk-nbi"><span class="shf">${ic("folder", "sm")}<span data-noi18n>${n.includes("/") ? esc(n.split("/").slice(1).join(" › ")) : `<i>${tr("celý pool", "whole pool")}</i>`}</span></span><button class="btn sm ghost" data-reback="${esc(n)}">${tr("Znovu upozorňovat", "Report again")}</button></div>`).join("")).join("")}</div></div>` : ""}
     <details class="card block bk-adv"><summary><h2 style="display:inline">Pokročilé – záloha na jiný server (SSH, rsync)</h2></summary>
       <p class="muted">Pro NAS nebo server, který není Holbox (Synology, QNAP, linuxový server…), nebo jiný NAS se ZFS bez párování. Na jiný Holbox použij raději <b>Jiný Holbox</b> nahoře – vše se nastaví samo.</p>
       <button class="btn" id="bkAdv">+ Nová záloha na server…</button>

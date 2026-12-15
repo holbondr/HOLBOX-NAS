@@ -11,7 +11,7 @@
 - Shared folders: shares are grouped by pool (a header with the number of shares, alphabetical inside), the Folder column no longer repeats the pool.
 - Users: initials next to the name, a “main account” label, space in folders without a quota summed up in one line with a breakdown on click, and group members shown as labels with initials.
 - Snapshots: settings and list grouped by pool and folder; each folder shows its setting, how many snapshots it has and how much space they take; the list shows the three newest with older ones on click, and “X h ago” next to the date.
-- Backup: values sit right next to their labels, the last backup shows how long ago it ran, a job with an error or waiting for its disk has a coloured edge; folders not backed up on purpose are laid out in a tidy grid.
+- Backup: values sit right next to their labels, the last backup shows how long ago it ran, a job with an error or waiting for its disk has a coloured edge; folders not backed up on purpose are listed one below another, grouped by pool.
 - On the Notifications page the browser no longer fills the saved sign-in name into the search box.
 
 ## 1.69.9 (15.12.2026)
