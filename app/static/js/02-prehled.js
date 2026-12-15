@@ -112,22 +112,23 @@ pages.overview = async quiet => {
 
   const memApp = Math.max(0, o.mem.used - o.mem.arc);
   const css = getComputedStyle(document.documentElement), ACC = css.getPropertyValue("--accent").trim() || "#3b82f6", ACC2 = css.getPropertyValue("--accent2").trim() || "#60a5fa";
-  const axis = `<div class="ch-axis"><span>−5 min</span><span>teď</span></div>`;
+  const axis = `<div class="ch-axis"><span>−5 min</span><span>−2,5 min</span><span>teď</span></div>`;
+  const stats = id => `<div class="ch-stats" id="${id}St" data-noi18n></div>`;
   const chip = (c, label, id, val) => `<span><i style="background:${c}"></i>${label} <b id="${id}" data-noi18n>${val}</b></span>`;
   const perf = `
     <div class="card ov-perf"><div class="ov-perf-head"><span>CPU</span><b id="ovCpuVal">${Math.round(last.cpu || 0)} %</b></div>
       <div class="legend">${o.cpus} jádra · zatížení ${o.load.map(x => LANG === "en" ? x.toFixed(2) : x.toFixed(2).replace(".", ",")).join(" / ")}</div>
-      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovCpu"></canvas>${axis}</div>
+      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovCpu"></canvas>${axis}${stats("ovCpu")}</div>
     <div class="card ov-perf"><div class="ov-perf-head"><span>RAM</span><b><span id="ovMemVal" data-noi18n>${ram(memApp)}</span> <small data-noi18n>/ ${ram(o.mem.total)}</small></b></div>
       <div class="legend ch-leg">${chip(ACC, "programy", "ovMemApp", ram(memApp))}${chip(ACC + "66", "cache ZFS", "ovMemArc", ram(o.mem.arc))}</div>
-      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovMem"></canvas>${axis}
+      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovMem"></canvas>${axis}${stats("ovMem")}
       <div class="ch-note">cache ZFS se uvolní sama, když paměť chybí</div></div>
     <div class="card ov-perf"><div class="ov-perf-head"><span>Síť</span><b><span style="color:${CC("rx", "#22c55e")}">↓</span> <span id="ovRx">${rate(last.rx || 0)}</span></b></div>
       <div class="legend ch-leg">${chip(CC("rx", "#22c55e"), "stahování", "ovRx2", rate(last.rx || 0))}${chip(CC("tx", "#a78bfa"), "odesílání", "ovTx", rate(last.tx || 0))}</div>
-      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovNet"></canvas>${axis}</div>
+      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovNet"></canvas>${axis}${stats("ovNet")}</div>
     <div class="card ov-perf"><div class="ov-perf-head"><span>Disky</span><b><span style="color:${CC("dr", "#f59e0b")}">▲</span> <span id="ovDr">${rate(last.dr || 0)}</span></b></div>
       <div class="legend ch-leg">${chip(CC("dr", "#f59e0b"), "čtení", "ovDr2", rate(last.dr || 0))}${chip(CC("dw", "#60a5fa"), "zápis", "ovDw", rate(last.dw || 0))}</div>
-      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovDisk"></canvas>${axis}</div>`;
+      <div class="ch-tip" hidden></div><canvas class="chart ov" id="ovDisk"></canvas>${axis}${stats("ovDisk")}</div>`;
 
   // systém, jádro, ZFS a služby v jednom řádku vedle nadpisu Přehled (celé verze v bublině)
   const sysLine = `<span class="ovs-i" title="${esc(o.os)}"><i>Systém</i> <b data-noi18n>${esc(o.os.replace("GNU/Linux ", ""))}</b></span>`
@@ -178,16 +179,130 @@ pages.overview = async quiet => {
   // grafy výkonu (posledních 5 minut po 2 s); bublina při najetí myší: čas + hodnoty
   const tm = i => `<b data-noi18n>${new Date((h[i] || {}).t * 1000).toLocaleTimeString(LANG === "en" ? "en-GB" : "cs-CZ")}</b><br>`;
   const pctGB = v => ram(v / 100 * o.mem.total);
-  lineChart($("#ovCpu"), { max: 100, series: [{ d: h.map(x => x.cpu), c: ACC2, area: 1 }],
-    tip: i => `${tm(i)}CPU <span data-noi18n>${Math.round(h[i].cpu)} %</span>` });
-  lineChart($("#ovMem"), { max: 100, series: [{ d: h.map(x => x.mem), c: ACC, solid: true, area: .28, dot: false },
-    { d: h.map(x => Math.max(0, x.mem - (x.arc || 0))), c: ACC, solid: true, area: .95 }],
-    tip: i => `${tm(i)}programy <span data-noi18n>${pctGB(Math.max(0, h[i].mem - (h[i].arc || 0)))}</span><br>cache ZFS <span data-noi18n>${pctGB(h[i].arc || 0)}</span>` });
-  lineChart($("#ovNet"), { series: [{ d: h.map(x => x.rx), c: CC("rx", "#22c55e"), area: 1 }, { d: h.map(x => x.tx), c: CC("tx", "#a78bfa") }],
-    tip: i => `${tm(i)}<span data-noi18n>↓ ${rate(h[i].rx)} · ↑ ${rate(h[i].tx)}</span>` });
-  lineChart($("#ovDisk"), { series: [{ d: h.map(x => x.dr), c: CC("dr", "#f59e0b"), area: 1 }, { d: h.map(x => x.dw), c: CC("dw", "#60a5fa") }],
-    tip: i => `${tm(i)}<span data-noi18n>▲ ${rate(h[i].dr)} · ▼ ${rate(h[i].dw)}</span>` });
+  perfSet(h, o, { cpu: ACC2, mem: ACC, rx: CC("rx", "#22c55e"), tx: CC("tx", "#a78bfa"), dr: CC("dr", "#f59e0b"), dw: CC("dw", "#60a5fa") });
 };
+// ------------------------------------------------------------ Grafy výkonu v Přehledu
+// Plynulý posun (kreslí se každý snímek, nejnovější vzorek „přijíždí“ zprava), osa se dorovnává plynule na hezká čísla,
+// síť a disky zrcadlově (stahování / čtení nahoru, odesílání / zápis dolů), RAM skládaně, společný kurzor ve všech grafech.
+const PF = { h: [], st: {}, hover: null, hoverId: "", raf: 0, last: 0, col: {}, total: 0 };
+const PF_REDUCE = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PF_WIN = 300, PF_LAG = 2.4;                        // okno 5 min; o kolik za „teď“ se kreslí (vzorky chodí po 2 s)
+const niceMax = v => { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; };
+function perfDefs() {
+  const C = PF.col, gb = v => ram(v / 100 * PF.total);
+  return [
+    { id: "ovCpu", kind: "one", fixed: 100, fmt: v => Math.round(v) + " %", s: [{ k: "cpu", c: C.cpu, n: "CPU" }] },
+    { id: "ovMem", kind: "stack", fixed: 100, fmt: gb, s: [{ k: "app", c: C.mem, n: tr("programy", "programs"), a: .75 }, { k: "arc", c: C.mem, n: tr("cache ZFS", "ZFS cache"), a: .28 }] },
+    { id: "ovNet", kind: "mirror", fmt: rate, s: [{ k: "rx", c: C.rx, n: tr("↓ stahování", "↓ download") }, { k: "tx", c: C.tx, n: tr("↑ odesílání", "↑ upload") }] },
+    { id: "ovDisk", kind: "mirror", fmt: rate, s: [{ k: "dr", c: C.dr, n: tr("▲ čtení", "▲ read") }, { k: "dw", c: C.dw, n: tr("▼ zápis", "▼ write") }] },
+  ];
+}
+const pfA = (col, a) => { const m = /^#([0-9a-f]{6})$/i.exec(col || ""); if (!m) return col; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const pfVal = (d, k) => k === "app" ? Math.max(0, (d.mem || 0) - (d.arc || 0)) : (d[k] || 0);
+function perfSet(h, o, col) {
+  PF.h = h || []; PF.col = col; PF.total = o.mem.total;
+  perfStats();
+  perfDefs().forEach(d => perfBind(d.id));
+  if (PF_REDUCE) perfFrame(true); else if (!PF.raf) PF.raf = requestAnimationFrame(() => perfFrame());
+}
+function perfStats() {
+  const t0 = srvNow() - PF_WIN, v = PF.h.filter(d => d.t >= t0);
+  if (!v.length) return;
+  perfDefs().forEach(def => {
+    const el = document.getElementById(def.id + "St"); if (!el) return;
+    if (def.kind === "mirror") {
+      const a = v.map(d => d[def.s[0].k] || 0), b = v.map(d => d[def.s[1].k] || 0);
+      el.innerHTML = `<span>${def.s[0].n.split(" ")[0]} Ø <b>${def.fmt(a.reduce((x, y) => x + y, 0) / a.length)}</b> · max <b>${def.fmt(Math.max(...a))}</b></span><span class="r">${def.s[1].n.split(" ")[0]} max <b>${def.fmt(Math.max(...b))}</b></span>`;
+    } else {
+      const a = v.map(d => def.s.reduce((x, s) => x + pfVal(d, s.k), 0));
+      el.innerHTML = `<span>min <b>${def.fmt(Math.min(...a))}</b></span><span>Ø <b>${def.fmt(a.reduce((x, y) => x + y, 0) / a.length)}</b></span><span>max <b>${def.fmt(Math.max(...a))}</b></span>`;
+    }
+  });
+}
+function perfBind(id) {
+  const cv = document.getElementById(id);
+  if (!cv || cv._pf) return;
+  cv._pf = true;
+  cv.addEventListener("mousemove", e => { const r = cv.getBoundingClientRect(); PF.hover = pfNow() - PF_WIN + (e.clientX - r.left) / r.width * PF_WIN; PF.hoverId = id; if (PF_REDUCE) perfFrame(true); });
+  cv.addEventListener("mouseleave", () => { PF.hover = null; PF.hoverId = ""; if (PF_REDUCE) perfFrame(true); });
+}
+const pfNow = () => { const lt = (PF.h[PF.h.length - 1] || {}).t || srvNow(), n = srvNow() - PF_LAG;
+  return PF_REDUCE || n - lt > 6 ? lt : n; };         // data se zastavila (výpadek spojení, ukázka) → konec grafu = poslední vzorek
+function perfFrame(once) {
+  if (!once) PF.raf = 0;
+  if (page !== "overview" || !document.getElementById("ovCpu")) return;
+  const t = performance.now();
+  if (once || t - PF.last > 30) { PF.last = t; if (!document.hidden) perfDefs().forEach(perfDraw); }   // ~30 snímků/s stačí
+  if (!once && !PF_REDUCE) PF.raf = requestAnimationFrame(() => perfFrame());
+}
+function perfDraw(def) {
+  const cv = document.getElementById(def.id); if (!cv) return;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const c = cv.getContext("2d"); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  const H = PF.h; if (H.length < 2) return;
+  const css = getComputedStyle(document.documentElement), LINE = css.getPropertyValue("--line").trim(), MUTED = css.getPropertyValue("--muted").trim(), PANEL = css.getPropertyValue("--panel2").trim();
+  const now = pfNow(), t0 = now - PF_WIN, X = t => (t - t0) / PF_WIN * w;
+  const vis = H.filter(d => d.t >= t0 - 6);
+  // body do „teď“ + dopočítaný bod přesně v „teď“ (křivka končí u tečky a plynule se prodlužuje)
+  const upto = vis.filter(d => d.t <= now), nx = vis.find(d => d.t > now), pv = upto[upto.length - 1];
+  const pts = upto.slice();
+  if (pv && nx) { const f = (now - pv.t) / Math.max(.001, nx.t - pv.t), d = { t: now }; ["cpu", "mem", "arc", "rx", "tx", "dr", "dw"].forEach(k => d[k] = (pv[k] || 0) + ((nx[k] || 0) - (pv[k] || 0)) * f); pts.push(d); }
+  if (pts.length < 2) return;
+  const mirror = def.kind === "mirror", mid = Math.round(h / 2) + .5, top = 3;
+  let sc = def.fixed;
+  if (!sc) {
+    let m = 0; vis.forEach(d => def.s.forEach(s => m = Math.max(m, pfVal(d, s.k))));
+    const tgt = niceMax(m * 1.1), st = PF.st[def.id] || (PF.st[def.id] = { sc: tgt });
+    st.sc += (tgt - st.sc) * (PF_REDUCE ? 1 : .07); st.sc = Math.max(st.sc, m * 1.02, 1); sc = st.sc;
+  }
+  const Y = (v, i) => mirror ? (i === 0 ? mid - Math.min(v, sc) / sc * (mid - top) : mid + Math.min(v, sc) / sc * (h - top - mid)) : h - 1 - Math.min(v, sc) / sc * (h - 1 - top);
+  // mřížka + hodnoty na ose
+  c.lineWidth = 1; c.strokeStyle = LINE; c.setLineDash([3, 4]);
+  const gl = mirror ? [top + .5, h - top - .5] : [top + .5, Math.round((h + top) / 2) + .5];
+  gl.forEach(y => { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); });
+  c.setLineDash([]);
+  if (mirror) { c.globalAlpha = .9; c.beginPath(); c.moveTo(0, mid); c.lineTo(w, mid); c.stroke(); c.globalAlpha = 1; }
+  c.font = "10px system-ui, sans-serif"; c.fillStyle = MUTED; c.globalAlpha = .85; c.textBaseline = "top";
+  const lbl = mirror ? [[def.fmt(sc), top + 2], [def.fmt(sc), h - top - 12]] : [[def.fmt(sc), top + 2], [def.fmt(sc / 2), (h + top) / 2 + 2]];
+  lbl.forEach(([t, y]) => c.fillText(t, 4, y)); c.globalAlpha = 1;
+  // křivky (hladké: kvadratické přes středy úseků)
+  const path = P => { c.moveTo(P[0][0], P[0][1]); for (let i = 1; i < P.length - 1; i++) c.quadraticCurveTo(P[i][0], P[i][1], (P[i][0] + P[i + 1][0]) / 2, (P[i][1] + P[i + 1][1]) / 2); c.lineTo(P[P.length - 1][0], P[P.length - 1][1]); };
+  let base = pts.map(() => 0);
+  const ends = [];
+  def.s.forEach((s, i) => {
+    const P = pts.map((d, j) => [X(d.t), Y((def.kind === "stack" ? base[j] : 0) + pfVal(d, s.k), i)]);
+    const zero = mirror ? mid : h;
+    c.beginPath(); path(P);
+    if (def.kind === "stack") { const B = pts.map((d, j) => [X(d.t), Y(base[j], 0)]).reverse(); c.lineTo(B[0][0], B[0][1]); for (let j = 1; j < B.length; j++) c.lineTo(B[j][0], B[j][1]); c.closePath(); c.globalAlpha = s.a; c.fillStyle = s.c; c.fill(); c.globalAlpha = 1; }
+    else {
+      c.lineTo(P[P.length - 1][0], zero); c.lineTo(P[0][0], zero); c.closePath();
+      const g = c.createLinearGradient(0, zero, 0, i === 1 && mirror ? h : top); g.addColorStop(0, pfA(s.c, .02)); g.addColorStop(1, pfA(s.c, .42)); c.fillStyle = g; c.fill();
+    }
+    c.beginPath(); path(P); c.strokeStyle = s.c; c.lineWidth = def.kind === "stack" && i === 1 ? 1.25 : 2; c.lineJoin = "round"; c.lineCap = "round"; c.stroke();
+    ends.push([P[P.length - 1], s.c]);
+    if (def.kind === "stack") base = base.map((b, j) => b + pfVal(pts[j], s.k));
+  });
+  // tečka „teď“ s jemnou září
+  if (PF.hover == null) ends.forEach(([[x, y], col]) => { c.beginPath(); c.arc(x, y, 6, 0, 7); c.fillStyle = pfA(col, .2); c.fill(); c.beginPath(); c.arc(x, y, 3.2, 0, 7); c.fillStyle = col; c.fill(); });
+  // společný kurzor: čára ve všech grafech, bublina jen v grafu pod myší
+  const tip = cv.parentElement.querySelector(".ch-tip");
+  if (PF.hover == null) { if (tip) tip.hidden = true; return; }
+  const near = H.reduce((a, d) => Math.abs(d.t - PF.hover) < Math.abs(a.t - PF.hover) ? d : a, H[0]);
+  const hx = Math.round(X(near.t)) + .5;
+  c.strokeStyle = MUTED; c.globalAlpha = .7; c.beginPath(); c.moveTo(hx, 0); c.lineTo(hx, h); c.stroke(); c.globalAlpha = 1;
+  let acc = 0;
+  def.s.forEach((s, i) => { const v = (def.kind === "stack" ? acc : 0) + pfVal(near, s.k); acc += pfVal(near, s.k);
+    c.beginPath(); c.arc(hx, Y(v, i), 3.5, 0, 7); c.fillStyle = s.c; c.fill(); c.lineWidth = 1.5; c.strokeStyle = PANEL; c.stroke(); });
+  if (!tip) return;
+  if (PF.hoverId !== def.id) { tip.hidden = true; return; }
+  tip.innerHTML = `<b data-noi18n>${new Date(near.t * 1000).toLocaleTimeString(LANG === "en" ? "en-GB" : "cs-CZ")}</b>` + def.s.map(s => `<br><span data-noi18n><i class="ch-dot" style="background:${s.c}"></i>${s.n} ${def.fmt(pfVal(near, s.k))}</span>`).join("");
+  tip.hidden = false;
+  const tw = tip.offsetWidth, pw = cv.parentElement.clientWidth, left = cv.offsetLeft + hx;
+  tip.style.left = Math.max(4, Math.min(pw - tw - 4, left + (hx > w / 2 ? -tw - 10 : 10))) + "px";
+  tip.style.top = (cv.offsetTop + 2) + "px";
+}
 function perfOpen() { try { return localStorage.getItem("mininas-ov-perf") === "1"; } catch { return false; } }
 // Přepsat obsah jen při změně (porovnává se původní HTML – překlad do EN mění DOM, ne tenhle řetězec)
 function setHtml(el, html) {
@@ -404,6 +519,8 @@ const zt = (st, k) => LANG === "en" ? (st[k] || "") : ((st.cs || {})[k] ?? st[k]
 const bayStatus = (d, err) => d.system ? "st-sys" : d.pool ? (err ? "st-err" : "st-ok") : "st-free";
 // ------------------------------------------------------------ LED aktivity disků
 const ledState = st => st === "ONLINE" ? "ok" : st === "AVAIL" ? "free" : st === "OFFLINE" || st === "DEGRADED" || st === "INUSE" ? "warn" : st ? "bad" : "";
+// sériové číslo na štítku šuplíku celé: delší než 12 znaků se zalomí na dva řádky po polovině (50026B77 / 83A1F11F)
+const serialFit = sn => { sn = String(sn || ""); if (sn.length <= 12) return esc(sn); const k = Math.ceil(sn.length / 2); return `<span>${esc(sn.slice(0, k))}</span><wbr><span>${esc(sn.slice(k))}</span>`; };
 function miniBays(disks, compact) {
   // datové disky zleva (Pozice 1…), systémový disk úplně vpravo; compact = hodně disků → malé šuplíky (detail v bublině)
   disks = disks || [];
@@ -419,7 +536,7 @@ function miniBays(disks, compact) {
     // stejný šuplík jako v Úložišti a disky (bez šipek pro přesouvání)
     return `<div class="bay ${bayStatus(d, d.err)}${d.system ? " mbay-sys" : ""}" title="${esc(d.serial)} – ${esc(d.path)}"><span class="led ${led}"></span><span class="hdd" data-act-dev="${esc(d.path)}"></span>
       <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + i}</div><div class="slot"></div>
-      <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${typeof bayKind === "function" ? bayKind(d) : ""}</div><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span></div>
+      <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${typeof bayKind === "function" ? bayKind(d) : ""}</div><span class="muted pl-sn" data-noi18n>${serialFit(d.serial || d.path.replace("/dev/", ""))}</span></div>
       <span class="muted">${d.system ? `<span data-noi18n>${esc(HOST)}</span>` : d.pool ? esc(d.pool) : d.free ? "volný" : "starý ZFS disk"}</span></div>`;
   })()).join("");
 }
