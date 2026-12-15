@@ -5,6 +5,7 @@
 ## 1.69.10 (unreleased)
 
 - Storage and disks: larger, bolder pool name, buttons (Data check, Expand…, ⋯) and usage line in the pool frame – easier to read.
+- Storage and disks: the frames of further pools are no longer green and orange (those mean “OK” and “warning”) but cyan, pink, indigo and teal – a pool colour is never mistaken for a status.
 
 ## 1.69.9 (15.12.2026)
 

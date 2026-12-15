@@ -5,6 +5,7 @@
 ## 1.69.10 (nevydáno)
 
 - Úložiště a disky: v rámečku poolu větší a tučnější název, tlačítka (Kontrola dat, Rozšířit…, ⋯) i údaj o zaplnění – lépe se čte.
+- Úložiště a disky: barvy rámečků dalších poolů už nejsou zelená a oranžová (ty patří stavu „v pořádku“ a „pozor“), ale tyrkysová, růžová, indigová a mořská – barva poolu se tak nesplete se stavem.
 
 ## 1.69.9 (15.12.2026)
 
