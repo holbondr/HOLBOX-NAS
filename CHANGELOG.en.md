@@ -4,7 +4,7 @@
 
 ## 1.69.12 (unreleased)
 
-- Apps: an installed app tile has Open and Settings buttons (for Home Assistant its settings open directly), tiles in a row have the same height and memory is split per app (each in its own colour, the app environment separately) with a legend and how much is left for the NAS.
+- Apps: an installed app tile has Open and Settings buttons (Settings opens the app management page), tiles in a row have the same height and memory is split per app (each in its own colour, the app environment separately) with a legend and how much is left for the NAS.
 - Home Assistant: USB disks and disk enclosures are no longer offered among USB devices in its settings – passing one would take a disk away from the NAS (and, since devices are passed by type, all identical enclosures at once); the server refuses it as well.
 
 ## 1.69.11 (15.12.2026)

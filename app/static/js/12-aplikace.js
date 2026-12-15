@@ -71,8 +71,8 @@ function appsOverview(a) {
       <div class="mem-leg">${parts.map((x, i) => `<span><i class="m${i % 4}"></i>${esc(x[0])} <b>${ram(x[1])}</b></span>`).join("")}<span><i class="mfree"></i>${tr("zbývá pro NAS", "left for the NAS")} <b>${ram(free)}</b></span></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">${tr("Immich a Syncthing běží ve společném prostředí s Dockerem (vlastní virtuální stroj, +1 GB paměti). Nic z toho se neinstaluje, dokud si aplikaci nevybereš.", "Immich and Syncthing run in a shared Docker environment (its own virtual machine, +1 GB memory). Nothing is installed until you pick an app.")}</p></div>`; })()}</div>`;
   $$("[data-app-tile]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appTile; render(); });
-  // Nastavení: u Home Assistantu rovnou jeho dialog nastavení, u ostatních stránka aplikace (nastavení je tam)
-  $$("[data-app-set]").forEach(b => b.onclick = () => { if (b.dataset.appSet === "ha" && typeof haSettings === "function") return haSettings(a); APP_VIEW = b.dataset.appSet; render(); });
+  // Nastavení: stránka správy aplikace (stav, restart, snapshoty, zálohy, ⚙ nastavení)
+  $$("[data-app-set]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appSet; render(); });
 }
 
 // ------------------------------------------------------------ detail aplikace z katalogu
