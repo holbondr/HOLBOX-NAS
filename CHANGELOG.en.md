@@ -5,6 +5,7 @@
 ## 1.69.8 (unreleased)
 
 - Storage and disks, Overview: new look of the disk bays – like a real hot-swap tray (lever with pool colour and position, grille, status and activity lights, label with capacity, type and serial number, temperature and wear below).
+- System disk: on the Storage page in its own strip below the pools (capacity, serial number, temperature, wear, SMART), on the Overview separated from the data disks by a line.
 
 ## 1.69.7 (15.12.2026)
 

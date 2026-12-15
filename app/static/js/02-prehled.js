@@ -409,7 +409,8 @@ function miniBays(disks, compact) {
   disks = disks || [];
   const data = disks.filter(d => !d.system), sys = disks.filter(d => d.system);
   let pos = 0;
-  return [...data, ...sys].map(d => {
+  const sep = sys.length && data.length ? `<div class="mb-sep" aria-hidden="true"></div>` : "";
+  return [...data, ...sys].map((d, k) => (k === data.length ? sep : "") + (() => {
     const i = d.system ? 0 : (d.slot || ++pos);
     const led = d.system ? "ok" : d.pool ? ledState(d.state) : d.free ? "free" : "";
     const where = d.system ? HOST : d.pool ? d.pool : d.free ? (LANG === "en" ? "free" : "volný") : (LANG === "en" ? "old ZFS disk" : "starý ZFS disk");
@@ -420,7 +421,7 @@ function miniBays(disks, compact) {
       <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + i}</div><div class="slot"></div>
       <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${typeof bayKind === "function" ? bayKind(d) : ""}</div><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span></div>
       <span class="muted">${d.system ? `<span data-noi18n>${esc(HOST)}</span>` : d.pool ? esc(d.pool) : d.free ? "volný" : "starý ZFS disk"}</span></div>`;
-  }).join("");
+  })()).join("");
 }
 // Přesouvání šuplíků v Úložišti: myší (drag & drop) nebo šipkami ◀ ▶ (telefon) – jen v rámci jedné skupiny.
 // Mění se jen zobrazení (Úložiště i Přehled), na ZFS ani data nemá vliv. Pořadí se pamatuje podle sériového čísla.

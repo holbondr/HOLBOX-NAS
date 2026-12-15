@@ -5,6 +5,7 @@
 ## 1.69.8 (nevydáno)
 
 - Úložiště a disky, Přehled: nový vzhled šuplíků s disky – jako skutečná výměnná šachta (páčka s barvou poolu a pozicí, mřížka, kontrolky stavu a činnosti, štítek s kapacitou, typem a sériovým číslem, pod ním teplota a opotřebení).
+- Systémový disk: v Úložišti v samostatném pruhu pod pooly (kapacita, sériové číslo, teplota, opotřebení, SMART), v Přehledu oddělený čarou od datových disků.
 
 ## 1.69.7 (15.12.2026)
 
