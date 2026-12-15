@@ -137,7 +137,7 @@ pages.storage = async quiet => {
     return `<div class="bay ${extra} ${bayStatus(d, devErr[d.path])}${mv ? " movable" : ""}${d.virtual ? "" : " clickable"}" ${mv ? `draggable="true" data-bkey="${esc(d.key)}"` : ""} ${d.virtual ? "" : `data-bayopen="${esc(d.path)}"`} title="${esc(d.model)} ${esc(d.serial)} – ${esc(d.path)}${d.virtual ? "" : (LANG === "en" ? " – click for disk health (SMART)" : " – klikni pro zdraví disku (SMART)")}"><span class="led ${led}"></span><span class="hdd" data-act-dev="${esc(d.path)}"></span>
       ${mv ? `<button class="bay-mv l" data-bmv="-1" title="Posunout doleva">◀</button><button class="bay-mv r" data-bmv="1" title="Posunout doprava">▶</button>` : ""}
       <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + pos(d)}</div><div class="slot"></div>
-      <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${bayKind(d)}</div><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span></div>
+      <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${bayKind(d)}</div><span class="muted pl-sn" data-noi18n>${serialFit(d.serial || d.path.replace("/dev/", ""))}</span></div>
       <span class="btemp" data-noi18n data-btemp="${esc(d.path)}" title="${tr("Teplota disku", "Disk temperature")}">${bayTemp(SMART[d.path])}</span>
       <span class="bwear" data-bwear="${esc(d.path)}">${bayWear(SMART[d.path])}</span>
       <span class="muted">${d.system ? `<span data-noi18n>${esc(HOST)}</span>` : d.pool ? (st === "AVAIL" ? "připraven" : st && st !== "ONLINE" ? `<b class="t-warn">${healthCz(st)}</b>` : "") : d.free ? "volný – rezerva" : impOf(d.path) ? "k importu" : "starý ZFS disk"}</span>
@@ -159,7 +159,7 @@ pages.storage = async quiet => {
   const goneBay = (n, pool) => { const bad = n.state === "FAULTED";
     return `<div class="bay gone" title="${esc(n.dev)}"><span class="led bad"></span><span class="hdd"></span>
       <div class="muted bay-lbl">${n.pos ? `<b data-noi18n>${esc(n.pos)}</b>` : "Chybí disk"}</div><div class="slot"></div>
-      <div class="plate"><div class="pl-top"><b class="t-bad">${bad ? "VADNÝ" : "CHYBÍ"}</b></div><span class="muted" data-noi18n>${esc(n.serial || "")}</span></div>
+      <div class="plate"><div class="pl-top"><b class="t-bad">${bad ? "VADNÝ" : "CHYBÍ"}</b></div><span class="muted pl-sn" data-noi18n>${serialFit(n.serial || "")}</span></div>
       <span class="muted">${bad ? "vyměň za nový" : "odpojený"}</span>
       <button class="btn sm primary bay-rep" data-disk="replace" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" data-pos="${esc(n.pos || "")}" data-name="${esc([n.pos, n.serial].filter(Boolean).join(" · "))}">Vyměnit…</button></div>`; };
   const POOLC = ["#3b82f6", "#a855f7", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4"];

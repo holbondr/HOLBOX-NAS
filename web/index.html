@@ -376,7 +376,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 
 <section id="stav"><div class="wrap">
   <div class="status"><div class="big">📦</div><div><h3>Aktuální verze</h3>
-    <p>Aktuálně verze 1.69.8 – instalační ISO (1.69.0) je ke stažení a NAS se aktualizuje z internetu. Důležitá data mějte vždy zálohovaná i mimo NAS. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>. Výsledky testů každého vydání ukazuje stránka <a href="stav.html">Stav projektu</a>.</p></div></div>
+    <p>Aktuálně verze 1.69.9 – instalační ISO (1.69.0) je ke stažení a NAS se aktualizuje z internetu. Důležitá data mějte vždy zálohovaná i mimo NAS. Zdrojové kódy najdete na stránce <a href="zdroje.html">Zdrojové kódy</a>. Výsledky testů každého vydání ukazuje stránka <a href="stav.html">Stav projektu</a>.</p></div></div>
 </div></section>
 
 <footer><div class="wrap"><span>© 2026 Ondrej Holba · Holbox NAS Home je svobodný software pod licencí <a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU GPL v3 nebo novější</a>, bez záruky. HOLBOX™ je ochranná známka Ondřeje Holby (přihláška ÚPV O-616129). Licence GPL se vztahuje jen na software – název a logo Holbox bez svolení používat nelze.</span><span><a href="navod.html">Návod</a> · <a href="stav.html">Stav projektu a testy</a> · <a href="bezpecnost.html">Bezpečnost</a> · <a href="soukromi.html">Ochrana soukromí</a> · <a href="zdroje.html">Zdrojové kódy</a> · Postaveno na Debianu a OpenZFS</span></div></footer>
@@ -387,7 +387,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 "use strict";
 const SHOTS = [
   { id: "prehled", tab: "Přehled", t: "Přehled", p: "Celý NAS na jedné stránce – co vyžaduje pozornost, služby, místo, disky a výkon v reálném čase.",
-    l: ["Souhrn „Vše v pořádku“ nebo co opravit a vedle grafy CPU, paměti, sítě a disků – po najetí myší hodnota v daném čase, paměť zvlášť pro programy a cache ZFS", "Systém, jádro, ZFS a stav služeb v jednom řádku", "U každého poolu jeho disky podle skupin (RAIDZ, mirror, spare) s barvou stavu", "Zálohy, snapshoty, koš, aktualizace, Home Assistant, notifikace"] },
+    l: ["Souhrn „Vše v pořádku“ nebo co opravit a pod ním plynulé grafy CPU, paměti, sítě a disků – síť a disky zrcadlově, min · Ø · max, najetí myší ukáže stejný okamžik ve všech grafech", "Systém, jádro, ZFS a stav služeb v jednom řádku", "U každého poolu jeho disky podle skupin (RAIDZ, mirror, spare) s barvou stavu", "Zálohy, snapshoty, koš, aktualizace, Home Assistant, notifikace"] },
   { id: "hledani", tab: "Vyhledávání", t: "Vyhledávání v horní liště", p: "Napiš, co hledáš – třeba „heslo“, „pevná ip“ nebo „telegram“ – a Holbox otevře správnou stránku a ukáže místo. Najde i složky, uživatele, disky a zálohy.", l: ["Ctrl+K odkudkoli", "Funguje i bez diakritiky a s překlepem", "Hledání souboru předá do Obnovit…"] },
   { id: "pruvodce", tab: "Průvodce", t: "Průvodce prvním spuštěním", p: "Čerstvě nainstalovaný NAS tě v šesti krocích provede základním nastavením – bez znalosti Linuxu.",
     l: ["Jazyk, účet správce a název NASu", "Úložiště: najde disky i staré pooly a doporučí RAID", "První sdílená složka a souhrn, jak se k NASu připojit", "Obnova nastavení ze zálohy při přeinstalaci"] },

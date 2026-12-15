@@ -2,7 +2,7 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
-## 1.69.9 (unreleased)
+## 1.69.9 (15.12.2026)
 
 - Overview: new performance charts – smooth scrolling, an axis that adapts without jumping, a grid with values, network and disks mirrored (download and read up, upload and write down), min · avg · max below each chart, and hovering shows the same moment in all four charts.
 - Disk trays: the full serial number is visible on the label – long ones are split over two lines.
@@ -11,7 +11,7 @@
 
 A clearer look for your disks, requested by users.
 
-- Storage and disks, Overview: every disk now looks like a real hot-swap tray in a server. The lever colour shows which pool the disk belongs to, the lights show its status and activity, and the label shows capacity, type and serial number – the same as on the sticker on the disk. Temperature and wear are right on the tray, so you can see at a glance which disk runs hot or is nearing the end of its life.
+- Storage and disks, Overview: every disk now looks like a real hot-swap tray in a server. The lever colour shows which pool the disk belongs to, the lights show its status and activity, and the label shows capacity, type and serial number – the same as on the sticker on the disk. Temperature and wear are right on the tray, so you can see at a glance which disk is nearing the end of its life and more.
 - The system disk has its own place: on the Storage page a slim strip below the pools with all the key details and a SMART button, on the Overview it is separated from the data disks by a line. The pools fit side by side and the system disk is never mistaken for a data disk.
 
 ## 1.69.7 (15.12.2026)
