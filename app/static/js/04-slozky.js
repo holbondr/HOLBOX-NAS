@@ -249,19 +249,22 @@ pages.shares = async () => {
   const [s, ds] = await Promise.all([api("/api/shares"), api("/api/datasets")]);
   NFS_DEFAULT = s.nfs_default || NFS_DEFAULT;                 // síť, ve které NAS je
   const ip = hostIP || location.hostname;
+  // adresa pro připojení s tlačítkem Kopírovat (stejně jako u FTP); popisek = pro jaký systém
+  const shCp = (v, os) => `<div class="sh-cp"><span class="sh-os">${os}</span><code data-noi18n>${esc(v)}</code><button type="button" class="btn sm ghost" data-shcopy="${esc(v)}" title="${tr("Kopírovat", "Copy")}">⧉</button></div>`;
   main().innerHTML = `
     <div class="row"><div><h1>Sdílené složky</h1><p class="sub">Přístup ze sítě přes SMB (Windows, Linux, Mac, telefon) a NFS (Linux)</p></div><span class="spacer"></span>
       <button class="btn primary" id="newShare" ${ds.length ? "" : "disabled"}>+ Nové sdílení</button></div>
     ${s.smb_password_set || s.users.some(u => u !== s.smb_user) ? "" : `<div class="notice">Uživatel SMB <b>${esc(s.smb_user)}</b> ještě nemá heslo – bez něj se ke sdílení (kromě veřejného) nepřipojíš. <button class="btn sm" id="smbPw2">Nastavit heslo</button></div>`}
     <div class="card"><div class="table-wrap"><table><thead><tr><th>Název</th><th>Složka</th><th>Protokoly</th><th>Přístup</th><th>Jak se připojit</th><th></th></tr></thead><tbody>
-    ${s.shares.map(x => `<tr><td><b>${esc(x.name)}</b><div class="muted">${esc(x.comment)}</div></td><td class="muted">${esc(x.path)}</td>
+    ${s.shares.map(x => `<tr class="sh-row"><td><div class="shn"><span class="shn-ic${x.smb ? "" : " nfs"}">${ic("share", "sm")}</span><div><b data-noi18n>${esc(x.name)}</b>${x.comment ? `<div class="muted" data-noi18n>${esc(x.comment)}</div>` : ""}</div></div></td>
+      <td><span class="shf" title="${esc(x.path)}">${ic("folder", "sm")}<span data-noi18n>${esc(DL(x.dataset || x.path.replace(/^\//, ""))).replace(/ \/ /g, " › ")}</span></span></td>
       <td>${x.locked ? `<span class="badge warn" title="Šifrovaná složka je zamčená – sdílení funguje až po odemčení na stránce Složky">${ic("lock","sm")}<span>zamčeno</span></span> ` : ""}${x.smb ? "<span class='badge info'>SMB</span> " : ""}${x.nfs ? "<span class='badge info'>NFS</span>" : ""}${x.smb && x.timemachine ? ` <span class="badge info" title="Mac sem zálohuje přes Time Machine">Time Machine</span>` : ""}${x.dlna ? ` <span class="badge info" data-noi18n title="${tr("Televize a přehrávače v síti vidí tuto složku (DLNA)", "TVs and players in the network see this folder (DLNA)")}">${tr("TV (DLNA)", "TV (DLNA)")}</span>` : ""}${x.smb && x.trash ? ` <a class="badge" href="#trash" data-audit-link title="Koš je zapnutý – smazané soubory jdou obnovit">${ic("trash","sm")}<span>koš</span></a>` : ""}${x.smb && x.audit ? ` <a class="badge" href="#logs" data-audit-link title="Protokol změn je zapnutý – zobrazit v Logách systému">${ic("log","sm")}<span>protokol</span></a>` : ""}</td>
       <td>${x.readonly ? "<span class='badge'>jen čtení</span> " : "<span class='badge ok'>čtení i zápis</span> "}${!x.smb ? "" : x.guest ? "<span class='badge warn'>veřejné</span>"
         : x.access && x.access.mode === "custom" ? `<div class="acc-who">${[...Object.entries(x.access.groups || {}).map(([g, a]) => `<span class="acc-c grp" title="${LANG === "en" ? "group" : "skupina"}">${ic("users","sm")}<span data-noi18n>${esc(g)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.ad || {}).map(([k, a]) => `<span class="acc-c ${k.startsWith("@") ? "grp" : "usr"} dom" title="${k.startsWith("@") ? tr("skupina z domény", "domain group") : tr("uživatel z domény", "domain user")}">${ic(k.startsWith("@") ? "users" : "user", "sm")}<span data-noi18n>${esc(k.replace(/^@/, ""))}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.users).sort((a, b) => (b[0] === s.smb_user) - (a[0] === s.smb_user)).map(([u, a]) => `<span class="acc-c ${u === s.smb_user ? "main" : "usr"}" title="${u === s.smb_user ? (LANG === "en" ? "main NAS account" : "hlavní účet NASu") : (LANG === "en" ? "user" : "uživatel")}">${ic("user","sm")}<span data-noi18n>${esc(u)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`)].join("")}</div>`
           : `<div class="acc-who"><span class="acc-c usr">${ic("users","sm")}všichni uživatelé</span></div>`}${x.nfs ? `<div class="acc-who">${nfsWho(x.nfs_clients)}</div>` : ""}</td>
-      <td style="font-size:12.5px">${x.smb ? `<div><code>\\\\${esc(ip)}\\${esc(x.name)}</code></div><div><code>smb://${esc(ip)}/${esc(x.name)}</code></div>` : ""}${x.nfs ? `<div><code>${esc(ip)}:${esc(x.path)}</code></div>` : ""}</td>
+      <td class="sh-addr">${x.smb ? shCp(`\\\\${ip}\\${x.name}`, "Windows") + shCp(`smb://${ip}/${x.name}`, "Mac / Linux") : ""}${x.nfs ? shCp(`${ip}:${x.path}`, "NFS") : ""}</td>
       <td class="actions"><button class="btn sm" data-edit="${esc(x.name)}">Upravit</button><button class="btn sm danger" data-del="${esc(x.name)}">${LANG === "en" ? "Stop sharing" : "Zrušit sdílení"}</button></td></tr>`).join("")
       || `<tr><td colspan="6" class="empty">${emptyArt("share", "Zatím nic není sdílené.")}</td></tr>`}
     </tbody></table></div></div>
@@ -286,6 +289,12 @@ pages.shares = async () => {
   };
   $("#smbPw")?.addEventListener("click", pw); $("#smbPw2")?.addEventListener("click", pw);
   $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares.map(x => x.dataset), s.ad_domain);
+  $$("[data-shcopy]").forEach(b => b.onclick = () => {
+    const v = b.dataset.shcopy, ok = () => toast(tr("Zkopírováno", "Copied") + ": " + v);
+    const old = () => { const t = document.createElement("textarea"); t.value = v; document.body.appendChild(t); t.select();
+      const r = document.execCommand("copy"); t.remove(); r ? ok() : toast(tr("Kopírování nejde – označ text ručně", "Copying failed – select the text manually"), true); };
+    navigator.clipboard ? navigator.clipboard.writeText(v).then(ok, old) : old();
+  });
   if ($("#dlnaCard")) dlnaCard();
   ftpCard(ip);
   $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups, null, s.ad_domain));

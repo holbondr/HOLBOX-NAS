@@ -1548,3 +1548,18 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .ds-table .dsu .bar { width: 110px; height: 5px; }
 .ds-table .bar.soft > span { background: color-mix(in srgb, var(--accent) 55%, transparent); }
 .ds-table .dsq { font-size: 11.5px; margin-top: 2px; }
+
+/* Sdílené složky: ikona sdílení u názvu, složka jako „Pool › složka“, adresy s popiskem systému a tlačítkem Kopírovat */
+.shn { display: flex; align-items: center; gap: 10px; }
+.shn-ic { flex: none; display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent2, var(--accent)); }
+.shn-ic.nfs { background: color-mix(in srgb, #a78bfa 18%, transparent); color: #a78bfa; }
+.shn .muted { font-size: 12.5px; margin-top: 1px; }
+.shf { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap; }
+.shf svg { flex: none; }
+.sh-addr { font-size: 12.5px; }
+.sh-cp { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
+.sh-cp .sh-os { flex: none; width: 74px; font-size: 11px; color: var(--muted); }
+.sh-cp code { white-space: nowrap; }
+.sh-cp .btn.sm { padding: 1px 7px; line-height: 1.4; opacity: .55; transition: opacity .15s; }
+.sh-row:hover .sh-cp .btn.sm, .sh-cp .btn.sm:focus-visible { opacity: 1; }
+@media (hover: none) { .sh-cp .btn.sm { opacity: 1; } }
