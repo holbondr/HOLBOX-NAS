@@ -529,11 +529,11 @@ pages.trash = async () => {
   main().innerHTML = `<div class="row"><div><h1>Koš</h1><p class="sub">Soubory a složky smazané ze sdílených složek přes síť – obnovíš je na původní místo</p></div><span class="spacer"></span>
       <button class="btn danger" id="trEmpty" ${d.total ? "" : "disabled"}>Vysypat koš…</button></div>
     ${!d.enabled.length ? `<div class="notice">Koš není zapnutý u žádné sdílené složky. Zapneš ho na stránce <a href="#shares">Sdílené složky</a> → <b>Upravit</b> → <b>Koš</b> (u nových sdílených složek je zapnutý automaticky).</div>` : ""}
-    <div class="grid block tr-sum">
-      <div class="card"><h2>V koši</h2><div class="tr-big" data-noi18n><b>${d.total}</b> <span>${en ? (d.total === 1 ? "file" : "files") : d.total === 1 ? "soubor" : d.total <= 4 && d.total ? "soubory" : "souborů"}</span></div><div class="muted">${bytes(d.summary.bytes)} – místo se uvolní až vysypáním</div></div>
-      <div class="card"><h2>Automatické mazání</h2><label class="tr-days">Smazat natrvalo po<select id="trDays">${[7, 14, 30, 90].map(n => `<option value="${n}" ${n === d.days ? "selected" : ""} data-noi18n>${en ? n + " days" : n + " dnech"}</option>`).join("")}</select></label>
+    <div class="card block tr-strip">
+      <div class="tr-cell"><span class="tr-lbl">V koši</span><div class="tr-big" data-noi18n><b>${d.total}</b> <span>${en ? (d.total === 1 ? "file" : "files") : d.total === 1 ? "soubor" : d.total <= 4 && d.total ? "soubory" : "souborů"} · ${bytes(d.summary.bytes)}</span></div><div class="muted" data-noi18n>${tr("místo se uvolní až vysypáním", "space is freed only when emptied")}</div></div>
+      <div class="tr-cell"><span class="tr-lbl">Automatické mazání</span><label class="tr-days">Smazat natrvalo po<select id="trDays">${[7, 14, 30, 90].map(n => `<option value="${n}" ${n === d.days ? "selected" : ""} data-noi18n>${en ? n + " days" : n + " dnech"}</option>`).join("")}</select></label>
         <div class="muted">Kontroluje se každou hodinu. Potom jde soubor vrátit už jen ze snapshotu nebo ze zálohy.</div></div>
-      <div class="card"><h2>Koš je zapnutý pro</h2><p data-noi18n>${d.enabled.length ? d.enabled.map(s => `<span class="badge info">${esc(s)}</span>`).join(" ") : "–"}</p><a href="#shares" class="muted">Změnit u sdílených složek →</a></div>
+      <div class="tr-cell"><span class="tr-lbl">Koš je zapnutý pro</span><div class="tr-on" data-noi18n>${d.enabled.length ? d.enabled.map(s => `<span class="shf">${ic("share", "sm")}${esc(s)}</span>`).join("") : `<span class="muted">${tr("žádnou sdílenou složku", "no shared folder")}</span>`}</div><a href="#shares" class="muted">Změnit u sdílených složek →</a></div>
     </div>
     <div class="card block"><div class="row" style="margin-bottom:12px;flex-wrap:wrap;gap:10px">
         <input id="trQ" placeholder="Hledat (název, složka)…" style="max-width:300px" value="${esc(TRF.q)}">
@@ -541,7 +541,7 @@ pages.trash = async () => {
         <select id="trUser" style="max-width:200px"><option value="">všichni uživatelé</option>${users.map(u => `<option ${u === TRF.user ? "selected" : ""}>${esc(u)}</option>`).join("")}</select>
         <span class="spacer"></span><span class="muted" id="trN"></span>
         <button class="btn" id="trRestore" disabled>Obnovit vybrané</button><button class="btn danger" id="trDel" disabled>Smazat natrvalo</button></div>
-      <div class="table-wrap lg-wrap"><table class="tr-tbl"><thead><tr><th><input type="checkbox" id="trAll" title="Vybrat vše"></th><th>Název</th><th>Původní umístění</th><th>Sdílená složka</th><th>Kdo smazal</th><th>Smazáno</th><th>Velikost</th><th></th></tr></thead>
+      <div class="table-wrap lg-wrap"><table class="tr-tbl"><thead><tr><th><input type="checkbox" id="trAll" title="Vybrat vše"></th><th>Název</th><th>Původní umístění</th><th>Sdílená složka</th><th>Kdo smazal</th><th>Smazáno</th><th class="num">Velikost</th><th></th></tr></thead>
       <tbody id="trBody"></tbody></table></div></div>
     <details class="card block help"><summary><h2 style="display:inline">Jak koš funguje</h2></summary><div class="help-grid">
       <div><h3>Co se do koše dostane</h3><p>Soubory smazané ze sdílené složky přes síť (Windows, Mac, Linux přes SMB), u které je koš zapnutý. Smazaná složka se v koši objeví jako soubory s původní cestou. Dočasné soubory (Office <code>~$…</code>, <code>.tmp</code>, <code>Thumbs.db</code>…) do koše nejdou.</p></div>
@@ -569,9 +569,9 @@ pages.trash = async () => {
     const nItems = items.length;
     $("#trN").textContent = en ? `${rows.length} ${rows.length === 1 ? "item" : "items"}${sel.size ? ` · ${sel.size} ${sel.size === 1 ? "file" : "files"} selected` : ""}` : `${czN(rows.length, "položka", "položky", "položek")}${sel.size ? ` · vybráno: ${czN(sel.size, "soubor", "soubory", "souborů")}` : ""}`;
     const fileRow = (i, n, sub) => { const p = i.path.split("/"), name = p.pop();
-      return `<tr class="${sub ? "tr-sub" : ""}"><td><input type="checkbox" data-tr="${n}" ${sel.has(key(i)) ? "checked" : ""}></td><td data-noi18n>${sub ? "<span class='tr-ind'></span>" : ""}<b>${esc(name)}</b></td>
+      return `<tr class="${sub ? "tr-sub" : ""}"><td><input type="checkbox" data-tr="${n}" ${sel.has(key(i)) ? "checked" : ""}></td><td data-noi18n>${sub ? "<span class='tr-ind'></span>" : ""}<span class="tr-nm">${ic("file", "sm")}<b>${esc(name)}</b></span></td>
         <td class="muted" data-noi18n>${esc(p.join("/") || "/")}</td><td data-noi18n>${esc(i.share)}</td><td data-noi18n>${esc(i.user)}</td>
-        <td class="muted" style="white-space:nowrap">${logDt(i.t)}</td><td style="white-space:nowrap">${bytes(i.size)}</td>
+        <td class="sn-when" style="white-space:nowrap"><span>${logDt(i.t)}</span><span class="muted">${ago(i.t)}</span></td><td class="num" style="white-space:nowrap">${bytes(i.size)}</td>
         <td class="actions"><button class="btn sm" data-tr-one="${n}">Obnovit</button></td></tr>`; };
     const flat = [];                                  // indexy pro checkboxy / tlačítka: soubory i skupiny
     let html = "", shown = 0;
@@ -581,9 +581,9 @@ pages.trash = async () => {
       const g = r.g, p = g.folder.split("/"), name = p.pop(), all = g.files.every(f => sel.has(key(f))), some = g.files.some(f => sel.has(key(f)));
       flat.push({ items: g.files, folder: true }); const gi = flat.length - 1;
       html += `<tr class="tr-grp"><td><input type="checkbox" data-tr="${gi}" ${all ? "checked" : ""} ${!all && some ? "data-ind" : ""}></td>
-        <td data-noi18n><button class="tr-tog" data-trg="${esc(g.gk)}">${open_.has(g.gk) ? "▾" : "▸"}</button> 📁 <b>${esc(name)}</b> <span class="muted">(${en ? `${g.files.length} files` : czN(g.files.length, "soubor", "soubory", "souborů")})</span></td>
+        <td data-noi18n><button class="tr-tog" data-trg="${esc(g.gk)}">${open_.has(g.gk) ? "▾" : "▸"}</button><span class="tr-nm">${ic("folder", "sm")}<b>${esc(name)}</b></span> <span class="muted">(${en ? `${g.files.length} files` : czN(g.files.length, "soubor", "soubory", "souborů")})</span></td>
         <td class="muted" data-noi18n>${esc(p.join("/") || "/")}</td><td data-noi18n>${esc(g.share)}</td><td data-noi18n>${esc(g.user)}</td>
-        <td class="muted" style="white-space:nowrap">${logDt(g.t)}</td><td style="white-space:nowrap">${bytes(g.size)}</td>
+        <td class="sn-when" style="white-space:nowrap"><span>${logDt(g.t)}</span><span class="muted">${ago(g.t)}</span></td><td class="num" style="white-space:nowrap">${bytes(g.size)}</td>
         <td class="actions"><button class="btn sm" data-tr-one="${gi}">Obnovit složku</button></td></tr>`;
       shown++;
       if (open_.has(g.gk)) for (const f of g.files.slice(0, 500)) { flat.push({ items: [f] }); html += fileRow(f, flat.length - 1, true); }
