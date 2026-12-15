@@ -9,6 +9,7 @@
 - Folders: a clearer page – each pool has its own header with usage and free space, folders are indented below it with an icon (without repeating the pool name), and the used space has a small bar: with a quota it shows how full the quota is, without one the share of the pool.
 - Shared folders: a share icon next to the name (SMB blue, NFS-only purple), the folder shown as “Pool › folder” instead of a technical path, and each connection address labelled with its system (Windows, Mac / Linux, NFS) with a Copy button.
 - Shared folders: shares are grouped by pool (a header with the number of shares, alphabetical inside), the Folder column no longer repeats the pool.
+- Users: an avatar with initials (a disabled user is grey), a “main account” label, space in folders without a quota summed up in one line with a breakdown on click, and group members shown as labels with an avatar.
 
 ## 1.69.9 (15.12.2026)
 

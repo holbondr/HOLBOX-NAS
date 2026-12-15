@@ -9,6 +9,7 @@
 - Složky: přehlednější stránka – každý pool má vlastní záhlaví se zaplněním a volným místem, složky jsou pod ním odsazené s ikonou (bez opakovaného názvu poolu) a u využitého místa je malý pruh: se kvótou ukazuje její zaplnění, bez kvóty podíl na poolu.
 - Sdílené složky: ikona sdílení u názvu (SMB modrá, jen NFS fialová), složka jako „Pool › složka“ místo technické cesty a u každé adresy pro připojení popisek systému (Windows, Mac / Linux, NFS) s tlačítkem Kopírovat.
 - Sdílené složky: sdílení jsou seskupená podle poolu (záhlaví s počtem sdílení, uvnitř podle abecedy), ve sloupci Složka už se pool neopakuje.
+- Uživatelé: avatar s iniciálami (zakázaný uživatel šedý), štítek „hlavní účet“, místo ve složkách bez kvóty shrnuté do jednoho řádku s rozpisem po rozkliknutí a členové skupin jako štítky s avatarem.
 
 ## 1.69.9 (15.12.2026)
 

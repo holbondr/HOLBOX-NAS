@@ -1570,3 +1570,22 @@ tr.sh-pool .dsp { display: flex; align-items: center; gap: 10px; }
 tr.sh-pool .dsp > b { font-size: 15px; }
 tr.sh-pool .dsp-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent2, var(--accent)); }
 tr.sh-pool .muted { font-size: 13px; }
+
+/* Uživatelé: avatar s iniciálami, souhrn místa bez kvóty, členové skupin s avatarem */
+.u-who { display: flex; align-items: center; gap: 12px; }
+.u-av { flex: none; display: inline-grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; font-weight: 700; font-size: 14px; letter-spacing: .02em;
+  color: hsl(var(--h) 85% 82%); background: hsl(var(--h) 45% 26%); border: 1px solid hsl(var(--h) 45% 38%); }
+:root[data-theme="light"] .u-av { color: hsl(var(--h) 60% 28%); background: hsl(var(--h) 70% 90%); border-color: hsl(var(--h) 50% 75%); }
+.u-av.sm { width: 20px; height: 20px; font-size: 10.5px; }
+.u-row.u-off .u-av { filter: grayscale(1); opacity: .6; }
+.u-who .badge { margin-left: 4px; font-size: 11px; }
+.uq-rest { font-size: 12.5px; margin-top: 4px; }
+.uq-rest summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.uq-rest summary::-webkit-details-marker { display: none; }
+.uq-rest summary::before { content: "▸"; color: var(--muted); transition: transform .15s; }
+.uq-rest[open] summary::before { transform: rotate(90deg); }
+.uq-rest .badge { font-size: 11px; }
+.uq-list { display: flex; flex-direction: column; gap: 2px; margin: 6px 0 0 14px; color: var(--muted); }
+.uq-list b { color: var(--text); font-weight: 600; }
+.u-mem { display: flex; flex-wrap: wrap; gap: 6px; }
+.u-mc { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px 2px 3px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel2); font-size: 12.5px; }

@@ -18,19 +18,28 @@ pages.users = async () => {
   const d = await api("/api/users");
   const qds = d.quota_datasets || [];
   const accTxt = u => u.shares.length ? u.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}" title="${s.access === "rw" ? "čtení i zápis" : "jen čtení"}${s.via ? " – přes skupinu " + esc(s.via) : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}${s.via ? " " + ic("users", "sm") : ""}</span>`).join(" ") : `<span class="muted">žádná sdílení</span>`;
+  // místo: složky s kvótou jako pruhy, složky bez kvóty jedním souhrnným řádkem (rozpis po rozbalení)
   const spaceTxt = u => {
     const rows = qds.filter(q => u.quota[q.dataset] && (u.quota[q.dataset].quota || u.quota[q.dataset].used));
     if (!rows.length) return `<span class="muted">–</span>`;
-    return rows.map(q => { const x = u.quota[q.dataset], pct = x.quota ? Math.min(100, Math.round(100 * x.used / x.quota)) : 0;
-      return `<div class="uq"><span class="uq-l"><b>${esc(q.label)}</b> ${bytes(x.used)}${x.quota ? ` / ${bytes(x.quota)}` : ` <span class="muted">· bez omezení</span>`}</span>
-        ${x.quota ? `<span class="bar ${pct >= 95 ? "bad" : pct >= 80 ? "warn" : ""}"><span style="width:${Math.max(pct, 2)}%"></span></span>` : ""}</div>`; }).join("");
+    const lim = rows.filter(q => u.quota[q.dataset].quota), free = rows.filter(q => !u.quota[q.dataset].quota);
+    const bars = lim.map(q => { const x = u.quota[q.dataset], pct = Math.min(100, Math.round(100 * x.used / x.quota));
+      return `<div class="uq"><span class="uq-l"><b data-noi18n>${esc(q.label)}</b> <span data-noi18n>${bytes(x.used)} / ${bytes(x.quota)}</span></span>
+        <span class="bar ${pct >= 95 ? "bad" : pct >= 80 ? "warn" : ""}"><span style="width:${Math.max(pct, 2)}%"></span></span></div>`; }).join("");
+    const sum = free.reduce((a, q) => a + (u.quota[q.dataset].used || 0), 0);
+    const rest = free.length ? `<details class="uq-rest"><summary><span data-noi18n>${bytes(sum)}</span> ${tr(lim.length ? "v ostatních složkách" : "ve " + czN(free.length, "složce", "složkách", "složkách"), lim.length ? "in other folders" : `in ${free.length} ${free.length === 1 ? "folder" : "folders"}`)} <span class="badge">${tr("bez kvóty", "no quota")}</span></summary>
+      <div class="uq-list">${free.map(q => `<span><b data-noi18n>${esc(q.label)}</b> <span data-noi18n>${bytes(u.quota[q.dataset].used)}</span></span>`).join("")}</div></details>` : "";
+    return bars + rest;
   };
+  // avatar s iniciálami – barva podle jména (stálá)
+  const avatar = (n, sm) => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return `<span class="u-av${sm ? " sm" : ""}" style="--h:${h}" aria-hidden="true">${esc(n.slice(0, sm ? 1 : 2).toUpperCase())}</span>`; };
   const conv = qds.filter(q => q.owner === "running");
   main().innerHTML = `<div class="row"><div><h1>Uživatelé</h1><p class="sub">Účty pro připojení ke sdíleným složkám (SMB), skupiny, oprávnění a kvóty</p></div><span class="spacer"></span>
       <button class="btn" id="gNew">+ Nová skupina</button><button class="btn primary" id="uNew">+ Nový uživatel</button></div>
     ${conv.length ? `<div class="notice">Převádím práva ve složce <b data-noi18n>${conv.map(q => esc(q.label)).join(", ")}</b> pro kvóty na uživatele – u velké složky to může trvat několik minut. Sdílení mezitím funguje.</div>` : ""}
     <div class="card"><div class="table-wrap"><table><thead><tr><th>Uživatel</th><th>Skupiny</th><th>Stav</th><th>Přístup ke sdíleným složkám</th><th>Místo (kvóta)</th><th></th></tr></thead><tbody>
-    ${d.users.map(u => `<tr><td><b>${esc(u.name)}</b><div class="muted">${esc(u.desc || "")}</div></td>
+    ${d.users.map(u => `<tr class="u-row${u.disabled ? " u-off" : ""}"><td><div class="u-who">${avatar(u.name)}<div><b data-noi18n>${esc(u.name)}</b>${u.builtin ? ` <span class="badge" title="${tr("Výchozí účet NASu – nejde smazat", "Default NAS account – cannot be deleted")}">${tr("hlavní účet", "main account")}</span>` : ""}<div class="muted">${esc(u.desc || "")}</div></div></div></td>
       <td>${u.groups.length ? u.groups.map(g => `<span class="badge info" data-noi18n>${ic("users","sm")}${esc(g)}</span>`).join(" ") : `<span class="muted">–</span>`}</td>
       <td>${!u.has_password && u.builtin && d.users.length > 1 ? `<span class="badge" title="Výchozí účet bez hesla – připojuj se účty ostatních uživatelů">nepoužívá se</span>` : !u.has_password ? `<span class="badge warn">bez hesla</span>` : u.disabled ? `<span class="badge bad">zakázaný</span>` : `<span class="badge ok">aktivní</span>`}</td>
       <td>${accTxt(u)}</td><td class="uq-cell">${spaceTxt(u)}</td>
@@ -41,7 +50,7 @@ pages.users = async () => {
     <div class="card block"><div class="card-head"><h2>Skupiny</h2><span class="muted">${d.groups.length ? d.groups.length + " skupin" + (d.groups.length === 1 ? "a" : d.groups.length < 5 ? "y" : "") : ""}</span></div>
       ${d.groups.length ? `<div class="table-wrap"><table><thead><tr><th>Skupina</th><th>Členové</th><th>Přístup ke sdíleným složkám</th><th></th></tr></thead><tbody>
       ${d.groups.map(g => `<tr><td>${ic("users","sm")}<b data-noi18n>${esc(g.name)}</b><div class="muted">${esc(g.desc || "")}</div></td>
-        <td>${g.members.length ? g.members.map(m => `<span class="badge" data-noi18n>${esc(m)}</span>`).join(" ") : `<span class="muted">bez členů</span>`}</td>
+        <td>${g.members.length ? `<div class="u-mem">${g.members.map(m => `<span class="u-mc" data-noi18n>${avatar(m, true)}${esc(m)}</span>`).join("")}</div>` : `<span class="muted">bez členů</span>`}</td>
         <td>${g.shares.length ? g.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}</span>`).join(" ") : `<span class="muted">zatím žádná – nastav u sdílené složky</span>`}</td>
         <td class="actions"><button class="btn sm" data-g-edit="${esc(g.name)}">Upravit</button><button class="btn sm danger" data-g-del="${esc(g.name)}">Smazat</button></td></tr>`).join("")}
       </tbody></table></div>` : `<div class="muted">${emptyArt("users", "Zatím žádné skupiny. Skupina (např. <b>Rodiče</b>, <b>Děti</b>) spojí víc uživatelů – u sdílené složky pak nastavíš oprávnění jednou pro celou skupinu a nový člen ho dostane automaticky.")}</div>`}</div>
