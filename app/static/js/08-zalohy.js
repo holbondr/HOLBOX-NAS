@@ -14,6 +14,12 @@ function bkTarget(j, pairs = []) {
   return `${esc(j.host)}:<span class="zname">${esc(j.path)}</span> (rsync)`;
 }
 const maintText = m => (m.days.length === 7 ? "každý den" : m.days.map(i => DOW[i]).join(", ")) + " " + m.time;
+// druh zálohy: [popisek, ikona, štítek na spojnici]; stav úlohy pro barevný proužek karty
+const bkKind = (j, pairs = []) => j.type === "b2" ? [tr("Cloud Backblaze B2", "Backblaze B2 cloud"), "cloud", "CLOUD"]
+  : j.type === "ssh" && pairs.find(p => p.host === j.host) ? [tr("Jiný Holbox", "Another Holbox"), "share", "HOLBOX"]
+  : j.type === "local" ? [tr("USB disk", "USB disk"), "drive", "USB"] : j.type === "ntfs" ? [tr("Disk pro Windows", "Windows disk"), "drive", "NTFS"]
+  : j.type === "ssh" ? [tr("Server přes SSH", "Server over SSH"), "storage", "SSH"] : [tr("Server přes rsync", "Server over rsync"), "storage", "RSYNC"];
+const bkSt = j => j.running ? "bk-run" : !j.enabled ? "bk-off" : j.state.result === "fail" ? "bk-fail" : j.state.waiting ? "bk-wait" : j.state.result === "ok" ? "bk-ok" : "bk-new";
 const bkPlan = s => s.kind === "daily" ? `denně v ${esc(s.time)}` : s.kind === "weekly" ? `každý týden – ${DOW[s.dow]} v ${esc(s.time)}` : "jen ručně";
 pages.backup = async quiet => {
   if (quiet && !$("#modal").classList.contains("hidden")) return;
@@ -29,13 +35,15 @@ pages.backup = async quiet => {
       <button class="bk-tile" data-bk-new="ntfs">${ic("drive")}<b>Disk pro Windows</b><small>NTFS – otevřeš v každém počítači</small></button>
       <button class="bk-tile" data-bk-new="holbox">${ic("share")}<b>Jiný Holbox</b><small>doma nebo jinde – spárování kódem</small></button>
       <button class="bk-tile" data-bk-new="b2" data-noi18n>${ic("cloud")}<b>${tr("Cloud", "Cloud")}</b><small>${tr("Backblaze B2 – šifrovaně mimo dům", "Backblaze B2 – encrypted, off-site")}</small></button></div>
-    ${b.jobs.length ? b.jobs.map(j => `<div class="card block bk-job">
-      <div class="card-head"><h2>${esc(j.name)}</h2><div class="row">${j.enabled ? "" : `<span class="badge warn">vypnuto</span>`}${j.detach && j.present !== undefined && !j.running ? (j.present ? `<span class="badge info" title="Disk se zálohou je teď zapojený">disk zapojený</span>` : `<span class="badge" title="Disk se zálohou není zapojený – záloha proběhne po jeho připojení">disk odpojený</span>`) : ""}${j.state.waiting && !j.running ? `<span class="badge warn" title="Čas zálohy nastal, ale disk není zapojený">čeká na disk</span>` : ""}${badge(j)}</div></div>
-      <div class="bk-flow"><div><span class="muted">Zdroj</span><b>${esc(DL(j.source))}</b></div><span class="bk-arrow">→</span><div><span class="muted">Cíl</span><b>${bkTarget(j, b.pairs)}</b></div></div>
+    ${b.jobs.length ? b.jobs.map(j => `<div class="card block bk-job ${bkSt(j)}">
+      <div class="card-head"><div class="bk-title"><span class="dsp-ic">${ic(bkKind(j, b.pairs)[1], "sm")}</span><div><h2>${esc(j.name)}</h2><span class="muted">${bkKind(j, b.pairs)[0]}</span></div></div><div class="row">${j.enabled ? "" : `<span class="badge warn">vypnuto</span>`}${j.detach && j.present !== undefined && !j.running ? (j.present ? `<span class="badge info" title="Disk se zálohou je teď zapojený">disk zapojený</span>` : `<span class="badge" title="Disk se zálohou není zapojený – záloha proběhne po jeho připojení">disk odpojený</span>`) : ""}${j.state.waiting && !j.running ? `<span class="badge warn" title="Čas zálohy nastal, ale disk není zapojený">čeká na disk</span>` : ""}${badge(j)}</div></div>
+      <div class="bk-flow"><div class="bk-node"><span class="bk-nic">${ic("folder", "sm")}</span><div><span class="muted">Zdroj</span><b>${esc(DL(j.source))}</b></div></div>
+        <span class="bk-line${j.running ? " run" : ""}" aria-hidden="true"><span>${bkKind(j, b.pairs)[2]}</span></span><span class="bk-arrow">→</span>
+        <div class="bk-node"><span class="bk-nic">${ic(bkKind(j, b.pairs)[1], "sm")}</span><div><span class="muted">Cíl</span><b>${bkTarget(j, b.pairs)}</b></div></div></div>
       <dl class="kv"><dt>Plán</dt><dd>${bkPlan(j.schedule)}${j.next && j.enabled ? ` · příště ${dt(j.next)}` : ""}</dd>
         ${j.type === "b2" ? cloudRows(j, b) : j.type !== "rsync" ? `<dt>Verze na cíli</dt><dd>${+j.keep === 1 ? "jen poslední" : +j.keep <= 4 ? `poslední ${j.keep}` : `posledních ${j.keep}`}</dd>` : `<dt>Verze na cíli</dt><dd>jen aktuální kopie (zrcadlo)</dd>`}
         ${j.type === "local" || j.type === "ntfs" ? `<dt>Disk</dt><dd>${j.detach ? "po záloze se odpojí – pak ho můžeš vytáhnout" : "zůstává zapojený"}${j.on_connect ? " · záloha i hned po zapojení" : ""}</dd>` : ""}
-        <dt>Poslední záloha</dt><dd>${j.state.end ? `${dt(j.state.end)} · ${dur(j.state.duration || 0).replace(/^0 min$/, "< 1 min")}${j.state.result === "ok" ? " · přeneseno " + bytes(j.state.bytes || 0) : ""}` : "–"}</dd></dl>
+        <dt>Poslední záloha</dt><dd>${j.state.end ? `<b>${dt(j.state.end)}</b> <span class="muted">(${ago(j.state.end)})</span> · ${dur(j.state.duration || 0).replace(/^0 min$/, "< 1 min")}${j.state.result === "ok" ? " · přeneseno " + bytes(j.state.bytes || 0) : ""}` : "–"}</dd></dl>
       ${j.type === "b2" && j.running && j.state.progress ? `<div class="scanprog" style="margin-top:10px" data-noi18n><div class="row"><b>${tr("Nahrávání do cloudu", "Uploading to the cloud")}</b><span class="spacer"></span><span class="muted">${String(j.state.progress.pct).replace(".", LANG === "en" ? "." : ",")} % · ${bytes(j.state.progress.done)} / ${bytes(j.state.progress.total)}</span></div>${pctBar(Math.max(1, j.state.progress.pct), "info")}</div>` : ""}
       ${j.state.result === "fail" && !j.running ? `<div class="notice bad" style="margin-top:12px">${esc(j.state.msg)}</div>` : ""}
       ${j.state.result === "ok" && !j.running && (j.state.warn || j.state.msg) ? `<div class="notice warn" style="margin-top:12px">${esc([j.state.msg, j.state.warn].filter(Boolean).join(" "))}</div>` : ""}
@@ -46,7 +54,7 @@ pages.backup = async quiet => {
     ${pr && (pr.outgoing.length || pr.incoming.length || pr.pending) ? pairCard(pr, b) : ""}
     ${(b.no_backup || []).length ? `<div class="card block" data-noi18n><div class="card-head"><h2>${tr("Záměrně nezálohované složky", "Folders not backed up on purpose")}</h2></div>
       <p class="muted">${tr("Přehled je nehlásí jako nezálohované (ani jejich podsložky).", "The Overview does not report them as not backed up (nor their subfolders).")}</p>
-      ${b.no_backup.map(n => `<div class="row" style="margin-top:6px"><b>${esc(DL(n))}</b><span class="spacer"></span><button class="btn sm" data-reback="${esc(n)}">${tr("Znovu upozorňovat", "Report again")}</button></div>`).join("")}</div>` : ""}
+      <div class="bk-nb">${b.no_backup.map(n => `<div class="bk-nbi"><span class="shf">${ic("folder", "sm")}<b>${esc(DL(n)).replace(/ \/ /g, " › ")}</b></span><button class="btn sm ghost" data-reback="${esc(n)}">${tr("Znovu upozorňovat", "Report again")}</button></div>`).join("")}</div></div>` : ""}
     <details class="card block bk-adv"><summary><h2 style="display:inline">Pokročilé – záloha na jiný server (SSH, rsync)</h2></summary>
       <p class="muted">Pro NAS nebo server, který není Holbox (Synology, QNAP, linuxový server…), nebo jiný NAS se ZFS bez párování. Na jiný Holbox použij raději <b>Jiný Holbox</b> nahoře – vše se nastaví samo.</p>
       <button class="btn" id="bkAdv">+ Nová záloha na server…</button>

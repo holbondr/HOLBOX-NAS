@@ -11,6 +11,7 @@
 - Sdílené složky: sdílení jsou seskupená podle poolu (záhlaví s počtem sdílení, uvnitř podle abecedy), ve sloupci Složka už se pool neopakuje.
 - Uživatelé: avatar s iniciálami (zakázaný uživatel šedý), štítek „hlavní účet“, místo ve složkách bez kvóty shrnuté do jednoho řádku s rozpisem po rozkliknutí a členové skupin jako štítky s avatarem.
 - Snapshoty: nastavení i seznam seskupené podle poolů a složek; u každé složky vidíš, jak je nastavená, kolik má snapshotů a kolik zabírají; v seznamu tři nejnovější a starší po rozkliknutí, u data „před X h“.
+- Zálohování: každá úloha má barevný proužek podle stavu (v pořádku, chyba, čeká na disk, běží), ikonu druhu zálohy a zdroj → cíl jako dva uzly se spojnicí (USB, NTFS, CLOUD, HOLBOX); údaje jsou vedle sebe a u poslední zálohy vidíš, jak je to dávno. Záměrně nezálohované složky jsou přehledně v mřížce.
 
 ## 1.69.9 (15.12.2026)
 
