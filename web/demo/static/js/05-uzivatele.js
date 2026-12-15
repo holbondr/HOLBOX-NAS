@@ -18,19 +18,28 @@ pages.users = async () => {
   const d = await api("/api/users");
   const qds = d.quota_datasets || [];
   const accTxt = u => u.shares.length ? u.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}" title="${s.access === "rw" ? "čtení i zápis" : "jen čtení"}${s.via ? " – přes skupinu " + esc(s.via) : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}${s.via ? " " + ic("users", "sm") : ""}</span>`).join(" ") : `<span class="muted">žádná sdílení</span>`;
+  // místo: složky s kvótou jako pruhy, složky bez kvóty jedním souhrnným řádkem (rozpis po rozbalení)
   const spaceTxt = u => {
     const rows = qds.filter(q => u.quota[q.dataset] && (u.quota[q.dataset].quota || u.quota[q.dataset].used));
     if (!rows.length) return `<span class="muted">–</span>`;
-    return rows.map(q => { const x = u.quota[q.dataset], pct = x.quota ? Math.min(100, Math.round(100 * x.used / x.quota)) : 0;
-      return `<div class="uq"><span class="uq-l"><b>${esc(q.label)}</b> ${bytes(x.used)}${x.quota ? ` / ${bytes(x.quota)}` : ` <span class="muted">· bez omezení</span>`}</span>
-        ${x.quota ? `<span class="bar ${pct >= 95 ? "bad" : pct >= 80 ? "warn" : ""}"><span style="width:${Math.max(pct, 2)}%"></span></span>` : ""}</div>`; }).join("");
+    const lim = rows.filter(q => u.quota[q.dataset].quota), free = rows.filter(q => !u.quota[q.dataset].quota);
+    const bars = lim.map(q => { const x = u.quota[q.dataset], pct = Math.min(100, Math.round(100 * x.used / x.quota));
+      return `<div class="uq"><span class="uq-l"><b data-noi18n>${esc(q.label)}</b> <span data-noi18n>${bytes(x.used)} / ${bytes(x.quota)}</span></span>
+        <span class="bar ${pct >= 95 ? "bad" : pct >= 80 ? "warn" : ""}"><span style="width:${Math.max(pct, 2)}%"></span></span></div>`; }).join("");
+    const sum = free.reduce((a, q) => a + (u.quota[q.dataset].used || 0), 0);
+    const rest = free.length ? `<details class="uq-rest"><summary><span data-noi18n>${bytes(sum)}</span> ${tr(lim.length ? "v ostatních složkách" : "ve " + czN(free.length, "složce", "složkách", "složkách"), lim.length ? "in other folders" : `in ${free.length} ${free.length === 1 ? "folder" : "folders"}`)} <span class="badge">${tr("bez kvóty", "no quota")}</span></summary>
+      <div class="uq-list">${free.map(q => `<span><b data-noi18n>${esc(q.label)}</b> <span data-noi18n>${bytes(u.quota[q.dataset].used)}</span></span>`).join("")}</div></details>` : "";
+    return bars + rest;
   };
+  // avatar s iniciálami – barva podle jména (stálá)
+  const avatar = (n, sm) => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return `<span class="u-av${sm ? " sm" : ""}" style="--h:${h}" aria-hidden="true">${esc(n.slice(0, sm ? 1 : 2).toUpperCase())}</span>`; };
   const conv = qds.filter(q => q.owner === "running");
   main().innerHTML = `<div class="row"><div><h1>Uživatelé</h1><p class="sub">Účty pro připojení ke sdíleným složkám (SMB), skupiny, oprávnění a kvóty</p></div><span class="spacer"></span>
       <button class="btn" id="gNew">+ Nová skupina</button><button class="btn primary" id="uNew">+ Nový uživatel</button></div>
     ${conv.length ? `<div class="notice">Převádím práva ve složce <b data-noi18n>${conv.map(q => esc(q.label)).join(", ")}</b> pro kvóty na uživatele – u velké složky to může trvat několik minut. Sdílení mezitím funguje.</div>` : ""}
     <div class="card"><div class="table-wrap"><table><thead><tr><th>Uživatel</th><th>Skupiny</th><th>Stav</th><th>Přístup ke sdíleným složkám</th><th>Místo (kvóta)</th><th></th></tr></thead><tbody>
-    ${d.users.map(u => `<tr><td><b>${esc(u.name)}</b><div class="muted">${esc(u.desc || "")}</div></td>
+    ${d.users.map(u => `<tr class="u-row${u.disabled ? " u-off" : ""}"><td><div class="u-who">${avatar(u.name)}<div><b data-noi18n>${esc(u.name)}</b>${u.builtin ? ` <span class="badge" title="${tr("Výchozí účet NASu – nejde smazat", "Default NAS account – cannot be deleted")}">${tr("hlavní účet", "main account")}</span>` : ""}<div class="muted">${esc(u.desc || "")}</div></div></div></td>
       <td>${u.groups.length ? u.groups.map(g => `<span class="badge info" data-noi18n>${ic("users","sm")}${esc(g)}</span>`).join(" ") : `<span class="muted">–</span>`}</td>
       <td>${!u.has_password && u.builtin && d.users.length > 1 ? `<span class="badge" title="Výchozí účet bez hesla – připojuj se účty ostatních uživatelů">nepoužívá se</span>` : !u.has_password ? `<span class="badge warn">bez hesla</span>` : u.disabled ? `<span class="badge bad">zakázaný</span>` : `<span class="badge ok">aktivní</span>`}</td>
       <td>${accTxt(u)}</td><td class="uq-cell">${spaceTxt(u)}</td>
@@ -41,7 +50,7 @@ pages.users = async () => {
     <div class="card block"><div class="card-head"><h2>Skupiny</h2><span class="muted">${d.groups.length ? d.groups.length + " skupin" + (d.groups.length === 1 ? "a" : d.groups.length < 5 ? "y" : "") : ""}</span></div>
       ${d.groups.length ? `<div class="table-wrap"><table><thead><tr><th>Skupina</th><th>Členové</th><th>Přístup ke sdíleným složkám</th><th></th></tr></thead><tbody>
       ${d.groups.map(g => `<tr><td>${ic("users","sm")}<b data-noi18n>${esc(g.name)}</b><div class="muted">${esc(g.desc || "")}</div></td>
-        <td>${g.members.length ? g.members.map(m => `<span class="badge" data-noi18n>${esc(m)}</span>`).join(" ") : `<span class="muted">bez členů</span>`}</td>
+        <td>${g.members.length ? `<div class="u-mem">${g.members.map(m => `<span class="u-mc" data-noi18n>${avatar(m, true)}${esc(m)}</span>`).join("")}</div>` : `<span class="muted">bez členů</span>`}</td>
         <td>${g.shares.length ? g.shares.map(s => `<span class="badge ${s.access === "rw" ? "ok" : ""}"><span data-noi18n>${esc(s.share)}</span> · ${s.access === "rw" ? "zápis" : "čtení"}</span>`).join(" ") : `<span class="muted">zatím žádná – nastav u sdílené složky</span>`}</td>
         <td class="actions"><button class="btn sm" data-g-edit="${esc(g.name)}">Upravit</button><button class="btn sm danger" data-g-del="${esc(g.name)}">Smazat</button></td></tr>`).join("")}
       </tbody></table></div>` : `<div class="muted">${emptyArt("users", "Zatím žádné skupiny. Skupina (např. <b>Rodiče</b>, <b>Děti</b>) spojí víc uživatelů – u sdílené složky pak nastavíš oprávnění jednou pro celou skupinu a nový člen ho dostane automaticky.")}</div>`}</div>
@@ -116,25 +125,43 @@ const typeCz = { rucni: ["ruční", "info"], hodinovy: ["hodinový", ""], denni:
 pages.snapshots = async () => {
   const s = await api("/api/snapshots");
   const sel = `<select id="snapDs">${s.datasets.map(d => `<option value="${esc(d)}">${esc(DL(d))}</option>`).join("")}</select>`;
+  const poolOrder = [...new Set(s.datasets.map(d => d.split("/")[0]))];
+  const byPool = list => poolOrder.map(p => ({ pool: p, items: list.filter(d => d.split("/")[0] === p) })).filter(g => g.items.length);
+  const rel = d => d.includes("/") ? esc(d.split("/").slice(1).join(" › ")) : `<i>${tr("celý pool", "whole pool")}</i>`;
+  const snapsOf = d => s.snapshots.filter(x => x.dataset === d);
+  const polTxt = p => !p.hourly && !p.daily ? `<span class="badge">${tr("vypnuto", "off")}</span>`
+    : `<span class="badge ok">${[p.hourly ? `${p.hourly} h` : "", p.daily ? tr(czN(p.daily, "den", "dny", "dní"), `${p.daily} ${p.daily === 1 ? "day" : "days"}`) : ""].filter(Boolean).join(" + ")}</span>`;
+  const grpHead = (txt, extra, cols, icon) => `<tr class="sh-pool"><td colspan="${cols}"><div class="dsp"><span class="dsp-ic">${ic(icon || "storage", "sm")}</span><b data-noi18n>${esc(txt)}</b><span class="muted">${extra}</span></div></td></tr>`;
+  const polDs = s.datasets.filter(d => d.includes("/") || s.policies[d] || !s.datasets.some(x => x.startsWith(d + "/")));
+  // seznam snapshotů seskupený podle složky; u každé nejnovější 3, ostatní po rozkliknutí
+  const SN_SHOW = 3, snDs = [...new Set(s.snapshots.map(x => x.dataset))].sort((a, b) => poolOrder.indexOf(a.split("/")[0]) - poolOrder.indexOf(b.split("/")[0]) || a.localeCompare(b, "cs"));
+  const snRow = (x, i) => `<tr class="sn-row${i >= SN_SHOW ? " sn-more hidden" : ""}" data-sng="${esc(x.dataset)}"><td><div class="sn-when"><b>${dt(x.created)}</b><span class="muted">${ago(x.created)}</span></div></td>
+        <td><span class="badge ${typeCz[x.type][1]}">${typeCz[x.type][0]}</span></td><td class="muted sn-name" data-noi18n title="${esc(x.name)}">${esc(x.snap)}</td><td class="num">${bytes(x.used)}</td>
+        <td class="actions"><button class="btn sm" data-browse="${esc(x.name)}">Procházet a obnovit…</button><button class="btn sm" data-rb="${esc(x.name)}">Vrátit celou složku…</button><button class="btn sm danger" data-del="${esc(x.name)}">Smazat</button></td></tr>`;
   main().innerHTML = `
     <div class="row"><div><h1>Snapshoty</h1><p class="sub">Okamžité „fotky“ složek – zabírají jen místo změněných dat</p></div><span class="spacer"></span>
-      ${s.datasets.length ? `<div class="row">${sel}<button class="btn primary" id="snapNow" style="white-space:nowrap">+ Snapshot teď</button></div>` : ""}</div>
+      ${s.datasets.length ? `<div class="sn-now">${sel}<button class="btn primary" id="snapNow" style="white-space:nowrap">+ Snapshot teď</button></div>` : ""}</div>
     <div class="card"><div class="card-head"><h2>Najít soubor ve snapshotech</h2><a class="muted" href="#obnova">${LANG === "en" ? "Also in the recycle bin and backups →" : "I v koši a zálohách →"}</a></div><div id="snapFind"></div></div>
     <div class="card"><div class="card-head"><h2>Automatické snapshoty</h2><span class="muted">kontrola každou hodinu</span></div>
-      <div class="table-wrap"><table><thead><tr><th>Složka</th><th class="num">Hodinové – ponechat</th><th class="num">Denní – ponechat</th><th></th></tr></thead><tbody>
-      ${s.datasets.filter(d => d.includes("/") || s.policies[d] || !s.datasets.some(x => x.startsWith(d + "/"))).map(d => { const p = s.policies[d] || {}; return `<tr><td>${esc(DL(d))}</td>
-        <td class="num"><input type="number" min="0" max="168" style="width:90px" data-h="${esc(d)}" value="${p.hourly || 0}"></td>
-        <td class="num"><input type="number" min="0" max="365" style="width:90px" data-d="${esc(d)}" value="${p.daily || 0}"></td>
-        <td class="actions"><button class="btn sm" data-pol="${esc(d)}">Uložit</button></td></tr>`; }).join("") || `<tr><td colspan="4" class="empty">Žádné složky.</td></tr>`}
+      <div class="table-wrap"><table class="sn-pol"><thead><tr><th>Složka</th><th>${tr("Nastaveno", "Setting")}</th><th class="num">${tr("Snapshotů", "Snapshots")}</th><th class="num">Hodinové – ponechat</th><th class="num">Denní – ponechat</th><th></th></tr></thead><tbody>
+      ${byPool(polDs).map(g => grpHead(PL(g.pool), tr(czN(g.items.length, "složka", "složky", "složek"), `${g.items.length} ${g.items.length === 1 ? "folder" : "folders"}`), 6) + g.items.map(d => { const p = s.policies[d] || {}, n = snapsOf(d);
+        return `<tr class="${!p.hourly && !p.daily ? "sn-off" : ""}"><td><span class="shf">${ic("folder", "sm")}<span data-noi18n>${rel(d)}</span></span></td><td>${polTxt(p)}</td>
+        <td class="num">${n.length ? `${n.length} <span class="muted">· ${bytes(n.reduce((a, x) => a + x.used, 0))}</span>` : `<span class="muted">–</span>`}</td>
+        <td class="num"><span class="sn-in"><input type="number" min="0" max="168" data-h="${esc(d)}" value="${p.hourly || 0}"><i>h</i></span></td>
+        <td class="num"><span class="sn-in"><input type="number" min="0" max="365" data-d="${esc(d)}" value="${p.daily || 0}"><i>${tr("dní", "days")}</i></span></td>
+        <td class="actions"><button class="btn sm" data-pol="${esc(d)}">Uložit</button></td></tr>`; }).join("")).join("") || `<tr><td colspan="6" class="empty">Žádné složky.</td></tr>`}
       </tbody></table></div><p class="muted">0 = vypnuto. Např. 24 hodinových + 14 denních = poslední den po hodinách a dva týdny po dnech.</p></div>
-    <div class="card block"><div class="card-head"><h2>Seznam snapshotů</h2><span class="muted">${s.snapshots.length} celkem</span></div>
-      <div class="table-wrap"><table><thead><tr><th>Složka</th><th>Snapshot</th><th>Typ</th><th>Vytvořen</th><th class="num">Zabírá</th><th></th></tr></thead><tbody>
-      ${s.snapshots.map(x => `<tr><td>${esc(DL(x.dataset))}</td><td class="muted">${esc(x.snap)}</td><td><span class="badge ${typeCz[x.type][1]}">${typeCz[x.type][0]}</span></td>
-        <td>${dt(x.created)}</td><td class="num">${bytes(x.used)}</td>
-        <td class="actions"><button class="btn sm" data-browse="${esc(x.name)}">Procházet a obnovit…</button><button class="btn sm" data-rb="${esc(x.name)}">Vrátit celou složku…</button><button class="btn sm danger" data-del="${esc(x.name)}">Smazat</button></td></tr>`).join("")
-      || `<tr><td colspan="6" class="empty">${emptyArt("history", "Zatím žádné snapshoty.")}</td></tr>`}
+    <div class="card block"><div class="card-head"><h2>Seznam snapshotů</h2><span class="muted">${s.snapshots.length} celkem · ${bytes(s.snapshots.reduce((a, x) => a + x.used, 0))}</span></div>
+      <div class="table-wrap"><table class="sn-list"><thead><tr><th>Vytvořen</th><th>Typ</th><th>Snapshot</th><th class="num">Zabírá</th><th></th></tr></thead><tbody>
+      ${snDs.map(d => { const l = snapsOf(d).sort((a, b) => b.created - a.created);
+        return grpHead(DL(d), `${tr(czN(l.length, "snapshot", "snapshoty", "snapshotů"), `${l.length} ${l.length === 1 ? "snapshot" : "snapshots"}`)} · ${bytes(l.reduce((a, x) => a + x.used, 0))}`, 5, "folder")
+          + l.map(snRow).join("")
+          + (l.length > SN_SHOW ? `<tr class="sn-tog"><td colspan="5"><button class="btn sm ghost" data-sntog="${esc(d)}" data-n="${l.length - SN_SHOW}">${tr(`Zobrazit další (${l.length - SN_SHOW})`, `Show more (${l.length - SN_SHOW})`)}</button></td></tr>` : ""); }).join("")
+      || `<tr><td colspan="5" class="empty">${emptyArt("history", "Zatím žádné snapshoty.")}</td></tr>`}
       </tbody></table></div></div>
     ${LANG === "en" ? HELP_SNAPS_EN : HELP_SNAPS}`;
+  $$("[data-sntog]").forEach(b => b.onclick = () => { const rows = $$(`.sn-more[data-sng="${CSS.escape(b.dataset.sntog)}"]`), open = rows[0].classList.contains("hidden");
+    rows.forEach(r => r.classList.toggle("hidden", !open)); b.textContent = open ? tr("Skrýt starší", "Hide older") : tr(`Zobrazit další (${b.dataset.n})`, `Show more (${b.dataset.n})`); });
   findBox($("#snapFind"), { datasets: s.datasets, src: ["snap"] });
   $("#snapNow")?.addEventListener("click", () => act(() => api("/api/snapshots", { method: "POST", body: { dataset: $("#snapDs").value } }), "Snapshot vytvořen"));
   $$("[data-pol]").forEach(b => b.onclick = () => { const d = b.dataset.pol;

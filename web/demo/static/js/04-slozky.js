@@ -116,14 +116,26 @@ pages.datasets = async () => {
   main().innerHTML = `
     <div class="row"><div><h1>Složky (datasety)</h1><p class="sub">Každá složka má vlastní místo, snapshoty a sdílení v síti</p></div><span class="spacer"></span>
       <button class="btn primary" id="newDs" ${ds.length ? "" : "disabled"}>+ Nová složka</button></div>
-    <div class="card"><div class="table-wrap"><table><thead><tr><th>Název</th><th class="num">Využito</th><th class="num">Volno</th><th class="num">Kvóta</th><th>Sdílení</th><th>Snapshoty</th><th></th></tr></thead><tbody>
-    ${ds.map(d => `<tr><td>${d.root ? "<b>" + esc(DL(d.name)) + "</b> <span class='badge'>pool</span>" : esc(DL(d.name))}${d.enc ? (d.locked && d.enc_root ? ` <span class="badge warn" title="Šifrovaná složka je zamčená – data nejdou číst ani sdílet, dokud ji neodemkneš">${ic("lock","sm")}<span>zamčená</span></span>`
-        : ` <span class="badge info" title="${d.enc_root ? (d.auto ? "Šifrovaná – po startu NASu se odemyká sama" : "Šifrovaná – po startu NASu ji odemkni heslem") : "Šifrovaná (je uvnitř šifrované složky)"}">${ic("lock","sm")}<span>šifrovaná</span></span>`) : ""}${d.backup ? ` <span class="badge info" title="Sem se ukládá záloha – soubory neměň, další záloha by je přepsala">záloha „${esc(d.backup)}“</span>` : ""}</td>
-      <td class="num">${bytes(d.used)}</td><td class="num">${bytes(d.avail)}</td><td class="num">${d.quota ? bytes(d.quota) : "–"}</td>
-      <td>${d.backup ? "" : shOf(d.name).length ? shOf(d.name).map(n => `<span class="badge info" data-noi18n>${esc(n)}</span>`).join(" ") : d.root ? `<span class="muted">–</span>` : `<a class="muted" href="#shares">nesdílená</a>`}</td>
-      <td>${d.backup || d.root && !snapOf(d.name) ? `<span class="muted">–</span>` : snapOf(d.name) ? `<span class="badge ok">automaticky</span>` : `<a class="badge warn" href="#snapshots" title="Bez snapshotů nejde vrátit smazané nebo přepsané soubory">vypnuté</a>`}</td>
-      <td class="actions">${d.enc_root ? (d.locked ? `<button class="btn sm primary" data-unlock="${esc(d.name)}">Odemknout…</button>` : `<button class="btn sm" data-lock="${esc(d.name)}">Zamknout</button>`) : ""}<button class="btn sm" data-edit="${esc(d.name)}">Upravit</button>${d.root ? "" : `<button class="btn sm danger" data-del="${esc(d.name)}">Smazat</button>`}</td></tr>`).join("")
-      || `<tr><td colspan="7" class="empty">${emptyArt("folder", "Žádné složky – nejdřív vytvoř pool v Úložišti.")}</td></tr>`}
+    <div class="card ds-card"><div class="table-wrap"><table class="ds-table"><thead><tr><th>Název</th><th class="num">Využito</th><th class="num">Kvóta</th><th>Sdílení</th><th>Snapshoty</th><th></th></tr></thead><tbody>
+    ${ds.map(d => {
+      const encB = d.enc ? (d.locked && d.enc_root ? ` <span class="badge warn" title="Šifrovaná složka je zamčená – data nejdou číst ani sdílet, dokud ji neodemkneš">${ic("lock","sm")}<span>zamčená</span></span>`
+        : ` <span class="badge info" title="${d.enc_root ? (d.auto ? "Šifrovaná – po startu NASu se odemyká sama" : "Šifrovaná – po startu NASu ji odemkni heslem") : "Šifrovaná (je uvnitř šifrované složky)"}">${ic("lock","sm")}<span>šifrovaná</span></span>`) : "";
+      const acts = `<td class="actions">${d.enc_root ? (d.locked ? `<button class="btn sm primary" data-unlock="${esc(d.name)}">Odemknout…</button>` : `<button class="btn sm" data-lock="${esc(d.name)}">Zamknout</button>`) : ""}<button class="btn sm" data-edit="${esc(d.name)}">Upravit</button>${d.root ? "" : `<button class="btn sm danger" data-del="${esc(d.name)}">Smazat</button>`}</td>`;
+      if (d.root) {                                     // záhlaví poolu: zaplnění a volné místo jednou pro všechny jeho složky
+        const tot = (d.used || 0) + (d.avail || 0), pct = tot ? Math.round(d.used / tot * 100) : 0;
+        return `<tr class="ds-pool"><td colspan="5"><div class="dsp"><span class="dsp-ic">${ic("storage", "sm")}</span><b>${esc(DL(d.name))}</b><span class="badge">pool</span>${encB}
+          <div class="dsp-cap">${pctBar(pct)}<span data-noi18n>${tr(`využito <b>${bytes(d.used)}</b> · volno <b>${bytes(d.avail)}</b> z ${bytes(tot)}`, `used <b>${bytes(d.used)}</b> · free <b>${bytes(d.avail)}</b> of ${bytes(tot)}`)}</span></div></div></td>${acts}</tr>`;
+      }
+      const parts = d.name.split("/"), depth = parts.length - 1, pool = ds.find(x => x.root && x.name === parts[0]) || {};
+      const qp = d.quota ? Math.round(d.used / d.quota * 100) : 0, sp = pool.used ? Math.max(1, Math.round(d.used / pool.used * 100)) : 0;
+      return `<tr class="ds-row"><td><div class="dsn" style="--dep:${depth - 1}"><span class="dsn-ic">${ic("folder", "sm")}</span><span class="dsn-t" data-noi18n>${esc(parts[parts.length - 1])}</span>${encB}${d.backup ? ` <span class="badge info" title="Sem se ukládá záloha – soubory neměň, další záloha by je přepsala">záloha „${esc(d.backup)}“</span>` : ""}</div></td>
+      <td class="num"><div class="dsu"><span>${bytes(d.used)}</span>${d.quota ? pctBar(qp) : `<div class="bar soft" title="${tr(`${sp} % z využitého místa poolu`, `${sp} % of the pool's used space`)}"><span style="width:${sp}%"></span></div>`}</div></td>
+      <td class="num">${d.quota ? `<b>${bytes(d.quota)}</b><div class="dsq ${qp >= 95 ? "t-hot" : qp >= 80 ? "t-warm" : "muted"}">${tr(`volno ${bytes(d.avail)}`, `${bytes(d.avail)} free`)}</div>` : `<span class="muted">–</span>`}</td>
+      <td>${d.backup ? "" : shOf(d.name).length ? shOf(d.name).map(n => `<span class="badge info" data-noi18n>${esc(n)}</span>`).join(" ") : `<a class="muted" href="#shares">nesdílená</a>`}</td>
+      <td>${d.backup ? `<span class="muted">–</span>` : snapOf(d.name) ? `<span class="badge ok">automaticky</span>` : `<a class="badge warn" href="#snapshots" title="Bez snapshotů nejde vrátit smazané nebo přepsané soubory">vypnuté</a>`}</td>
+      ${acts}</tr>`;
+    }).join("")
+      || `<tr><td colspan="6" class="empty">${emptyArt("folder", "Žádné složky – nejdřív vytvoř pool v Úložišti.")}</td></tr>`}
     </tbody></table></div></div>`;
   $("#newDs").onclick = () => dsDialog(ds);
   $$("[data-unlock]").forEach(b => b.onclick = () => encUnlockDialog(b.dataset.unlock));
@@ -149,7 +161,7 @@ function dsDialog(all, d) {
     <details class="full d-adv"><summary class="muted">Pokročilé</summary><label style="margin-top:8px">Komprese<select id="dComp">${comp(d ? d.compression : "lz4")}</select></label></details>
     ${d ? (d.enc_root ? `<div class="full enc-box"><b>${ic("lock", "sm")} Šifrování</b>
         <label class="check"><input type="checkbox" id="dAuto" ${d.auto ? "checked" : ""}> <span class="ck"><span>Odemykat automaticky po startu NASu</span><small class="hint">Pohodlné – heslo se uloží v systému NASu. Chrání pak jen při krádeži samotných datových disků, ne celého NASu.</small></span></label>
-        <label class="d-autopw">Heslo složky (pro zapnutí automatického odemykání)<input type="password" id="dAutoPw" autocomplete="off"></label>
+        <label class="d-autopw">Heslo složky (pro zapnutí automatického odemykání)<input type="password" id="dAutoPw" autocomplete="new-password"></label>
         <button class="btn sm" type="button" id="dChPw">Změnit heslo…</button></div>` : "")
       : `<label class="check full"><input type="checkbox" id="dEnc"> <span class="ck"><span>Šifrovat</span><small class="hint">Data jsou na discích zašifrovaná – bez hesla je nikdo nepřečte (krádež NASu, vyřazený disk, záloha u rodiny). Zapomenuté heslo = data jsou ztracená.</small></span></label>
         <p class="muted full d-encpar" style="margin:0">Umístění je šifrované – nová složka v něm bude šifrovaná sama (stejným heslem).</p>
@@ -208,7 +220,7 @@ function encRecoveryDialog(name, pw) {
 }
 function encUnlockDialog(name) {
   const box = modal(`<h2 data-noi18n>${ic("unlock", "sm")} ${LANG === "en" ? "Unlock" : "Odemknout"} ${esc(DL(name))}</h2>
-    <label>Heslo složky<input type="password" id="euPw" autocomplete="off"></label>
+    <label>Heslo složky<input type="password" id="euPw" autocomplete="new-password"></label>
     <div class="err" id="euErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="euOk">Odemknout</button></div>`);
   box.querySelector("[data-x]").onclick = closeModal;
   const go = async () => { const ok = $("#euOk"); ok.disabled = true;
@@ -218,7 +230,7 @@ function encUnlockDialog(name) {
 }
 function encPasswordDialog(name) {
   const box = modal(`<h2 data-noi18n>${LANG === "en" ? "Change password" : "Změnit heslo"} – ${esc(DL(name))}</h2>
-    <label>Současné heslo<input type="password" id="epOld" autocomplete="off"></label>
+    <label>Současné heslo<input type="password" id="epOld" autocomplete="new-password"></label>
     <label style="margin-top:10px">Nové heslo (aspoň 8 znaků)<input type="password" id="epNew" autocomplete="new-password"></label>
     <label style="margin-top:10px">Nové heslo znovu<input type="password" id="epNew2" autocomplete="new-password"></label>
     <div class="err" id="epErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="epOk">Změnit heslo</button></div>`);
@@ -233,24 +245,35 @@ function encPasswordDialog(name) {
 }
 
 // ------------------------------------------------------------ Sdílené složky
+// sdílení seskupená podle poolu (pořadí poolů jako na stránce Složky), uvnitř podle abecedy
+function shGroups(shares, ds) {
+  const poolOf = x => String(x.dataset || x.path.replace(/^\//, "")).split("/")[0];
+  const order = ds.filter(d => d.root).map(d => d.name), gs = [];
+  shares.forEach(x => { const p = poolOf(x); let g = gs.find(y => y.pool === p); if (!g) gs.push(g = { pool: p, items: [] }); g.items.push(x); });
+  gs.forEach(g => g.items.sort((a, b) => a.name.localeCompare(b.name, "cs", { sensitivity: "base" })));
+  return gs.sort((a, b) => (order.indexOf(a.pool) + 1 || 999) - (order.indexOf(b.pool) + 1 || 999));
+}
 pages.shares = async () => {
   const [s, ds] = await Promise.all([api("/api/shares"), api("/api/datasets")]);
   NFS_DEFAULT = s.nfs_default || NFS_DEFAULT;                 // síť, ve které NAS je
   const ip = hostIP || location.hostname;
+  // adresa pro připojení s tlačítkem Kopírovat (stejně jako u FTP); popisek = pro jaký systém
+  const shCp = (v, os) => `<div class="sh-cp"><span class="sh-os">${os}</span><code data-noi18n>${esc(v)}</code><button type="button" class="btn sm ghost" data-shcopy="${esc(v)}" title="${tr("Kopírovat", "Copy")}">⧉</button></div>`;
   main().innerHTML = `
     <div class="row"><div><h1>Sdílené složky</h1><p class="sub">Přístup ze sítě přes SMB (Windows, Linux, Mac, telefon) a NFS (Linux)</p></div><span class="spacer"></span>
       <button class="btn primary" id="newShare" ${ds.length ? "" : "disabled"}>+ Nové sdílení</button></div>
     ${s.smb_password_set || s.users.some(u => u !== s.smb_user) ? "" : `<div class="notice">Uživatel SMB <b>${esc(s.smb_user)}</b> ještě nemá heslo – bez něj se ke sdílení (kromě veřejného) nepřipojíš. <button class="btn sm" id="smbPw2">Nastavit heslo</button></div>`}
     <div class="card"><div class="table-wrap"><table><thead><tr><th>Název</th><th>Složka</th><th>Protokoly</th><th>Přístup</th><th>Jak se připojit</th><th></th></tr></thead><tbody>
-    ${s.shares.map(x => `<tr><td><b>${esc(x.name)}</b><div class="muted">${esc(x.comment)}</div></td><td class="muted">${esc(x.path)}</td>
+    ${shGroups(s.shares, ds).map(g => `<tr class="sh-pool"><td colspan="6"><div class="dsp"><span class="dsp-ic">${ic("storage", "sm")}</span><b data-noi18n>${esc(PL(g.pool))}</b><span class="muted">${tr(czN(g.items.length, "sdílení", "sdílení", "sdílení"), `${g.items.length} ${g.items.length === 1 ? "share" : "shares"}`)}</span></div></td></tr>` + g.items.map(x => `<tr class="sh-row"><td><div class="shn"><span class="shn-ic${x.smb ? "" : " nfs"}">${ic("share", "sm")}</span><div><b data-noi18n>${esc(x.name)}</b>${x.comment ? `<div class="muted" data-noi18n>${esc(x.comment)}</div>` : ""}</div></div></td>
+      <td><span class="shf" title="${esc(x.path)}">${ic("folder", "sm")}<span data-noi18n>${(r => r.length ? esc(r.join(" › ")) : `<i>${tr("celý pool", "whole pool")}</i>`)(String(x.dataset || x.path.replace(/^\//, "")).split("/").slice(1))}</span></span></td>
       <td>${x.locked ? `<span class="badge warn" title="Šifrovaná složka je zamčená – sdílení funguje až po odemčení na stránce Složky">${ic("lock","sm")}<span>zamčeno</span></span> ` : ""}${x.smb ? "<span class='badge info'>SMB</span> " : ""}${x.nfs ? "<span class='badge info'>NFS</span>" : ""}${x.smb && x.timemachine ? ` <span class="badge info" title="Mac sem zálohuje přes Time Machine">Time Machine</span>` : ""}${x.dlna ? ` <span class="badge info" data-noi18n title="${tr("Televize a přehrávače v síti vidí tuto složku (DLNA)", "TVs and players in the network see this folder (DLNA)")}">${tr("TV (DLNA)", "TV (DLNA)")}</span>` : ""}${x.smb && x.trash ? ` <a class="badge" href="#trash" data-audit-link title="Koš je zapnutý – smazané soubory jdou obnovit">${ic("trash","sm")}<span>koš</span></a>` : ""}${x.smb && x.audit ? ` <a class="badge" href="#logs" data-audit-link title="Protokol změn je zapnutý – zobrazit v Logách systému">${ic("log","sm")}<span>protokol</span></a>` : ""}</td>
       <td>${x.readonly ? "<span class='badge'>jen čtení</span> " : "<span class='badge ok'>čtení i zápis</span> "}${!x.smb ? "" : x.guest ? "<span class='badge warn'>veřejné</span>"
         : x.access && x.access.mode === "custom" ? `<div class="acc-who">${[...Object.entries(x.access.groups || {}).map(([g, a]) => `<span class="acc-c grp" title="${LANG === "en" ? "group" : "skupina"}">${ic("users","sm")}<span data-noi18n>${esc(g)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.ad || {}).map(([k, a]) => `<span class="acc-c ${k.startsWith("@") ? "grp" : "usr"} dom" title="${k.startsWith("@") ? tr("skupina z domény", "domain group") : tr("uživatel z domény", "domain user")}">${ic(k.startsWith("@") ? "users" : "user", "sm")}<span data-noi18n>${esc(k.replace(/^@/, ""))}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.users).sort((a, b) => (b[0] === s.smb_user) - (a[0] === s.smb_user)).map(([u, a]) => `<span class="acc-c ${u === s.smb_user ? "main" : "usr"}" title="${u === s.smb_user ? (LANG === "en" ? "main NAS account" : "hlavní účet NASu") : (LANG === "en" ? "user" : "uživatel")}">${ic("user","sm")}<span data-noi18n>${esc(u)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`)].join("")}</div>`
           : `<div class="acc-who"><span class="acc-c usr">${ic("users","sm")}všichni uživatelé</span></div>`}${x.nfs ? `<div class="acc-who">${nfsWho(x.nfs_clients)}</div>` : ""}</td>
-      <td style="font-size:12.5px">${x.smb ? `<div><code>\\\\${esc(ip)}\\${esc(x.name)}</code></div><div><code>smb://${esc(ip)}/${esc(x.name)}</code></div>` : ""}${x.nfs ? `<div><code>${esc(ip)}:${esc(x.path)}</code></div>` : ""}</td>
-      <td class="actions"><button class="btn sm" data-edit="${esc(x.name)}">Upravit</button><button class="btn sm danger" data-del="${esc(x.name)}">${LANG === "en" ? "Stop sharing" : "Zrušit sdílení"}</button></td></tr>`).join("")
+      <td class="sh-addr">${x.smb ? shCp(`\\\\${ip}\\${x.name}`, "Windows") + shCp(`smb://${ip}/${x.name}`, "Mac / Linux") : ""}${x.nfs ? shCp(`${ip}:${x.path}`, "NFS") : ""}</td>
+      <td class="actions"><button class="btn sm" data-edit="${esc(x.name)}">Upravit</button><button class="btn sm danger" data-del="${esc(x.name)}">${LANG === "en" ? "Stop sharing" : "Zrušit sdílení"}</button></td></tr>`).join("")).join("")
       || `<tr><td colspan="6" class="empty">${emptyArt("share", "Zatím nic není sdílené.")}</td></tr>`}
     </tbody></table></div></div>
     <div class="card block" id="ftpCard" data-noi18n><div class="card-head"><h2>⇅ ${tr("FTP a SFTP", "FTP and SFTP")}</h2><span class="badge" id="ftpBadge">…</span></div><div id="ftpBody" class="muted">${tr("Načítám…", "Loading…")}</div></div>
@@ -274,6 +297,12 @@ pages.shares = async () => {
   };
   $("#smbPw")?.addEventListener("click", pw); $("#smbPw2")?.addEventListener("click", pw);
   $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares.map(x => x.dataset), s.ad_domain);
+  $$("[data-shcopy]").forEach(b => b.onclick = () => {
+    const v = b.dataset.shcopy, ok = () => toast(tr("Zkopírováno", "Copied") + ": " + v);
+    const old = () => { const t = document.createElement("textarea"); t.value = v; document.body.appendChild(t); t.select();
+      const r = document.execCommand("copy"); t.remove(); r ? ok() : toast(tr("Kopírování nejde – označ text ručně", "Copying failed – select the text manually"), true); };
+    navigator.clipboard ? navigator.clipboard.writeText(v).then(ok, old) : old();
+  });
   if ($("#dlnaCard")) dlnaCard();
   ftpCard(ip);
   $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups, null, s.ad_domain));

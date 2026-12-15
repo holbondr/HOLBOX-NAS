@@ -232,7 +232,7 @@ async function tgPage(t) {
         <ol class="tg-ol"><li>Naskenuj QR kód (nebo v Telegramu vyhledej <b>@BotFather</b>) a pošli mu <code>/newbot</code>.</li>
           <li>Zvol jméno bota (např. „Můj NAS“) a jeho uživatelské jméno končící na <b>bot</b> (např. <code>muj_nas_bot</code>).</li>
           <li>BotFather pošle <b>token</b> (vypadá jako <code>123456789:AAH…</code>) – vlož ho sem a ulož.</li></ol></div>
-      <div class="tg-inline"><input id="tgToken" type="password" autocomplete="off" placeholder="${t.has_token ? "nový token (- = odebrat bota)" : "123456789:AAH…"}">
+      <div class="tg-inline"><input id="tgToken" type="password" autocomplete="new-password" placeholder="${t.has_token ? "nový token (- = odebrat bota)" : "123456789:AAH…"}">
         <button class="btn primary" id="tgTokSave">Uložit token</button></div></div>`;
   const s2 = t.has_token ? `<div class="tg-guide ${t.chat_id ? "hidden" : ""}" id="tgGuide2">
       <div class="tg-qr-row">
@@ -305,7 +305,7 @@ async function mailPage(m) {
     ${prov === "other" ? `<div class="mail-srv"><label>SMTP server<input id="mSrv" value="${esc(m.server)}" placeholder="smtp.domena.cz"></label>
       <label>Port<input id="mPort" type="number" value="${esc(m.port)}"></label>
       <label>Šifrování<select id="mSec">${[["starttls", "STARTTLS (587)"], ["ssl", "SSL/TLS (465)"], ["none", "bez šifrování (25)"]].map(([k, n]) => `<option value="${k}" ${m.security === k ? "selected" : ""}>${n}</option>`).join("")}</select></label></div>` : ""}`;
-  const pwInput = `<div class="tg-inline"><input id="mPw" type="password" autocomplete="off" spellcheck="false" placeholder="${m.has_password ? "heslo uloženo – nové ho přepíše (- = odebrat)" : gmail ? "abcd efgh ijkl mnop" : "heslo ke schránce"}">
+  const pwInput = `<div class="tg-inline"><input id="mPw" type="password" autocomplete="new-password" spellcheck="false" placeholder="${m.has_password ? "heslo uloženo – nové ho přepíše (- = odebrat)" : gmail ? "abcd efgh ijkl mnop" : "heslo ke schránce"}">
       ${gmail ? `<button class="btn" id="mPaste" title="Vložit zkopírované heslo">📋 Vložit</button>` : ""}</div>
     ${gmail ? `<div class="pw-count" id="mPwCount"></div>` : ""}`;
   const s2 = gmail ? `<div class="tg-guide ${m.has_password ? "hidden" : ""}" id="mGuide">

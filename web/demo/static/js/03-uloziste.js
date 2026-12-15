@@ -162,7 +162,8 @@ pages.storage = async quiet => {
       <div class="plate"><div class="pl-top"><b class="t-bad">${bad ? "VADNÝ" : "CHYBÍ"}</b></div><span class="muted pl-sn" data-noi18n>${serialFit(n.serial || "")}</span></div>
       <span class="muted">${bad ? "vyměň za nový" : "odpojený"}</span>
       <button class="btn sm primary bay-rep" data-disk="replace" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" data-pos="${esc(n.pos || "")}" data-name="${esc([n.pos, n.serial].filter(Boolean).join(" · "))}">Vyměnit…</button></div>`; };
-  const POOLC = ["#3b82f6", "#a855f7", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4"];
+  // barva poolu (rámeček, čtvereček, páčka šuplíků) – bez zelené / oranžové / červené, ty patří stavu (OK / pozor / chyba)
+  const POOLC = ["#3b82f6", "#a855f7", "#06b6d4", "#ec4899", "#6366f1", "#2dd4bf"];
   const groupName = n => { const k = n.replace(/-\d+$/, "");
     return { raidz1: "RAIDZ1", raidz2: "RAIDZ2", raidz3: "RAIDZ3", mirror: "Mirror", spares: "Spare", logs: "Log (SLOG)", cache: "Cache (L2ARC)", special: "Special" }[k] || n; };
   const tolOf = v => { const k = v.name.replace(/-\d+$/, ""), n = v.children.length;

@@ -2,7 +2,7 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.10 (nevydáno)
+## 1.69.10 (15.12.2026)
 
 - Úložiště a disky: v rámečku poolu větší a tučnější název, tlačítka (Kontrola dat, Rozšířit…, ⋯) i údaj o zaplnění – lépe se čte.
 - Úložiště a disky: barvy rámečků dalších poolů už nejsou zelená a oranžová (ty patří stavu „v pořádku“ a „pozor“), ale tyrkysová, růžová, indigová a mořská – barva poolu se tak nesplete se stavem.
