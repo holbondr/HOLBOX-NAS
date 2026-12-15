@@ -1563,3 +1563,10 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .sh-cp .btn.sm { padding: 1px 7px; line-height: 1.4; opacity: .55; transition: opacity .15s; }
 .sh-row:hover .sh-cp .btn.sm, .sh-cp .btn.sm:focus-visible { opacity: 1; }
 @media (hover: none) { .sh-cp .btn.sm { opacity: 1; } }
+/* Sdílené složky seskupené podle poolu – záhlaví stejně jako na stránce Složky */
+table tr.sh-pool td { background: color-mix(in srgb, var(--accent) 7%, var(--panel2)); padding-top: 10px; padding-bottom: 10px; }
+table tbody tr.sh-pool:not(:first-child) td { border-top: 10px solid var(--panel); }
+tr.sh-pool .dsp { display: flex; align-items: center; gap: 10px; }
+tr.sh-pool .dsp > b { font-size: 15px; }
+tr.sh-pool .dsp-ic { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent2, var(--accent)); }
+tr.sh-pool .muted { font-size: 13px; }

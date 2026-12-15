@@ -8,6 +8,7 @@
 - Úložiště a disky: barvy rámečků dalších poolů už nejsou zelená a oranžová (ty patří stavu „v pořádku“ a „pozor“), ale tyrkysová, růžová, indigová a mořská – barva poolu se tak nesplete se stavem.
 - Složky: přehlednější stránka – každý pool má vlastní záhlaví se zaplněním a volným místem, složky jsou pod ním odsazené s ikonou (bez opakovaného názvu poolu) a u využitého místa je malý pruh: se kvótou ukazuje její zaplnění, bez kvóty podíl na poolu.
 - Sdílené složky: ikona sdílení u názvu (SMB modrá, jen NFS fialová), složka jako „Pool › složka“ místo technické cesty a u každé adresy pro připojení popisek systému (Windows, Mac / Linux, NFS) s tlačítkem Kopírovat.
+- Sdílené složky: sdílení jsou seskupená podle poolu (záhlaví s počtem sdílení, uvnitř podle abecedy), ve sloupci Složka už se pool neopakuje.
 
 ## 1.69.9 (15.12.2026)
 
