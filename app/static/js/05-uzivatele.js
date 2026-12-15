@@ -125,25 +125,43 @@ const typeCz = { rucni: ["ruční", "info"], hodinovy: ["hodinový", ""], denni:
 pages.snapshots = async () => {
   const s = await api("/api/snapshots");
   const sel = `<select id="snapDs">${s.datasets.map(d => `<option value="${esc(d)}">${esc(DL(d))}</option>`).join("")}</select>`;
+  const poolOrder = [...new Set(s.datasets.map(d => d.split("/")[0]))];
+  const byPool = list => poolOrder.map(p => ({ pool: p, items: list.filter(d => d.split("/")[0] === p) })).filter(g => g.items.length);
+  const rel = d => d.includes("/") ? esc(d.split("/").slice(1).join(" › ")) : `<i>${tr("celý pool", "whole pool")}</i>`;
+  const snapsOf = d => s.snapshots.filter(x => x.dataset === d);
+  const polTxt = p => !p.hourly && !p.daily ? `<span class="badge">${tr("vypnuto", "off")}</span>`
+    : `<span class="badge ok">${[p.hourly ? `${p.hourly} h` : "", p.daily ? tr(czN(p.daily, "den", "dny", "dní"), `${p.daily} ${p.daily === 1 ? "day" : "days"}`) : ""].filter(Boolean).join(" + ")}</span>`;
+  const grpHead = (txt, extra, cols, icon) => `<tr class="sh-pool"><td colspan="${cols}"><div class="dsp"><span class="dsp-ic">${ic(icon || "storage", "sm")}</span><b data-noi18n>${esc(txt)}</b><span class="muted">${extra}</span></div></td></tr>`;
+  const polDs = s.datasets.filter(d => d.includes("/") || s.policies[d] || !s.datasets.some(x => x.startsWith(d + "/")));
+  // seznam snapshotů seskupený podle složky; u každé nejnovější 3, ostatní po rozkliknutí
+  const SN_SHOW = 3, snDs = [...new Set(s.snapshots.map(x => x.dataset))].sort((a, b) => poolOrder.indexOf(a.split("/")[0]) - poolOrder.indexOf(b.split("/")[0]) || a.localeCompare(b, "cs"));
+  const snRow = (x, i) => `<tr class="sn-row${i >= SN_SHOW ? " sn-more hidden" : ""}" data-sng="${esc(x.dataset)}"><td><div class="sn-when"><b>${dt(x.created)}</b><span class="muted">${ago(x.created)}</span></div></td>
+        <td><span class="badge ${typeCz[x.type][1]}">${typeCz[x.type][0]}</span></td><td class="muted sn-name" data-noi18n title="${esc(x.name)}">${esc(x.snap)}</td><td class="num">${bytes(x.used)}</td>
+        <td class="actions"><button class="btn sm" data-browse="${esc(x.name)}">Procházet a obnovit…</button><button class="btn sm" data-rb="${esc(x.name)}">Vrátit celou složku…</button><button class="btn sm danger" data-del="${esc(x.name)}">Smazat</button></td></tr>`;
   main().innerHTML = `
     <div class="row"><div><h1>Snapshoty</h1><p class="sub">Okamžité „fotky“ složek – zabírají jen místo změněných dat</p></div><span class="spacer"></span>
-      ${s.datasets.length ? `<div class="row">${sel}<button class="btn primary" id="snapNow" style="white-space:nowrap">+ Snapshot teď</button></div>` : ""}</div>
+      ${s.datasets.length ? `<div class="sn-now">${sel}<button class="btn primary" id="snapNow" style="white-space:nowrap">+ Snapshot teď</button></div>` : ""}</div>
     <div class="card"><div class="card-head"><h2>Najít soubor ve snapshotech</h2><a class="muted" href="#obnova">${LANG === "en" ? "Also in the recycle bin and backups →" : "I v koši a zálohách →"}</a></div><div id="snapFind"></div></div>
     <div class="card"><div class="card-head"><h2>Automatické snapshoty</h2><span class="muted">kontrola každou hodinu</span></div>
-      <div class="table-wrap"><table><thead><tr><th>Složka</th><th class="num">Hodinové – ponechat</th><th class="num">Denní – ponechat</th><th></th></tr></thead><tbody>
-      ${s.datasets.filter(d => d.includes("/") || s.policies[d] || !s.datasets.some(x => x.startsWith(d + "/"))).map(d => { const p = s.policies[d] || {}; return `<tr><td>${esc(DL(d))}</td>
-        <td class="num"><input type="number" min="0" max="168" style="width:90px" data-h="${esc(d)}" value="${p.hourly || 0}"></td>
-        <td class="num"><input type="number" min="0" max="365" style="width:90px" data-d="${esc(d)}" value="${p.daily || 0}"></td>
-        <td class="actions"><button class="btn sm" data-pol="${esc(d)}">Uložit</button></td></tr>`; }).join("") || `<tr><td colspan="4" class="empty">Žádné složky.</td></tr>`}
+      <div class="table-wrap"><table class="sn-pol"><thead><tr><th>Složka</th><th>${tr("Nastaveno", "Setting")}</th><th class="num">${tr("Snapshotů", "Snapshots")}</th><th class="num">Hodinové – ponechat</th><th class="num">Denní – ponechat</th><th></th></tr></thead><tbody>
+      ${byPool(polDs).map(g => grpHead(PL(g.pool), tr(czN(g.items.length, "složka", "složky", "složek"), `${g.items.length} ${g.items.length === 1 ? "folder" : "folders"}`), 6) + g.items.map(d => { const p = s.policies[d] || {}, n = snapsOf(d);
+        return `<tr class="${!p.hourly && !p.daily ? "sn-off" : ""}"><td><span class="shf">${ic("folder", "sm")}<span data-noi18n>${rel(d)}</span></span></td><td>${polTxt(p)}</td>
+        <td class="num">${n.length ? `${n.length} <span class="muted">· ${bytes(n.reduce((a, x) => a + x.used, 0))}</span>` : `<span class="muted">–</span>`}</td>
+        <td class="num"><span class="sn-in"><input type="number" min="0" max="168" data-h="${esc(d)}" value="${p.hourly || 0}"><i>h</i></span></td>
+        <td class="num"><span class="sn-in"><input type="number" min="0" max="365" data-d="${esc(d)}" value="${p.daily || 0}"><i>${tr("dní", "days")}</i></span></td>
+        <td class="actions"><button class="btn sm" data-pol="${esc(d)}">Uložit</button></td></tr>`; }).join("")).join("") || `<tr><td colspan="6" class="empty">Žádné složky.</td></tr>`}
       </tbody></table></div><p class="muted">0 = vypnuto. Např. 24 hodinových + 14 denních = poslední den po hodinách a dva týdny po dnech.</p></div>
-    <div class="card block"><div class="card-head"><h2>Seznam snapshotů</h2><span class="muted">${s.snapshots.length} celkem</span></div>
-      <div class="table-wrap"><table><thead><tr><th>Složka</th><th>Snapshot</th><th>Typ</th><th>Vytvořen</th><th class="num">Zabírá</th><th></th></tr></thead><tbody>
-      ${s.snapshots.map(x => `<tr><td>${esc(DL(x.dataset))}</td><td class="muted">${esc(x.snap)}</td><td><span class="badge ${typeCz[x.type][1]}">${typeCz[x.type][0]}</span></td>
-        <td>${dt(x.created)}</td><td class="num">${bytes(x.used)}</td>
-        <td class="actions"><button class="btn sm" data-browse="${esc(x.name)}">Procházet a obnovit…</button><button class="btn sm" data-rb="${esc(x.name)}">Vrátit celou složku…</button><button class="btn sm danger" data-del="${esc(x.name)}">Smazat</button></td></tr>`).join("")
-      || `<tr><td colspan="6" class="empty">${emptyArt("history", "Zatím žádné snapshoty.")}</td></tr>`}
+    <div class="card block"><div class="card-head"><h2>Seznam snapshotů</h2><span class="muted">${s.snapshots.length} celkem · ${bytes(s.snapshots.reduce((a, x) => a + x.used, 0))}</span></div>
+      <div class="table-wrap"><table class="sn-list"><thead><tr><th>Vytvořen</th><th>Typ</th><th>Snapshot</th><th class="num">Zabírá</th><th></th></tr></thead><tbody>
+      ${snDs.map(d => { const l = snapsOf(d).sort((a, b) => b.created - a.created);
+        return grpHead(DL(d), `${tr(czN(l.length, "snapshot", "snapshoty", "snapshotů"), `${l.length} ${l.length === 1 ? "snapshot" : "snapshots"}`)} · ${bytes(l.reduce((a, x) => a + x.used, 0))}`, 5, "folder")
+          + l.map(snRow).join("")
+          + (l.length > SN_SHOW ? `<tr class="sn-tog"><td colspan="5"><button class="btn sm ghost" data-sntog="${esc(d)}" data-n="${l.length - SN_SHOW}">${tr(`Zobrazit další (${l.length - SN_SHOW})`, `Show more (${l.length - SN_SHOW})`)}</button></td></tr>` : ""); }).join("")
+      || `<tr><td colspan="5" class="empty">${emptyArt("history", "Zatím žádné snapshoty.")}</td></tr>`}
       </tbody></table></div></div>
     ${LANG === "en" ? HELP_SNAPS_EN : HELP_SNAPS}`;
+  $$("[data-sntog]").forEach(b => b.onclick = () => { const rows = $$(`.sn-more[data-sng="${CSS.escape(b.dataset.sntog)}"]`), open = rows[0].classList.contains("hidden");
+    rows.forEach(r => r.classList.toggle("hidden", !open)); b.textContent = open ? tr("Skrýt starší", "Hide older") : tr(`Zobrazit další (${b.dataset.n})`, `Show more (${b.dataset.n})`); });
   findBox($("#snapFind"), { datasets: s.datasets, src: ["snap"] });
   $("#snapNow")?.addEventListener("click", () => act(() => api("/api/snapshots", { method: "POST", body: { dataset: $("#snapDs").value } }), "Snapshot vytvořen"));
   $$("[data-pol]").forEach(b => b.onclick = () => { const d = b.dataset.pol;

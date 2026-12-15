@@ -10,6 +10,7 @@
 - Sdílené složky: ikona sdílení u názvu (SMB modrá, jen NFS fialová), složka jako „Pool › složka“ místo technické cesty a u každé adresy pro připojení popisek systému (Windows, Mac / Linux, NFS) s tlačítkem Kopírovat.
 - Sdílené složky: sdílení jsou seskupená podle poolu (záhlaví s počtem sdílení, uvnitř podle abecedy), ve sloupci Složka už se pool neopakuje.
 - Uživatelé: avatar s iniciálami (zakázaný uživatel šedý), štítek „hlavní účet“, místo ve složkách bez kvóty shrnuté do jednoho řádku s rozpisem po rozkliknutí a členové skupin jako štítky s avatarem.
+- Snapshoty: nastavení i seznam seskupené podle poolů a složek; u každé složky vidíš, jak je nastavená, kolik má snapshotů a kolik zabírají; v seznamu tři nejnovější a starší po rozkliknutí, u data „před X h“.
 
 ## 1.69.9 (15.12.2026)
 

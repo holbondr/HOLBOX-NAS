@@ -10,6 +10,7 @@
 - Shared folders: a share icon next to the name (SMB blue, NFS-only purple), the folder shown as “Pool › folder” instead of a technical path, and each connection address labelled with its system (Windows, Mac / Linux, NFS) with a Copy button.
 - Shared folders: shares are grouped by pool (a header with the number of shares, alphabetical inside), the Folder column no longer repeats the pool.
 - Users: an avatar with initials (a disabled user is grey), a “main account” label, space in folders without a quota summed up in one line with a breakdown on click, and group members shown as labels with an avatar.
+- Snapshots: settings and list grouped by pool and folder; each folder shows its setting, how many snapshots it has and how much space they take; the list shows the three newest with older ones on click, and “X h ago” next to the date.
 
 ## 1.69.9 (15.12.2026)
 
