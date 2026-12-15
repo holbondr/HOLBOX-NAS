@@ -4,7 +4,7 @@
 
 ## 1.69.12 (nevydáno)
 
-- Aplikace: běžící aplikaci otevřeš tlačítkem Otevřít přímo na dlaždici, dlaždice v řadě jsou stejně vysoké a paměť je rozdělená po aplikacích (každá svou barvou, zvlášť prostředí pro aplikace) s legendou a údajem, kolik zbývá pro NAS.
+- Aplikace: na dlaždici nainstalované aplikace jsou tlačítka Otevřít a Nastavení (u Home Assistantu rovnou jeho nastavení), dlaždice v řadě jsou stejně vysoké a paměť je rozdělená po aplikacích (každá svou barvou, zvlášť prostředí pro aplikace) s legendou a údajem, kolik zbývá pro NAS.
 
 ## 1.69.11 (15.12.2026)
 

@@ -52,7 +52,8 @@ function appsOverview(a) {
     const s = appState(a, k), i = APP_INFO[k];
     const x = k === "ha" ? (a.ha || {}) : (((a.catalog || {}).apps || {})[k] || {});
     const url = s.inst && !s.busy && x.url && (k === "ha" ? x.state === "active" && x.ha_ready !== false : x.running && x.ready !== false) ? x.url : "";
-    return `<div class="app-cell">${url ? `<a class="btn sm app-open" href="${esc(url)}" target="_blank" rel="noopener">${tr("Otevřít", "Open")} ↗</a>` : ""}<button class="app-tile ${s.inst ? "on" : ""}${url ? " has-open" : ""}" data-app-tile="${k}"><span class="app-logo">${APP_LOGO[k]}</span>
+    const acts = s.inst && !s.busy;                  // nainstalovaná: Otevřít (když běží) + Nastavení (= správa aplikace)
+    return `<div class="app-cell">${acts ? `<div class="app-acts">${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">${tr("Otevřít", "Open")} ↗</a>` : ""}<button type="button" class="btn sm" data-app-set="${k}">${ic("sliders", "sm")}${tr("Nastavení", "Settings")}</button></div>` : ""}<button class="app-tile ${s.inst ? "on" : ""}${acts ? " has-open" : ""}" data-app-tile="${k}"><span class="app-logo">${APP_LOGO[k]}</span>
       <span class="app-tt"><b>${esc(i.title)}</b>${s.inst ? `<span class="badge ${s.cls || ""}">${esc(s.txt)}</span>${s.update ? ` <span class="badge warn">${tr("nová verze", "new version")}</span>` : ""}${s.ram ? `<small>${tr("paměť", "memory")} ${ram(s.ram * 1048576)}</small>` : ""}`
         : `<small class="app-desc">${esc(LANG === "en" ? i.en : i.cs)}</small>`}</span></button></div>`;
   };
@@ -70,6 +71,8 @@ function appsOverview(a) {
       <div class="mem-leg">${parts.map((x, i) => `<span><i class="m${i % 4}"></i>${esc(x[0])} <b>${ram(x[1])}</b></span>`).join("")}<span><i class="mfree"></i>${tr("zbývá pro NAS", "left for the NAS")} <b>${ram(free)}</b></span></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">${tr("Immich a Syncthing běží ve společném prostředí s Dockerem (vlastní virtuální stroj, +1 GB paměti). Nic z toho se neinstaluje, dokud si aplikaci nevybereš.", "Immich and Syncthing run in a shared Docker environment (its own virtual machine, +1 GB memory). Nothing is installed until you pick an app.")}</p></div>`; })()}</div>`;
   $$("[data-app-tile]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appTile; render(); });
+  // Nastavení: u Home Assistantu rovnou jeho dialog nastavení, u ostatních stránka aplikace (nastavení je tam)
+  $$("[data-app-set]").forEach(b => b.onclick = () => { if (b.dataset.appSet === "ha" && typeof haSettings === "function") return haSettings(a); APP_VIEW = b.dataset.appSet; render(); });
 }
 
 // ------------------------------------------------------------ detail aplikace z katalogu

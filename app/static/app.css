@@ -1721,3 +1721,6 @@ td.sn-when .muted { font-size: 12px; }
 .mem-leg > span { display: inline-flex; align-items: center; gap: 7px; }
 .mem-leg b { color: var(--text); font-weight: 600; }
 .mem-leg i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.app-acts { position: absolute; left: 82px; bottom: 14px; z-index: 1; display: flex; gap: 6px; }
+.app-acts .btn.sm { display: inline-flex; align-items: center; gap: 5px; }
+.app-acts svg { width: 14px; height: 14px; }
