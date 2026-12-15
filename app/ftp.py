@@ -12,8 +12,8 @@ Pravidla jsou stejná jako u sdílení pro Windows (Samba):
   před zapnutím FTP si heslo musí nastavit znovu),
 - každý vidí jen sdílené složky, ke kterým má přístup, a zapisuje jen tam, kde má „čtení i zápis“
   (kořen je prázdná složka jen pro čtení, složky se do něj promítají modulem mod_vroot),
-- soubory patří účtu nas jako u Samby (force user); složky s kvótou na uživatele jsou přes FTP jen pro čtení
-  (kvóta ZFS počítá podle vlastníka souboru),
+- soubory patří účtu nas jako u Samby (force user); uživatel s kvótou se přihlásí pod vlastním účtem, aby se soubory
+  počítaly jemu (kvóta ZFS počítá podle vlastníka souboru),
 - zakázaný účet (i hlídačem ransomwaru) se nepřihlásí, počítač zablokovaný hlídačem se nepřipojí,
 - opakované špatné heslo → adresa na hodinu zablokovaná (mod_ban),
 - nešifrované FTP jen po výslovném povolení; SFTP na vlastním portu (22 patří správě systému přes SSH).
@@ -139,10 +139,19 @@ def our_users():
     return {p.pw_name for p in pwd.getpwall() if p.pw_gid == g.gr_gid} | set(g.gr_mem) | {SMB_USER}
 
 
-def owner_mode():
-    """Složky s kvótou na uživatele (soubor musí patřit uživateli) – přes FTP jen pro čtení (jako owner_mode_datasets)."""
+def own_users(acc):
+    """Uživatelé s kvótou ve složce, kam přes FTP zapisují → {jméno: uid}. Jejich soubory musí patřit jim (kvóta ZFS
+    počítá podle vlastníka); ostatní zapisují jako účet nas."""
     q_ = load_json(UQUOTA, {})
-    return {d for d, us in q_.items() if isinstance(us, dict) and any(v for v in us.values())} if isinstance(q_, dict) else set()
+    mnt, out = mounted(), {}
+    for d, us in q_.items() if isinstance(q_, dict) else ():
+        for u, v in us.items() if isinstance(us, dict) and d in mnt else ():
+            if v and u != SMB_USER and any(m == "rw" and p == mnt[d] for p, m in acc.get(u, {}).values()):
+                try:
+                    out[u] = pwd.getpwnam(u).pw_uid
+                except KeyError:
+                    pass
+    return out
 
 
 def mounted():
@@ -161,7 +170,7 @@ def access():
     gl = load_json(GROUPS, [])
     groups = {g["name"]: {m for m in g.get("members") or [] if m in users}
               for g in (gl if isinstance(gl, list) else []) if isinstance(g, dict) and isinstance(g.get("name"), str)}
-    mnt, owner = mounted(), owner_mode()
+    mnt = mounted()
     acc = {}
     for s in shares if isinstance(shares, list) else []:
         if not isinstance(s, dict) or not s.get("smb"):
@@ -169,7 +178,7 @@ def access():
         name, d = str(s.get("name", "")), str(s.get("dataset", ""))
         if not NAME_RE.match(name) or name.startswith(".") or d not in mnt:
             continue
-        ro = bool(s.get("readonly")) or d in owner
+        ro = bool(s.get("readonly"))
         a = s.get("access") or {}
         if s.get("guest") or a.get("mode") != "custom":
             sel = {u: "rw" for u in users}
@@ -229,7 +238,8 @@ def blocked_ips():
 
 
 def gen():
-    """Vygeneruje konfiguraci, účty a skupiny. Vrací (změněno, {uživatel: [složky]}, [uživatelé bez hesla])."""
+    """Vygeneruje konfiguraci, účty a skupiny. Vrací (změněno, {uživatel: [složky]}, [uživatelé bez hesla],
+    [uživatelé přihlášení pod vlastním účtem])."""
     st = settings()
     acc = access()
     flags = smb_flags()
@@ -252,8 +262,9 @@ def gen():
         p = os.path.join(ROOTDIR, f)
         if os.path.isdir(p) and not os.path.islink(p) and not os.listdir(p):
             os.rmdir(p)
-    # všichni jako účet nas (soubory jako ze Samby), skupiny nas + archa-users (složky s kvótou: setgid archa-users)
-    pw_text = "".join(f"{u}:{h}:{nas.pw_uid}:{nas.pw_gid}::{ROOTDIR}:/bin/false\n" for u, h in ok.items())
+    # účet nas (soubory jako ze Samby), kdo má kvótu, pod vlastním účtem; všichni skupiny nas + archa-users
+    own = {u: i for u, i in own_users(acc).items() if u in ok}
+    pw_text = "".join(f"{u}:{h}:{own.get(u, nas.pw_uid)}:{ugid if u in own else nas.pw_gid}::{ROOTDIR}:/bin/false\n" for u, h in ok.items())
     members = ",".join(ok)
     gr_text = f"{SMB_USER}:x:{nas.pw_gid}:{members}\n{SMB_GROUP}:x:{ugid}:{members}\n"
     deny = blocked_ips()
@@ -316,12 +327,12 @@ def gen():
     if st["sftp"]:
         lines += [f"<VirtualHost 0.0.0.0>", f"  Port {st['sftp_port']}", "  SFTPEngine on",
                   *[f"  SFTPHostKey {k}" for k in hostkeys()], "  SFTPAuthMethods password",
-                  "  SFTPOptions IgnoreSFTPSetPerms IgnoreSFTPSetOwners", "  SFTPCompression delayed",
+                  "  SFTPOptions IgnoreSFTPSetPerms IgnoreSFTPSetOwners IgnoreSFTPUploadPerms", "  SFTPCompression delayed",
                   "  MaxLoginAttempts 1", "</VirtualHost>"]
     changed = write(PASSWD, pw_text, 0o600)
     changed |= write(GROUPF, gr_text, 0o644)
     changed |= write(CONF, "\n".join(lines) + "\n", 0o644)
-    return changed, {u: sorted(acc[u]) for u in ok}, sorted(nopw)
+    return changed, {u: sorted(acc[u]) for u in ok}, sorted(nopw), sorted(own)
 
 
 PENDING = "/var/lib/archa-nas/ftp.pending"          # změna během běhu – zapíše pomocník
@@ -341,7 +352,7 @@ def apply(restart=False):
             apt_install()
         old = load_json(STATE, {})
         old_acc, old_deny = old.get("users") or {}, old.get("deny") or []
-        changed, users, nopw = gen()
+        changed, users, nopw, own = gen()
         r = subprocess.run(["proftpd", "-t", "-c", CONF], capture_output=True, text=True, env=ENV)
         if r.returncode:
             raise RuntimeError("chyba v nastavení FTP: " + (r.stderr or r.stdout).strip()[-200:])
@@ -350,6 +361,7 @@ def apply(restart=False):
         # nebo hlídač zablokoval další počítač → restart (odpojí i jeho otevřená spojení)
         deny = blocked_ips()
         lost = any(set(v) - set(users.get(u, [])) for u, v in old_acc.items() if isinstance(v, list)) or bool(set(deny) - set(old_deny))
+        lost = lost or own != (old.get("own") or [])      # přibyla / zrušila se kvóta: spojení pod starým účtem odpojit
         active = sh("systemctl", "is-active", UNIT, check=False).strip() == "active"
         if not active or lost or restart:
             sh("systemctl", "restart", UNIT)
@@ -357,7 +369,7 @@ def apply(restart=False):
             sh("systemctl", "reload", UNIT)
         tls_ok = tls_lines() is not None
         save_state(enabled=True, busy=False, error="" if tls_ok or not st["ftp"] else "chybí certifikát HTTPS – FTP neběží",
-                   users=users, nopw=nopw, deny=deny)
+                   users=users, nopw=nopw, deny=deny, own=own)
         return 0
     except Exception as e:
         save_state(enabled=True, busy=False, error=str(e)[:300])

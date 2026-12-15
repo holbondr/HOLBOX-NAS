@@ -471,7 +471,10 @@ def op_ftp(q):
         need(r["rc"] == 0, (r["err"] or "stav FTP").strip()[-300:])
         return {"rc": 0, "status": json.loads(r["out"])}
     if cmd == "apply":
-        ftp_kick(force=True)
+        if owner_mode_datasets():                  # uživatelé s kvótou: i práva složek (ftp_shared_datasets)
+            op_apply_shares({})                    # nastaví i FTP
+        else:
+            ftp_kick(force=True)
         return {"rc": 0}
     raise Deny("neznámý příkaz")
 
@@ -814,6 +817,21 @@ def owner_mode_datasets():
     return {d for d, us in q.items() if isinstance(us, dict) and any(v for v in us.values())} if isinstance(q, dict) else set()
 
 
+def ftp_shared_datasets(owner):
+    """Složky bez kvóty, kam přes FTP/SFTP zapisuje uživatel s kvótou jinde: přihlašuje se pod vlastním účtem (ftp.py,
+    own_users), takže i tady musí mít společná skupina právo zápisu. Soubory ze sdílení dál patří účtu nas."""
+    if not (ftp_wanted() and owner):
+        return set()
+    try:
+        import ftp
+        acc = ftp.access()
+        paths = {p for u in ftp.own_users(acc) for p, m in acc[u].values() if m == "rw"}
+        return {d for d, p in ftp.mounted().items() if p in paths} - owner
+    except Exception as e:  # noqa – FTP nesmí shodit sdílení
+        print("ftp_shared_datasets:", e, file=sys.stderr, flush=True)
+        return set()
+
+
 def op_snap_unmount(q):
     """Před odpojením / smazáním poolu: odpojit jeho automaticky připojené snapshoty (.zfs/snapshot/… – připojí je
     třeba Samba kvůli „Předchozím verzím“ ve Windows); ZFS by je pustil až po několika minutách a pool by byl „busy“."""
@@ -836,6 +854,8 @@ def op_apply_shares(q):
     users = our_users()
     groups = group_members()
     owner = owner_mode_datasets()
+    shared = ftp_shared_datasets(owner)
+    grouped = owner | shared
     uid, gid = pwd.getpwnam(SMB_USER).pw_uid, pwd.getpwnam(SMB_USER).pw_gid
     ugid = grp.getgrnam(SMB_GROUP).gr_gid
     smb = ["# Generuje Holbox NAS – neupravovat ručně", ""]
@@ -887,8 +907,10 @@ def op_apply_shares(q):
                          "   write list = " + " ".join(sorted(rw))]
             # složka s kvótou na uživatele: soubor patří přihlášenému uživateli (kvóta ZFS počítá podle vlastníka),
             # ostatní k němu mají přístup přes společnou skupinu; jinak (a u veřejné) vše pod účtem nas
-            who = [f"   force group = {SMB_GROUP}", "   create mask = 0664", "   force create mode = 0660",
-                   "   directory mask = 2775", "   force directory mode = 2770"] if d in owner and not s.get("guest") else [f"   force user = {SMB_USER}"]
+            who = [] if d in owner and not s.get("guest") else [f"   force user = {SMB_USER}"]
+            if not who or d in shared:
+                who += [f"   force group = {SMB_GROUP}", "   create mask = 0664", "   force create mode = 0660",
+                        "   directory mask = 2775", "   force directory mode = 2770"]
             smb += [f"[{name}]", f"   path = {path}", f"   comment = {comment}", *lines, *who,
                     "   browseable = yes", *smb_vfs(s, fruit), *tm_smb(s),
                     "   shadow:snapdir = .zfs/snapshot",
@@ -898,10 +920,11 @@ def op_apply_shares(q):
             clients = str(s.get("nfs_clients") or lan_subnet())
             if not re.match(r"^[0-9./*a-zA-Z-]+\Z", clients):
                 clients = lan_subnet()
-            nfs.append(f"{path} {clients}({'ro' if ro else 'rw'},sync,no_subtree_check,all_squash,anonuid={uid},anongid={ugid if d in owner else gid})")
+            nfs.append(f"{path} {clients}({'ro' if ro else 'rw'},sync,no_subtree_check,all_squash,anonuid={uid},anongid={ugid if d in grouped else gid})")
     try:                                            # složka bez kvót: zapomenout převod (při nové kvótě proběhne znovu)
         for f in os.listdir(OWNER_STATE):
-            if not f.endswith(".running") and f.replace("%", "/") not in owner:
+            d = f.replace("%", "/")
+            if not f.endswith(".running") and d not in grouped and (d in mnt or d not in ds):
                 os.remove(os.path.join(OWNER_STATE, f))
     except OSError:
         pass
@@ -929,7 +952,11 @@ def op_apply_shares(q):
     sh(["exportfs", "-ra"])
     dlna_kick(shares)
     ftp_kick(restart=bool(q.get("skip_pool")))
-    child_perms(shares, ds, owner)
+    child_perms(shares, ds, grouped)
+    if any(not os.path.exists(os.path.join(OWNER_STATE, d.replace("/", "%"))) for d in shared) and not unit_busy("archa-ftpperms"):
+        # samostatná úloha (ne vlákno): apply_shares volá i instalace balíčku v krátkém procesu
+        sh(["systemd-run", "--unit=archa-ftpperms", "--collect", "--quiet", f"--working-directory={APP}",
+            "/usr/bin/python3", "-c", "import helper; helper.ftp_shared_prepare()"])
     try:
         trash_links()
     except Exception as e:  # noqa – koš nesmí shodit uložení sdílení
@@ -1001,7 +1028,8 @@ def op_share_perms(q):
     ds = datasets()
     need(d in ds and ds[d].startswith("/") and ds[d] != "/" and os.path.isdir(ds[d]), "neznámá složka")
     need(mounted_dir(ds[d]), "složka není připojená")
-    if d in owner_mode_datasets():               # skupina uživatelů + setgid: nové soubory dědí skupinu
+    owner = owner_mode_datasets()
+    if d in owner | ftp_shared_datasets(owner):  # skupina uživatelů + setgid: nové soubory dědí skupinu
         os.chown(ds[d], pwd.getpwnam(SMB_USER).pw_uid, grp.getgrnam(SMB_GROUP).gr_gid)
         os.chmod(ds[d], 0o2775)
     else:
@@ -1090,6 +1118,24 @@ def owner_migrate(d, path):
                 os.remove(mark + ".running")
             except OSError:
                 pass
+
+
+def ftp_shared_prepare():
+    """Úloha archa-ftpperms: převede složky z ftp_shared_datasets, které ještě převedené nejsou (každou jednou)."""
+    os.makedirs(OWNER_STATE, mode=0o755, exist_ok=True)
+    seen = set()
+    while True:
+        ds = datasets()
+        todo = [d for d in sorted(ftp_shared_datasets(owner_mode_datasets())) if d not in seen and d in ds
+                and not os.path.exists(os.path.join(OWNER_STATE, d.replace("/", "%")))]
+        if not todo:
+            return
+        seen.add(todo[0])
+        try:
+            op_share_perms({"dataset": todo[0]})
+            owner_migrate(todo[0], ds[todo[0]])
+        except Exception as e:  # noqa – další složky převést i tak
+            print("ftp_shared_prepare:", todo[0], e, file=sys.stderr, flush=True)
 
 
 def op_owner_prepare(q):

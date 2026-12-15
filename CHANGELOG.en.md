@@ -2,6 +2,11 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.69.5 (15 Dec 2026)
+
+- FTP and SFTP: folders where a user has a quota can be written to over FTP and SFTP again (previously they were read-only for everyone). Files uploaded by a user with a quota count towards it just like in Windows, and once it is used up Holbox refuses further files.
+- Ransomware guard: restore after an attack no longer deletes new files that the user uploaded shortly before the attack and that were not in a snapshot yet (both Windows sharing and FTP). It only removes ransom notes and encrypted copies of files whose original was put back. Other new files stay in place and Holbox reports how many there are.
+
 ## 1.69.4 (14 Dec 2026)
 
 - Syncthing: the ransomware guard's bait files and the share's recycle bin are not synced to paired devices – Holbox sets them as default ignored files, so every newly added folder gets them (for an existing installation after updating Syncthing in Apps).

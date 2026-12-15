@@ -2,6 +2,11 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.5 (15.12.2026)
+
+- FTP a SFTP: do složky, kde má některý uživatel kvótu, jde přes FTP a SFTP znovu zapisovat (dřív byla pro všechny jen pro čtení). Uživateli s kvótou se nahrané soubory počítají do kvóty stejně jako ve Windows a po jejím vyčerpání Holbox další soubor odmítne.
+- Hlídač ransomwaru: obnova po útoku už nemaže nové soubory, které uživatel nahrál krátce před útokem a ještě nebyly ve snapshotu (platilo pro Windows sdílení i FTP). Odstraní jen vzkazy s výkupným a zašifrované kopie souborů, jejichž originál se vrátil. Ostatní nové soubory nechá na místě a napíše, kolik jich je.
+
 ## 1.69.4 (14.12.2026)
 
 - Syncthing: návnady hlídače ransomwaru a koš sdílené složky se nesynchronizují na spárovaná zařízení – Holbox je nastaví jako výchozí ignorované soubory, takže je dostane každá nově přidaná složka (u stávající instalace po aktualizaci Syncthingu v Aplikacích).

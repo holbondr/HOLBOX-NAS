@@ -1038,7 +1038,49 @@ def restore():
     else:
         event("ok", "Hlídač ransomwaru: soubory obnoveny",
               f"Vráceno {tot['ok']} souborů" + (f", odstraněno {tot['removed']} souborů od útočníka" if tot["removed"] else "")
-              + (f", {tot['missing']} nešlo vrátit (vznikly až po posledním snapshotu)" if tot["missing"] else "") + ".")
+              + (f", {tot['missing']} nešlo vrátit (vznikly až po posledním snapshotu)" if tot["missing"] else "")
+              + (f", {tot['kept']} nových souborů ponecháno (nahrané krátce před útokem nebo při něm – zkontroluj je)" if tot["kept"] else "") + ".")
+
+
+def copy_of_restored(rel, back, gone):
+    """Je soubor zašifrovaná kopie („faktura.docx.locked“, „faktura.docx.id-1.xyz“) originálu, který se vrátil (back)?
+    Originál musel při útoku zmizet (gone), nebo má kopie koncovku typickou pro ransomware."""
+    d, b = os.path.split(rel)
+    bad = ext_of(b) in BAD_EXT
+    while "." in b.strip("."):
+        b = b.rsplit(".", 1)[0]
+        o = os.path.join(d, b)
+        if o in back and (bad or o in gone):
+            return True
+    return False
+
+
+def drop_renamed_dir(p, src):
+    """Složka přejmenovaná útočníkem (Projekt → Projekt.locked), originál (src ve snapshotu) už je zpátky: smaže jen
+    soubory, které v originálu jsou; nové (ve snapshotu nebyly) a rozpracované nechá. Vrací (smazáno, ponecháno)."""
+    bad, rm, kept = ext_of(p) in BAD_EXT, 0, 0
+    for cur, dirs, files in os.walk(p, topdown=False):
+        rd = os.path.relpath(cur, p)
+        for fn in files + [x for x in dirs if os.path.islink(os.path.join(cur, x))]:
+            f, so = os.path.join(cur, fn), os.path.normpath(os.path.join(src, rd, fn))
+            if os.path.lexists(so):
+                a, b = os.lstat(f), os.lstat(so)
+                drop = bad or (a.st_size == b.st_size and int(a.st_mtime) == int(b.st_mtime))
+            else:
+                drop, b = is_note(fn), fn
+                while not drop and "." in b.strip("."):
+                    b = b.rsplit(".", 1)[0]
+                    drop = bool(ext_of(b)) and os.path.isfile(os.path.normpath(os.path.join(src, rd, b)))
+            if drop:
+                os.remove(f)
+                rm += 1
+            else:
+                kept += 1
+        try:
+            os.rmdir(cur)                                 # jen prázdná
+        except OSError:
+            pass
+    return rm, kept
 
 
 def _restore(al):
@@ -1054,7 +1096,7 @@ def _restore(al):
             if p == mp or p.startswith(mp + "/"):
                 return d, mp, os.path.relpath(p, mp)
         return None, None, None
-    victims, junk, written, renamed = {}, {}, set(), {}
+    victims, junk, written, renamed, created, gone = {}, {}, set(), {}, {}, set()
     for e in evs:
         if is_canary(e["path"]) or "/.recycle/" in "/" + e["path"]:
             continue
@@ -1062,13 +1104,16 @@ def _restore(al):
             victims[(e["share"], e["path"])] = 1
             junk[(e["share"], e["to"])] = 1
             renamed[(e["share"], e["to"])] = e["path"]     # zašifrovaná kopie → původní soubor
+            gone.add((e["share"], e["path"]))
         elif e["act"] in ("write", "overwrite", "delete"):
             victims[(e["share"], e["path"])] = 1
             if e["act"] != "delete":
                 written.add((e["share"], e["path"]))
+            else:
+                gone.add((e["share"], e["path"]))
         elif e["act"] == "create":
-            junk[(e["share"], e["path"])] = 1
-    plan = collections.defaultdict(lambda: {"restore": [], "remove": [], "new": []})
+            created[(e["share"], e["path"])] = 1
+    plan = collections.defaultdict(lambda: {"restore": [], "remove": [], "new": {}, "gone": set()})
 
     def inside_junk(sh_, rel):
         """Soubor uvnitř přejmenované složky (Projekt → Projekt.locked/…) – vrátí se s celou složkou, zvlášť ne."""
@@ -1079,6 +1124,7 @@ def _restore(al):
                 return True
         return False
     victims = {k: v for k, v in victims.items() if not inside_junk(*k)}
+    created = {k: v for k, v in created.items() if not inside_junk(*k) and k not in victims and k not in junk}
     junk = {k: v for k, v in junk.items() if not inside_junk(*k)}
     nosnap = collections.Counter()
     for (sh_, rel) in victims:
@@ -1087,8 +1133,15 @@ def _restore(al):
             nosnap[d] += 1                          # složka bez snapshotu z doby před útokem – nemá z čeho vrátit
         if d and d in pre:
             plan[(d, mp)]["restore"].append(r)
-            if (sh_, rel) in written:              # zapsaný soubor, který před útokem neexistoval = vzkaz / zašifrovaná kopie
-                plan[(d, mp)]["new"].append(r)
+            if (sh_, rel) in gone:
+                plan[(d, mp)]["gone"].add(r)
+            if (sh_, rel) in written:              # když ve snapshotu není: vzkaz, zašifrovaná kopie, nebo nový soubor uživatele
+                src_ = renamed.get((sh_, rel))
+                plan[(d, mp)]["new"][r] = where(sh_, src_)[2] if src_ else None
+    for (sh_, rel) in created:
+        d, mp, r = where(sh_, rel)
+        if d and d in pre:
+            plan[(d, mp)]["new"][r] = None
     for (sh_, rel) in junk:
         if (sh_, rel) in victims:
             continue
@@ -1096,8 +1149,8 @@ def _restore(al):
         if d and d in pre:
             src_ = renamed.get((sh_, rel))
             plan[(d, mp)]["remove"].append((r, where(sh_, src_)[2] if src_ else None))
-    tot = {"ok": 0, "removed": 0, "missing": 0, "nosnap": sum(nosnap.values()), "nosnap_ds": sorted(nosnap),
-           "shares": sorted({k[0] for k in list(victims) + list(junk)})}
+    tot = {"ok": 0, "removed": 0, "missing": 0, "kept": 0, "nosnap": sum(nosnap.values()), "nosnap_ds": sorted(nosnap),
+           "shares": sorted({k[0] for k in list(victims) + list(junk) + list(created)})}
     try:
         nu, ng = H.pwd.getpwnam(H.SMB_USER).pw_uid, H.grp.getgrnam(H.SMB_GROUP).gr_gid   # ve vězení /etc/passwd není
     except KeyError:
@@ -1135,20 +1188,15 @@ def _restore(al):
                     os.chmod(cur, 0o2775)
 
         def work(job=job, snap=snap):
-            res = {"ok": 0, "removed": 0, "missing": 0}
+            res = {"ok": 0, "removed": 0, "missing": 0, "kept": 0}
             base = f"/.zfs/snapshot/{snap}"
             back = set()                              # originály, které se opravdu vrátily
             for rel in job["restore"]:
                 src, dst = base + "/" + rel, "/" + rel
                 if not os.path.lexists(src) or os.path.islink(src):
-                    if rel in job["new"] and os.path.isfile(dst) and not os.path.islink(dst):
-                        try:
-                            os.remove(dst)
-                            res["removed"] += 1
-                            continue
-                        except OSError:
-                            pass
-                    res["missing"] += 1
+                    up = rel.split("/")[:-1]            # nový soubor rozhodne další krok, v přejmenované složce drop_renamed_dir
+                    if not (rel in job["new"] and (os.path.isfile(dst) or any("/".join(up[:i + 1]) in job["gone"] for i in range(len(up))))):
+                        res["missing"] += 1
                     continue
                 try:
                     mkparents(base, rel)
@@ -1172,23 +1220,41 @@ def _restore(al):
                     res["missing"] += 1
                     continue
                 back.add(rel)
-            for rel, orig in job["remove"]:           # zašifrované kopie a vzkazy – původní podoba je ve snapshotu poplachu
+            # smazat jen to, co je prokazatelně od útočníka: vzkazy a zašifrované kopie, jejichž originál se vrátil.
+            # Nový soubor mohl těsně před útokem nahrát uživatel (stejný účet i počítač) – ve snapshotu není, zůstane.
+            for rel, orig in job["new"].items():
                 p = "/" + rel
-                if orig and orig not in back:          # originál se vrátit nepodařilo → zašifrovanou kopii nechat (jediná podoba souboru)
+                if os.path.lexists(base + p) or not os.path.isfile(p) or os.path.islink(p):
+                    continue
+                if is_note(rel) or (orig in back and ext_of(orig) != ext_of(rel)) or copy_of_restored(rel, back, job["gone"]):
+                    try:
+                        os.remove(p)
+                        res["removed"] += 1
+                    except OSError:
+                        pass
+                else:
+                    res["kept"] += 1
+            for rel, orig in job["remove"]:           # přejmenované – původní podoba je ve snapshotu poplachu
+                p = "/" + rel
+                if orig not in back:                   # originál se vrátit nepodařilo → zašifrovanou kopii nechat (jediná podoba souboru)
                     continue
                 if os.path.lexists(p) and not os.path.lexists(base + p):
                     try:
                         if os.path.isdir(p) and not os.path.islink(p):
-                            shutil.rmtree(p)
+                            n, k = drop_renamed_dir(p, base + "/" + orig)
+                            res["removed"] += n
+                            res["kept"] += k
+                        elif ext_of(rel) == ext_of(orig):   # jen jiné jméno (koncept.docx → smlouva.docx) – nechat
+                            res["kept"] += 1
                         else:
                             os.remove(p)
-                        res["removed"] += 1
+                            res["removed"] += 1
                     except OSError:
                         pass
             return res
         try:
             r = H.in_jail(os.path.realpath(mp), work)
-            for k in ("ok", "removed", "missing"):
+            for k in ("ok", "removed", "missing", "kept"):
                 tot[k] += r.get(k, 0)
         except Exception as e:  # noqa
             print("obnova", d, e, flush=True)
