@@ -5,6 +5,8 @@
 ## 1.69.7 (unreleased)
 
 - NFS: after a user quota is removed, NFS can write again to files and folders that users uploaded while the quota was set (before, NFS could only read them).
+- NFS in a folder with quotas: files and folders uploaded over NFS can now be overwritten via Windows sharing, FTP and SFTP – Holbox immediately adds write access for other users (the NFS computer creates them read-only for others). Files uploaded over NFS earlier are checked once too.
+- NFS: subfolders created on the Folders page are visible over NFS including their content (before, they appeared empty and could not be written to).
 
 ## 1.69.6 (15.12.2026)
 

@@ -46,6 +46,7 @@ BACKUP_KEY = SECRET_DIR + "/backup_ssh/id_ed25519"
 EVENTS_IN = ROOT_STATE + "/events-in.jsonl"
 SMB_INCLUDE = "/etc/samba/mininas.conf"
 NFS_EXPORTS = "/etc/exports.d/mininas.exports"
+NFS_FIX_LIST = "/var/lib/archa-nas/nfs-skupina.json"     # složky pro archa-nas-nfsprava (práva souborů z NFS)
 NET_DIR = "/etc/systemd/network"
 NET_BACKUP = "/var/lib/archa-nas/net-backup.network"
 NET_SCRIPT = "/var/lib/archa-nas/net-rollback.sh"
@@ -860,6 +861,7 @@ def op_apply_shares(q):
     ugid = grp.getgrnam(SMB_GROUP).gr_gid
     smb = ["# Generuje Holbox NAS – neupravovat ručně", ""]
     nfs = ["# Generuje Holbox NAS – neupravovat ručně"]
+    nfs_fix = []                                    # složky s kvótou exportované přes NFS (archa-nas-nfsprava)
     shares = shares if isinstance(shares, list) else []
     mnt = {l.split("\t")[0] for l in sh(["zfs", "list", "-H", "-o", "name,mounted", "-t", "filesystem"])["out"].splitlines()
            if l.endswith("\tyes")}
@@ -922,7 +924,11 @@ def op_apply_shares(q):
                 clients = lan_subnet()
             # NFS vždy jako nas se skupinou archa-users (all_squash nepřidá další skupiny): po zrušení kvóty zůstanou
             # soubory a složky uživatelů (uživatel:archa-users 664/2775) a se skupinou nas by do nich NFS nezapsal
-            nfs.append(f"{path} {clients}({'ro' if ro else 'rw'},sync,no_subtree_check,all_squash,anonuid={uid},anongid={ugid})")
+            # crossmnt: podsložky-datasety (vlastní souborové systémy ZFS) jsou přes NFS vidět se stejnými právy;
+            # bez něj klient uvnitř viděl jen prázdnou složku patřící rootovi
+            nfs.append(f"{path} {clients}({'ro' if ro else 'rw'},sync,no_subtree_check,crossmnt,all_squash,anonuid={uid},anongid={ugid})")
+            if not ro and d in grouped:                 # složka s kvótou: práva souborů z NFS hlídá archa-nas-nfsprava
+                nfs_fix += [path] + [mp for c, mp in ds.items() if c.startswith(d + "/") and mp.startswith(path + "/")]
     try:                                            # složka bez kvót: zapomenout převod (při nové kvótě proběhne znovu)
         for f in os.listdir(OWNER_STATE):
             d = f.replace("%", "/")
@@ -932,6 +938,13 @@ def op_apply_shares(q):
         pass
     with open(SMB_INCLUDE, "w") as f:
         f.write("\n".join(smb) + "\n")
+    try:
+        tmp = NFS_FIX_LIST + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(sorted(set(nfs_fix)), f)
+        os.replace(tmp, NFS_FIX_LIST)
+    except OSError as e:
+        print("nfs-skupina:", e, file=sys.stderr, flush=True)
     os.makedirs(os.path.dirname(NFS_EXPORTS), exist_ok=True)
     with open(NFS_EXPORTS, "w") as f:
         f.write("\n".join(nfs) + "\n")

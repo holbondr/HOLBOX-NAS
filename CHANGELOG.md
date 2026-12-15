@@ -5,6 +5,8 @@
 ## 1.69.7 (nevydáno)
 
 - NFS: po zrušení kvóty uživatele jde přes NFS znovu zapisovat i do souborů a složek, které uživatelé nahráli v době kvóty (dřív k nim měl NFS jen čtení).
+- NFS ve složce s kvótou: soubory a složky nahrané přes NFS jdou přepsat i přes Windows sdílení, FTP a SFTP – Holbox jim hned doplní zápis pro ostatní uživatele (počítač s NFS je zakládá jen pro čtení ostatním). Jednou projde i soubory nahrané přes NFS dřív.
+- NFS: podsložky vytvořené na stránce Složky jsou přes NFS vidět i s obsahem (dřív se ukazovaly jako prázdné a nešlo do nich zapisovat).
 
 ## 1.69.6 (15.12.2026)
 

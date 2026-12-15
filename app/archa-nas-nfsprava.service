@@ -1,0 +1,13 @@
+[Unit]
+Description=Holbox NAS – práva souborů z NFS ve složkách s kvótou
+After=zfs-mount.service archa-nas-helper.service nfs-server.service
+ConditionPathExists=/opt/mininas/nfsprava.py
+
+[Service]
+ExecStart=/usr/bin/python3 /opt/mininas/nfsprava.py
+Restart=always
+RestartSec=10
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
