@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.69.12 (unreleased)
+
+- Apps: open a running app with the Open button right on its tile, tiles in a row have the same height and memory is split per app (each in its own colour, the app environment separately) with a legend and how much is left for the NAS.
+
 ## 1.69.11 (15.12.2026)
 
 - Users: access to shared folders is listed one below another – the folder name with its right next to it (write, read); the same for groups.

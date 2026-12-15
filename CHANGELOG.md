@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.12 (nevydáno)
+
+- Aplikace: běžící aplikaci otevřeš tlačítkem Otevřít přímo na dlaždici, dlaždice v řadě jsou stejně vysoké a paměť je rozdělená po aplikacích (každá svou barvou, zvlášť prostředí pro aplikace) s legendou a údajem, kolik zbývá pro NAS.
+
 ## 1.69.11 (15.12.2026)
 
 - Uživatelé: přístup ke sdíleným složkám je pod sebou – název složky a vedle něj právo (zápis, čtení); stejně u skupin.
