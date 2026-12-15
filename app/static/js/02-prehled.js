@@ -291,7 +291,7 @@ window.addEventListener("resize", () => { if (page === "storage") alignBays(); }
 const smartCls = m => !m ? "" : m.supported === false ? "none" : m.verdict === "bad" ? "bad" : m.verdict === "warn" ? "warn" : m.supported ? "ok" : "";
 const bayBtn = path => `<button class="bay-smart ${smartCls(SMART[path])}" data-bsmart="${esc(path)}" title="Zdraví disku (SMART) – podrobnosti">SMART</button>`;
 // teplota na kartě disku (ze SMART; virtuální / spící disk = nic)
-const bayTemp = m => m && m.temp != null ? `<span class="${tempCls(m.temp, m.type)}">🌡 ${m.temp} °C</span>` : "";
+const bayTemp = m => m && m.temp != null ? `<span class="bk">${tr("Teplota", "Temp.")}</span><span class="${tempCls(m.temp, m.type)}">${m.temp} °C</span>` : "";
 // opotřebení jako v panelu Node-RED: SSD/NVMe = opotřebení hlášené diskem, HDD = provoz vůči orientační životnosti
 // třídy disku (HDD opotřebení nehlásí). Vadné sektory barví lištu bez ohledu na procenta.
 const fmtHours = h => LANG === "en" ? `${h.toLocaleString("en-US")} h (${Math.round(h / 24).toLocaleString("en-US")} days)`
@@ -319,7 +319,8 @@ function wearLine(m) {
 function bayWear(m) {
   const w = wearOf(m);
   if (!w) return "";
-  return `<span data-noi18n title="${esc(w.label + (m.hours != null ? " · " + fmtHours(m.hours) : "") + (w.sect ? " · " + w.sect : ""))}">${w.short}${w.sect ? ` <span class="t-hot">⚠</span>` : ""}</span>${wearBar(w.pct, w.cls)}`;
+  const ssd = m.wear != null;
+  return `<span class="bw-row" data-noi18n title="${esc(w.label + (m.hours != null ? " · " + fmtHours(m.hours) : "") + (w.sect ? " · " + w.sect : ""))}"><span class="bk">${ssd ? tr("Opotřebení", "Wear") : tr("Provoz", "Usage")}</span><span>${w.sect ? `<span class="t-hot">⚠</span> ` : ""}${w.pct} %</span></span>${wearBar(w.pct, w.cls)}`;
 }
 // štítek „Kontrola dat: před 3 d“ pod diskami poolu – varování, když kontrola dlouho neproběhla
 function scrubTag(st) {
@@ -413,11 +414,11 @@ function miniBays(disks, compact) {
     const led = d.system ? "ok" : d.pool ? ledState(d.state) : d.free ? "free" : "";
     const where = d.system ? HOST : d.pool ? d.pool : d.free ? (LANG === "en" ? "free" : "volný") : (LANG === "en" ? "old ZFS disk" : "starý ZFS disk");
     if (compact) return `<div class="bay cbay ${bayStatus(d, d.err)}${d.system ? " mbay-sys" : ""}" data-noi18n title="${esc((d.system ? "SYSTEM" : d.pos || (LANG === "en" ? "Bay " : "Pozice ") + i) + " · " + bytes(d.size, 0) + " · " + (d.serial || d.path) + " · " + where)}"><span class="led ${led}"></span><span class="hdd" data-act-dev="${esc(d.path)}"></span>
-      <div class="muted bay-lbl">${d.system ? "SYS" : i}</div><div class="slot"></div><b>${bytes(d.size, 0)}</b></div>`;
+      <div class="muted bay-lbl">${d.system ? "SYS" : i}</div><div class="slot"></div><div class="plate"><b>${bytes(d.size, 0)}</b></div></div>`;
     // stejný šuplík jako v Úložišti a disky (bez šipek pro přesouvání)
     return `<div class="bay ${bayStatus(d, d.err)}${d.system ? " mbay-sys" : ""}" title="${esc(d.serial)} – ${esc(d.path)}"><span class="led ${led}"></span><span class="hdd" data-act-dev="${esc(d.path)}"></span>
-      <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + i}</div><div class="slot">${typeof bayKind === "function" ? bayKind(d) : ""}</div>
-      <b>${bytes(d.size, 0)}</b><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span>
+      <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + i}</div><div class="slot"></div>
+      <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${typeof bayKind === "function" ? bayKind(d) : ""}</div><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span></div>
       <span class="muted">${d.system ? `<span data-noi18n>${esc(HOST)}</span>` : d.pool ? esc(d.pool) : d.free ? "volný" : "starý ZFS disk"}</span></div>`;
   }).join("");
 }

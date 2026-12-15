@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.69.8 (unreleased)
+
+- Storage and disks, Overview: new look of the disk bays – like a real hot-swap tray (lever with pool colour and position, grille, status and activity lights, label with capacity, type and serial number, temperature and wear below).
+
 ## 1.69.7 (15.12.2026)
 
 - Ransomware guard: a newly created shared folder is watched immediately (before, only after about a minute).

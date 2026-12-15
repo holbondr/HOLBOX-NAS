@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.8 (nevydáno)
+
+- Úložiště a disky, Přehled: nový vzhled šuplíků s disky – jako skutečná výměnná šachta (páčka s barvou poolu a pozicí, mřížka, kontrolky stavu a činnosti, štítek s kapacitou, typem a sériovým číslem, pod ním teplota a opotřebení).
+
 ## 1.69.7 (15.12.2026)
 
 - Hlídač ransomwaru: nově založenou sdílenou složku hlídá hned (dřív až zhruba po minutě).
