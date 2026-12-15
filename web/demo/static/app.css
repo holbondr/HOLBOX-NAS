@@ -347,7 +347,7 @@ canvas.chart.net { height: 48px; }
 .bay.busy, .mbay.busy { border-color: rgb(var(--glow)); box-shadow: 0 0 0 1px rgba(var(--glow),.45), 0 0 16px rgba(var(--glow),.40); }
 @keyframes errpulse { 50% { box-shadow: 0 0 0 1px rgba(239,68,68,.25), 0 0 6px rgba(239,68,68,.15); } }
 
-.mini-bays .mbay-sys { margin-left: 110px; }          /* systémový disk až za datovými, s mezerou jednoho šuplíku (100 px + mezera 10 px) */
+.mini-bays .mbay-sys { margin-left: 0; }
 .mini-bays .bay { width: 100px; }
 /* import poolu, průběh scrub/resilver */
 .notice-card { border-color: rgba(59,130,246,.45); margin-bottom: 16px; }
@@ -853,7 +853,7 @@ label.check:has(.ck) input { margin-top: 3px; }
 .ov-kv { flex: 1; min-width: 0; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; font-size: 13px; }
 .ov-kv dd { text-align: left; }
 .mini-bays.compact { gap: 6px; }
-.mini-bays.compact .mbay-sys { margin-left: 66px; }   /* malé šuplíky: 60 px + mezera 6 px */
+.mini-bays.compact .mbay-sys { margin-left: 0; }
 .mini-bays.compact .bay { width: 60px; padding: 6px 4px 6px; font-size: 11px; }
 .mini-bays.compact .bay .bay-lbl { margin-top: 2px; font-size: 11px; }
 .mini-bays.compact .bay .slot { height: 14px; margin: 4px 0 4px; }
@@ -1419,3 +1419,83 @@ canvas.chart.ov { height: 78px; margin-top: 6px; cursor: crosshair; }
 .sp-dup { margin: 6px 0; border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; } .sp-dup summary { cursor: pointer; padding: 4px 0; }
 .sp-free { margin-top: 14px; font-size: 13px; }
 .sp-body { max-height: 62vh; overflow: auto; }
+
+/* ---- Šuplík s diskem: vzhled skutečné výměnné šachty (páčka s barvou poolu, mřížka, 2 LED, štítek disku) ---- */
+.bay { --tray-a: #2b3345; --tray-b: #1a2130; --tray-c: #151b27; --tray-line: #3a4560; --lever-a: #3d4659; --lever-b: #272f40; --tray-dark: #0e131c; --mesh: #242c3c; --hole: #090c12;
+  padding: 0 0 30px; border-radius: 7px; border-color: var(--tray-line); overflow: hidden; text-align: left;
+  background: linear-gradient(180deg, var(--tray-a), var(--tray-b) 55%, var(--tray-c));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 3px 8px rgba(0,0,0,.35); }
+:root[data-theme="light"] .bay { --tray-a: #f3f5f9; --tray-b: #e3e8f0; --tray-c: #d9dfe9; --tray-line: #c3ccdb; --lever-a: #d2d9e5; --lever-b: #bcc6d6; --tray-dark: #9aa6ba; --mesh: #c9d1de; --hole: #7d889c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 2px 6px rgba(30,45,80,.15); }
+.bay.st-ok, .bay.st-sys { border-color: var(--tray-line); }
+.bay.clickable:hover { border-color: var(--accent); }
+.bay .bay-lbl { margin: 0; height: 22px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 7px; box-sizing: border-box;
+  font: 500 10.5px/1 ui-monospace, monospace; letter-spacing: .03em; color: #aab4c8; overflow: hidden; white-space: nowrap;
+  background: linear-gradient(var(--lever-a), var(--lever-b)); border-bottom: 1px solid var(--tray-dark); border-top: 2px solid var(--pc, #64748b); }
+:root[data-theme="light"] .bay .bay-lbl { color: #3a4458; }
+.bay .bay-lbl > * { overflow: hidden; text-overflow: ellipsis; }
+.bay .bay-lbl::after { content: ""; flex: none; margin-left: auto; width: 18px; height: 6px; border-radius: 3px; background: var(--tray-dark); box-shadow: inset 0 1px 1px rgba(0,0,0,.6); }
+.bay.st-ok .bay-lbl { border-top-color: var(--pc, var(--accent)); }
+.bay.st-sys .bay-lbl { border-top-color: #64748b; }
+.bay.st-free .bay-lbl { border-top-color: #eab308; }
+.bay .slot { position: relative; height: 40px; margin: 7px 20px 0 7px; border-radius: 3px; border: 1px solid var(--tray-dark);
+  background: radial-gradient(circle, var(--hole) 1.3px, transparent 1.7px) 0 0 / 5px 5px, var(--mesh); }
+.bay .led { top: 33px; right: 8px; width: 6px; height: 12px; border-radius: 2px; }
+.bay .hdd { top: 50px; right: 8px; width: 6px; height: 12px; border-radius: 2px; }
+.bay .plate { margin: 7px 7px 0; padding: 5px 6px; border-radius: 3px; background: linear-gradient(#eef1f6, #d9dee7); color: #111827; text-align: left; box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.bay .plate .pl-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.bay .plate b { font-size: 13px; color: #111827; white-space: nowrap; }
+.bay .plate b.t-bad { color: #dc2626; }
+.bay .plate .muted { color: #4b5567; font: 9.5px/1.5 ui-monospace, monospace; }
+.bay .plate .bkind { font-size: 9px; padding: 2px 4px; border-radius: 3px; color: #e6ebf5; background: #1f2937; border: 0; }
+.bay .btemp, .bay .bwear { width: auto; margin: 0 8px; font-size: 10.5px; color: var(--text); }
+.bay .btemp { min-height: 0; margin-top: 6px; display: flex; justify-content: space-between; }
+.bay .btemp:empty, .bay .bwear:empty { display: none; }
+.bay .bwear { min-height: 0; margin-top: 3px; }
+.bay .bwear .bw-row { display: flex; justify-content: space-between; }
+.bay .bk { color: var(--muted); font-weight: 400; }
+.bay .btemp .muted { color: var(--text); font-weight: 600; }
+.bay .bwear .wbar { height: 3px; margin-top: 4px; }
+.bay > span.muted:not(.btemp):not(.bwear) { text-align: center; margin: 5px 8px 0; }
+.bay.gone { background: color-mix(in srgb, var(--bad) 8%, var(--tray-c)); }
+.bay .bay-rep { margin: 6px 8px 0; }
+/* Přehled – malé šuplíky (hodně disků) */
+.mini-bays.compact .bay { padding: 0 0 6px; }
+.mini-bays.compact .bay .bay-lbl { height: 16px; margin: 0; padding: 0 5px; font-size: 10px; }
+.mini-bays.compact .bay .bay-lbl::after { width: 10px; height: 4px; }
+.mini-bays.compact .bay .slot { height: 16px; margin: 5px 14px 0 5px; }
+.mini-bays.compact .bay .led { top: 23px; right: 5px; width: 5px; height: 7px; }
+.mini-bays.compact .bay .hdd { top: 32px; right: 5px; width: 5px; height: 7px; }
+.mini-bays.compact .bay .plate { margin: 5px 4px 0; padding: 2px 3px; text-align: center; }
+.mini-bays.compact .bay .plate b { font-size: 10.5px; }
+:root[data-theme="light"] .bay .slot { background: radial-gradient(circle, var(--hole) 1.3px, transparent 1.7px) 0 0 / 5px 5px, var(--mesh); }
+:root[data-theme="light"] .bay .plate { background: #fff; border: 1px solid #c3ccdb; box-shadow: none; }
+/* Přehled: systémový disk oddělený svislou čarou s popiskem (místo prázdné mezery) */
+.mini-bays .mb-sep { align-self: stretch; width: 1px; margin: 0 24px 0 8px; background: var(--line); position: relative; }
+.mini-bays .mb-sep::after { content: "SYSTÉM"; position: absolute; top: 0; left: 6px; font-size: 9.5px; letter-spacing: .08em; color: var(--muted); writing-mode: vertical-rl; }
+:root[lang="en"] .mini-bays .mb-sep::after { content: "SYSTEM"; }
+/* Úložiště: systémový disk v úzkém pruhu pod pooly */
+.sys-strip { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); }
+.sys-strip.st-err { border-color: #ef4444; box-shadow: 0 0 0 1px rgba(239,68,68,.35); }
+.sys-strip .bay { width: 64px; min-height: 0 !important; padding: 0 0 6px; flex: none; cursor: pointer; }
+.sys-strip .bay .bay-lbl { height: 16px; padding: 0 5px; font-size: 9.5px; }
+.sys-strip .bay .bay-lbl::after { width: 10px; height: 4px; }
+.sys-strip .bay .slot { height: 16px; margin: 5px 14px 0 5px; }
+.sys-strip .bay .led { top: 23px; right: 5px; width: 5px; height: 7px; }
+.sys-strip .bay .hdd { top: 32px; right: 5px; width: 5px; height: 7px; }
+.sys-strip .bay .plate { margin: 5px 4px 0; padding: 2px 3px; text-align: center; }
+.sys-strip .bay .plate .pl-top { justify-content: center; }
+.sys-strip .bay .plate b { font-size: 10.5px; }
+.sys-strip .bay .plate .muted, .sys-strip .bay .plate .bkind, .sys-strip .bay > .btemp, .sys-strip .bay > .bwear, .sys-strip .bay > span.muted, .sys-strip .bay > .bay-smart { display: none !important; }
+.sys-strip .ss-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sys-strip .ss-info.clickable { cursor: pointer; }
+.sys-strip .ss-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.sys-strip .ss-head b { letter-spacing: .04em; font-size: 14px; }
+.sys-strip .ss-row { display: flex; align-items: center; gap: 8px 24px; flex-wrap: wrap; font-size: 13px; }
+.sys-strip .ss-mono { font-family: ui-monospace, monospace; }
+.sys-strip .bk { color: var(--muted); }
+.sys-strip .btemp, .sys-strip .bwear { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; width: auto; }
+.sys-strip .btemp .muted { color: var(--text); font-weight: 600; }
+.sys-strip .bwear .bw-row { display: inline-flex; gap: 6px; }
+.sys-strip .bwear .wbar { width: 90px; margin: 0; }
+.sys-strip .bay .bay-lbl::after { display: none; }

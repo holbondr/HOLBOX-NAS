@@ -2,10 +2,12 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
-## 1.69.8 (nevydáno)
+## 1.69.8 (15.12.2026)
 
-- Úložiště a disky, Přehled: nový vzhled šuplíků s disky – jako skutečná výměnná šachta (páčka s barvou poolu a pozicí, mřížka, kontrolky stavu a činnosti, štítek s kapacitou, typem a sériovým číslem, pod ním teplota a opotřebení).
-- Systémový disk: v Úložišti v samostatném pruhu pod pooly (kapacita, sériové číslo, teplota, opotřebení, SMART), v Přehledu oddělený čarou od datových disků.
+Na přání uživatelů nový, přehlednější vzhled disků.
+
+- Úložiště a disky, Přehled: každý disk teď vypadá jako skutečný výměnný šuplík v serveru. Barva páčky ukazuje, do kterého poolu disk patří, kontrolky stav a činnost disku a štítek kapacitu, typ a sériové číslo – stejné, jaké je nalepené na disku. Teplota a opotřebení jsou přímo na šuplíku, takže na první pohled vidíš, kterému disku je horko nebo který se blíží konci životnosti.
+- Systémový disk má vlastní místo: v Úložišti úzký pruh pod pooly se všemi důležitými údaji a tlačítkem SMART, v Přehledu je oddělený čarou od datových disků. Pooly se tak vejdou vedle sebe a systémový disk se nezaměňuje s datovými.
 
 ## 1.69.7 (15.12.2026)
 

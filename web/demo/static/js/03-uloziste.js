@@ -136,20 +136,30 @@ pages.storage = async quiet => {
     const mv = !d.system && d.key && !LOCK;              // pořadí jde měnit (disk bez sériového čísla i by-id ne; ne se zámkem)
     return `<div class="bay ${extra} ${bayStatus(d, devErr[d.path])}${mv ? " movable" : ""}${d.virtual ? "" : " clickable"}" ${mv ? `draggable="true" data-bkey="${esc(d.key)}"` : ""} ${d.virtual ? "" : `data-bayopen="${esc(d.path)}"`} title="${esc(d.model)} ${esc(d.serial)} – ${esc(d.path)}${d.virtual ? "" : (LANG === "en" ? " – click for disk health (SMART)" : " – klikni pro zdraví disku (SMART)")}"><span class="led ${led}"></span><span class="hdd" data-act-dev="${esc(d.path)}"></span>
       ${mv ? `<button class="bay-mv l" data-bmv="-1" title="Posunout doleva">◀</button><button class="bay-mv r" data-bmv="1" title="Posunout doprava">▶</button>` : ""}
-      <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + pos(d)}</div><div class="slot">${bayKind(d)}</div>
-      <b>${bytes(d.size, 0)}</b><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span>
-      <span class="btemp" data-btemp="${esc(d.path)}" title="Teplota disku">${bayTemp(SMART[d.path])}</span>
+      <div class="muted bay-lbl">${d.system ? `<span data-noi18n>SYSTEM</span>` : d.pos ? `<b data-noi18n>${esc(d.pos)}</b>` : "Pozice " + pos(d)}</div><div class="slot"></div>
+      <div class="plate"><div class="pl-top"><b>${bytes(d.size, 0)}</b>${bayKind(d)}</div><span class="muted">${esc(d.serial || d.path.replace("/dev/", ""))}</span></div>
+      <span class="btemp" data-noi18n data-btemp="${esc(d.path)}" title="${tr("Teplota disku", "Disk temperature")}">${bayTemp(SMART[d.path])}</span>
       <span class="bwear" data-bwear="${esc(d.path)}">${bayWear(SMART[d.path])}</span>
       <span class="muted">${d.system ? `<span data-noi18n>${esc(HOST)}</span>` : d.pool ? (st === "AVAIL" ? "připraven" : st && st !== "ONLINE" ? `<b class="t-warn">${healthCz(st)}</b>` : "") : d.free ? "volný – rezerva" : impOf(d.path) ? "k importu" : "starý ZFS disk"}</span>
       ${d.pool && devErr[d.path] && !["AVAIL", "INUSE"].includes(st) ? `<button class="btn sm primary bay-rep" data-disk="replace" data-pool="${esc(d.pool)}" data-dev="${esc(d.path)}" data-pos="${esc(d.pos || "")}" data-name="${esc([d.pos, d.serial].filter(Boolean).join(" · "))}">Vyměnit…</button>` : ""}
       ${d.virtual ? "" : bayBtn(d.path)}</div>`;
   };
+  // systémový disk: úzký pruh pod pooly (nepatří do žádného poolu) – malý šuplík + údaje v řadě, klik = zdraví disku (SMART)
+  const sysStrip = (d, tray) => `<div class="sys-strip ${bayStatus(d, devErr[d.path])}">${tray}
+    <div class="ss-info${d.virtual ? "" : " clickable"}" ${d.virtual ? "" : `data-bayopen="${esc(d.path)}"`} data-noi18n>
+      <div class="ss-head"><b>SYSTEM</b><span class="muted">${tr("systémový disk – nepatří do žádného poolu, data na něm nejsou", "system disk – not part of any pool, no data on it")}</span></div>
+      <div class="ss-row"><span><span class="bk">${tr("Kapacita", "Capacity")}</span> <b>${bytes(d.size, 0)}${d.kind && d.kind !== "virt" ? " " + kindLbl(d.kind) : ""}</b></span>
+        <span><span class="bk">${tr("Sériové č.", "Serial")}</span> <span class="ss-mono">${esc(d.serial || d.path.replace("/dev/", ""))}</span></span>
+        <span class="btemp" data-btemp="${esc(d.path)}">${bayTemp(SMART[d.path])}</span>
+        <span class="bwear" data-bwear="${esc(d.path)}">${bayWear(SMART[d.path])}</span>
+        <span><span class="bk">${tr("Počítač", "Host")}</span> <b>${esc(HOST)}</b></span></div></div>
+    ${d.virtual ? "" : `<button class="btn sm" data-bsmart-open="${esc(d.path)}">SMART</button>`}</div>`;
   const ORDER = s.disk_order || [];
   const oIdx = (key, fb) => { const i = key ? ORDER.indexOf(key) : -1; return i >= 0 ? i : 1000 + fb; };
   const goneBay = (n, pool) => { const bad = n.state === "FAULTED";
     return `<div class="bay gone" title="${esc(n.dev)}"><span class="led bad"></span><span class="hdd"></span>
       <div class="muted bay-lbl">${n.pos ? `<b data-noi18n>${esc(n.pos)}</b>` : "Chybí disk"}</div><div class="slot"></div>
-      <b class="t-bad">${bad ? "VADNÝ" : "CHYBÍ"}</b><span class="muted" data-noi18n>${esc(n.serial || "")}</span>
+      <div class="plate"><div class="pl-top"><b class="t-bad">${bad ? "VADNÝ" : "CHYBÍ"}</b></div><span class="muted" data-noi18n>${esc(n.serial || "")}</span></div>
       <span class="muted">${bad ? "vyměň za nový" : "odpojený"}</span>
       <button class="btn sm primary bay-rep" data-disk="replace" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" data-pos="${esc(n.pos || "")}" data-name="${esc([n.pos, n.serial].filter(Boolean).join(" · "))}">Vyměnit…</button></div>`; };
   const POOLC = ["#3b82f6", "#a855f7", "#22c55e", "#f59e0b", "#ec4899", "#06b6d4"];
@@ -218,8 +228,8 @@ pages.storage = async quiet => {
   const bays = `<div class="bay-groups">
       ${poolBoxes}${impBoxes}
       <div class="bg-right">${rest.length ? `<div class="bgroup free"><div class="bg-title"><b>Mimo pool</b></div><div class="bg-sub muted">pro nový pool nebo výměnu</div><div class="bays">${rest.map(d => bay(d)).join("")}</div></div>` : ""}
-    ${sys.length ? `<div class="bgroup sys"><div class="bg-title"><b data-noi18n>SYSTEM</b></div><div class="bays">${sys.map(d => bay(d)).join("")}</div></div>` : ""}</div>
-  </div>`;
+    </div>
+  </div>${sys.map(d => sysStrip(d, bay(d))).join("")}`;
 
   main().innerHTML = `
     <div class="row"><div><h1>Úložiště a disky</h1><p class="sub">ZFS pooly, stav disků, kontrola dat${TEST_TOOLS ? " a simulace poruchy" : ""}</p></div><span class="spacer"></span>
@@ -251,6 +261,7 @@ pages.storage = async quiet => {
   if (!quiet) loadSmart();
   $$("[data-smart]").forEach(td => td.onclick = () => smartDialog(td.dataset.smart, s.disks.find(d => d.path === td.dataset.smart)));
   $$("[data-bsmart]").forEach(el => el.onclick = e => { e.stopPropagation(); smartDialog(el.dataset.bsmart, s.disks.find(d => d.path === el.dataset.bsmart)); });
+  $$("[data-bsmart-open]").forEach(el => el.onclick = () => smartDialog(el.dataset.bsmartOpen, s.disks.find(d => d.path === el.dataset.bsmartOpen)));
   $$("[data-bayopen]").forEach(el => el.onclick = e => { if (e.target.closest("button")) return; smartDialog(el.dataset.bayopen, s.disks.find(d => d.path === el.dataset.bayopen)); });
   $$("details.pdet").forEach(dt => dt.ontoggle = () => { dt.open ? PDET_OPEN.add(dt.dataset.pool) : PDET_OPEN.delete(dt.dataset.pool); });
   $$("details.pmenu").forEach(m => m.ontoggle = () => { if (m.open) $$("details.pmenu[open]").forEach(o => o !== m && (o.open = false)); });
