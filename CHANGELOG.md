@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.69.6 (nevydáno)
+
+- Okno O Holbox NAS: doplněné kvóty přes FTP a SFTP a obnova hlídače ransomwaru, oddíl „Co ještě není hotové“ zrušený.
+
 ## 1.69.5 (15.12.2026)
 
 - FTP a SFTP: do složky, kde má některý uživatel kvótu, jde přes FTP a SFTP znovu zapisovat (dřív byla pro všechny jen pro čtení). Uživateli s kvótou se nahrané soubory počítají do kvóty stejně jako ve Windows a po jejím vyčerpání Holbox další soubor odmítne.

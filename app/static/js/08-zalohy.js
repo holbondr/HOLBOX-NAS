@@ -552,7 +552,6 @@ async function aboutDialog() {
       ${a.nas_id ? `<dt>${T("Číslo NASu", "NAS number")}</dt><dd title="${T("Uveď ho, když píšeš autorovi e-mailem", "Mention it when e-mailing the author")}"><code style="user-select:all">${esc(a.nas_id)}</code></dd>` : ""}</dl>
     <h3>${T("V čem je vytvořený", "How it is built")}</h3>${li(a.built_with[L])}
     <h3>✅ ${T("Co umí", "What it can do")}</h3>${li(a.done)}
-    <h3>🛠️ ${T("Co ještě není hotové", "Not done yet")}</h3>${li(a.todo)}
     ${a.license ? `<h3>⚖️ ${T("Licence", "Licence")}</h3><p style="margin:6px 0">${esc(a.license[L])}</p><p class="muted" style="margin:0 0 10px">${esc(a.license.copyright)} · <span>GPL-3.0-or-later</span> · <code>/usr/share/doc/archa-nas/copyright</code></p>` : ""}
     <p class="muted" style="font-size:12px">${T("Přehled aktualizován", "Overview updated")} ${esc(a.updated)} · ${T("podrobné změny na stránce Aktualizace", "detailed changes on the Updates page")}</p></div>
     <div class="modal-actions"><button class="btn primary" data-x>Zavřít</button></div>`;

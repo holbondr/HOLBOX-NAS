@@ -1,6 +1,6 @@
 {
- "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), hotové přesunout z todo do done. cs i en.",
- "updated": "2026-12-13",
+ "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), cs i en. Oddíl „Co ještě není hotové“ je na přání zrušený – nevracet.",
+ "updated": "2026-12-15",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -37,8 +37,8 @@
    "en": "Joining an Active Directory domain – sign in with the company account and folder permissions for domain users and groups; local users keep working"
   },
   {
-   "cs": "FTP a SFTP ke sdíleným složkám (FileZilla, WinSCP…) – šifrované FTPS i SFTP, stejní uživatelé, hesla a oprávnění jako ve Windows; hlídač ransomwaru hlídá i FTP a SFTP",
-   "en": "FTP and SFTP to shared folders (FileZilla, WinSCP…) – encrypted FTPS and SFTP, the same users, passwords and permissions as in Windows; the ransomware guard watches FTP and SFTP too"
+   "cs": "FTP a SFTP ke sdíleným složkám (FileZilla, WinSCP…) – šifrované FTPS i SFTP, stejní uživatelé, hesla, oprávnění a kvóty jako ve Windows; hlídač ransomwaru hlídá i FTP a SFTP",
+   "en": "FTP and SFTP to shared folders (FileZilla, WinSCP…) – encrypted FTPS and SFTP, the same users, passwords, permissions and quotas as in Windows; the ransomware guard watches FTP and SFTP too"
   },
   {
    "cs": "Správce souborů – dva panely v Prohlížeči souborů: kopírování, přesun, přejmenování, nová složka a mazání do koše přímo na NASu, úlohy na pozadí s průběhem",
@@ -189,8 +189,8 @@
    "en": "Easier for beginners (based on a new-user test): a new folder is shared with snapshots right away, folder access set at the user, a USB backup disk prepared right in the backup window"
   },
   {
-   "cs": "Hlídač ransomwaru: návnady, vzkazy s výkupným, typické koncovky a lavina změn → snapshot, zablokování počítače, upozornění a obnova zasažených souborů jedním tlačítkem; po planém poplachu jdou snapshoty poplachu smazat rovnou při jeho ukončení",
-   "en": "Ransomware guard: decoys, ransom notes, typical extensions and a flood of changes → snapshot, computer blocked, notification and one-click restore of affected files; after a false alarm the alarm snapshots can be deleted right when ending it"
+   "cs": "Hlídač ransomwaru: návnady, vzkazy s výkupným, typické koncovky a lavina změn → snapshot, zablokování počítače, upozornění a obnova zasažených souborů jedním tlačítkem (nové soubory, které ještě nebyly ve snapshotu, nechá na místě); po planém poplachu jdou snapshoty poplachu smazat rovnou při jeho ukončení",
+   "en": "Ransomware guard: decoys, ransom notes, typical extensions and a flood of changes → snapshot, computer blocked, notification and one-click restore of affected files (new files not yet in a snapshot stay in place); after a false alarm the alarm snapshots can be deleted right when ending it"
   },
   {
    "cs": "Obnovit…: jeden průvodce pro všechny obnovy a hledání souboru v koši, snapshotech i zálohách na USB",
@@ -203,12 +203,6 @@
   {
    "cs": "Vzhled: kromě tmavého, tyrkysového a světlého i retro vzhledy Hercules jantar, Hercules zelený, černobílý a CGA (Nastavení → Systém)",
    "en": "Appearance: besides dark, teal and light also retro looks Hercules amber, Hercules green, black and white and CGA (Settings → System)"
-  }
- ],
- "todo": [
-  {
-   "cs": "Další aplikace v katalogu (Jellyfin, Vaultwarden, Paperless-ngx…)",
-   "en": "More catalog apps (Jellyfin, Vaultwarden, Paperless-ngx…)"
   }
  ],
  "license": {
