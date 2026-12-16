@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.70.1 (16.12.2026)
+
+- Fix: the NAS could freeze while automatically unmounting snapshots – when several were unmounted at once (e.g. after a ransomware guard check during a large file change), NFS sharing stopped responding and backups to the NAS stalled until a restart. Snapshots are no longer unmounted automatically; they are unmounted when deleted by the schedule or when the NAS shuts down.
+
 ## 1.70.0 (16.12.2026)
 
 - Rescue sheet: in Settings → Security you can print, at any time, one sheet (PDF) with everything needed to restore your data if the NAS burns, is lost or breaks – access to the cloud backup (with a QR code and commands for restoring without Holbox), the encrypted folders' passwords and a step-by-step restore guide. It is created only after entering the admin password, the NAS stores it nowhere and shows when the sheet is out of date; a switch turns the feature off completely (turning it back on needs the admin password).

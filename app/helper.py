@@ -4779,6 +4779,23 @@ class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
     daemon_threads = True
 
 
+SNAP_EXPIRE_CONF = "/etc/modprobe.d/zz-archa-nas-snapshot.conf"
+
+
+def snap_expire_off():
+    """Připojené snapshoty (.zfs/snapshot/…) ZFS sám neodpojuje. Automatické odpojení po 5 min (zfs_expire_snapshot)
+    se v ZFS 2.3 při souběžném odpojení více snapshotů zablokuje (umount ↔ zámek snapshotů) – zamrzne NFS i restart.
+    Snapshot se odpojí při smazání (plán snapshotů) nebo vypnutí NASu."""
+    try:
+        if not os.path.exists(SNAP_EXPIRE_CONF):
+            with open(SNAP_EXPIRE_CONF, "w") as f:
+                f.write("# Holbox NAS: snapshoty se automaticky neodpojují (zablokování ZFS při souběžném odpojení)\noptions zfs zfs_expire_snapshot=0\n")
+        with open("/sys/module/zfs/parameters/zfs_expire_snapshot", "w") as f:
+            f.write("0")
+    except OSError as e:
+        print("snap_expire_off:", e, file=sys.stderr, flush=True)
+
+
 def main():
     if sys.argv[1:2] == ["vol-restore"] and len(sys.argv) == 4:   # na pozadí z op_vol_restore (systemd-run)
         vol_restore_run(sys.argv[2], sys.argv[3])
@@ -4799,6 +4816,7 @@ def main():
     except KeyError:
         pass
     os.chmod(path, 0o660)
+    snap_expire_off()
     threading.Thread(target=enc_startup, daemon=True).start()   # šifrované složky po startu (auto odemčení / upozornění)
     srv.serve_forever()
 
