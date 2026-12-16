@@ -3993,6 +3993,44 @@ def op_enc_unguard(q):
     return {"rc": 0, "removed": done}
 
 
+def op_rescue(q):
+    """Záchranný list: info = co na list patří + otisk (bez tajemství) · export = i tajemství (web jen po heslu správce).
+    Otisk se změní s každou změnou, kvůli které by vytištěný list přestal platit (nový klíč B2, heslo, šifrovaná složka…)."""
+    import backup
+    import cloudb2 as cb
+    act = str(q.get("action", "info"))
+    need(act in ("info", "export"), "neplatná akce")
+    fp, cloud, enc = hashlib.sha256(), [], []
+    for j in load_json(BACKUP_JOBS, []):
+        if not (isinstance(j, dict) and j.get("type") == "b2" and backup.valid(j)):
+            continue
+        sec = cb.load_secret(j["id"]) or {}
+        x = {"id": j["id"], "name": str(j.get("name") or ""), "source": str(j.get("source") or ""),
+             "bucket": sec.get("bucket", ""), "prefix": str(j.get("prefix") or ""), "ok": bool(sec.get("password"))}
+        for k in ("key_id", "app_key", "s3", "password"):
+            fp.update(f"{j['id']}\0{k}\0{sec.get(k, '')}\n".encode())
+            if act == "export":
+                x[k] = sec.get(k, "")
+        fp.update(f"{j['id']}\0{x['bucket']}\0{x['prefix']}\n".encode())
+        cloud.append(x)
+    for l in sh(["zfs", "list", "-H", "-p", "-o", "name,encryption,encryptionroot,guid,pbkdf2salt", "-t", "filesystem"])["out"].splitlines():
+        n, e, root, guid, salt = (l.split("\t") + [""] * 5)[:5]
+        if e == "off" or root != n or not data_ds(n):
+            continue
+        x = {"name": n, "auto": os.path.exists(enc_keyfile(guid))}
+        fp.update(f"enc\0{n}\0{guid}\0{salt}\0{x['auto']}\n".encode())    # nové heslo = nová sůl
+        if act == "export" and x["auto"]:
+            try:
+                with open(enc_keyfile(guid)) as f:
+                    x["password"] = f.read()
+            except OSError:
+                pass
+        enc.append(x)
+    names = {x["name"] for x in enc}
+    enc = [x for x in enc if not any(x["name"].endswith("/" + o) for o in names if o != x["name"])]   # kopie v záloze: stejné heslo
+    return {"rc": 0, "fp": fp.hexdigest()[:24], "cloud": cloud, "enc": sorted(enc, key=lambda x: x["name"])}
+
+
 def op_enc_info(q):
     """Šifrované složky: zamčená / automatické odemykání (soubory s klíči čte jen root)."""
     out = {}
@@ -4708,7 +4746,7 @@ OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_u
        "iscsi_resize": op_iscsi_resize, "iscsi_destroy": op_iscsi_destroy,
        "tailscale": op_tailscale, "pair_accept": op_pair_accept, "pair_in_remove": op_pair_in_remove, "pair_pin": op_pair_pin, "pair_view": op_pair_view, "hlidac": op_hlidac, "find": op_find, "ftp": op_ftp, "ad": op_ad, "backup_view": op_backup_view,
        "enc_create": op_enc_create, "enc_unlock": op_enc_unlock, "enc_lock": op_enc_lock, "enc_password": op_enc_password,
-       "enc_auto": op_enc_auto, "enc_info": op_enc_info, "enc_unguard": op_enc_unguard, "vol_restore": op_vol_restore,
+       "enc_auto": op_enc_auto, "enc_info": op_enc_info, "rescue": op_rescue, "enc_unguard": op_enc_unguard, "vol_restore": op_vol_restore,
        "fileops_start": op_fileops_start, "fileops_list": op_fileops_list, "fileops_cancel": op_fileops_cancel,
        "fileops_clear": op_fileops_clear, "fileops_quick": op_fileops_quick,
        "cloud_check": op_cloud_check, "cloud_set": op_cloud_set, "cloud_drop": op_cloud_drop, "cloud_purge": op_cloud_purge, "cloud_view": op_cloud_view, "links": op_links, "cfgpool": op_cfgpool}

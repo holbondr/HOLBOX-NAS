@@ -71,6 +71,7 @@ AUDIT_TEXT = {
     "api_setup_done": lambda d, kw: "Průvodce prvním spuštěním dokončen",
     "api_settings_restore": lambda d, kw: None if d.get("dry") == "1" else f"Obnova nastavení ze zálohy: {d.get('parts', '')}",
     "api_settings_backup": lambda d, kw: "Stažena záloha nastavení",
+    "api_rescue_sheet": lambda d, kw: "Stažen záchranný list (hesla k zálohám a šifrovaným složkám)",
     "api_events_clear": lambda d, kw: "Smazána upozornění",
     "api_scrub": lambda d, kw: f"Pool {_pool(d, kw)}: {'zastavena' if d.get('stop') else 'spuštěna'} kontrola dat",
     "api_clear": lambda d, kw: f"Pool {_pool(d, kw)}: vynulovány chyby",

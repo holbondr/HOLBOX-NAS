@@ -213,6 +213,7 @@ function encRecoveryDialog(name, pw) {
     : `Holbox NAS – šifrovaná složka\n\nSložka:   ${name}\nNAS:      ${HOST}\nVytvořeno: ${new Date().toLocaleString("cs-CZ")}\nHeslo:    ${pw}\n\nBez tohoto hesla data nikdo nepřečte (ani autor Holbox NAS). Ulož si list bezpečně, třeba vytištěný a mimo NAS.\nOdemčení: Holbox NAS → Složky → Odemknout…\n`);
   const box = modal(`<h2>${ic("lock", "sm")} Šifrovaná složka vytvořena</h2>
     <p>Heslo si ulož – <b>bez něj se k datům nikdo nedostane</b> a obnovit ho nejde. Stáhni si záchranný list a ulož ho mimo NAS (třeba vytištěný).</p>
+    <p class="muted" style="font-size:12.5px" data-noi18n>${tr("Souhrnný záchranný list se všemi hesly kdykoli vytiskneš v Nastavení → Zabezpečení → Záchranný list.", "You can print a combined rescue sheet with all passwords at any time in Settings → Security → Rescue sheet.")}</p>
     <div class="modal-actions"><button class="btn" id="erDl">Stáhnout záchranný list</button><button class="btn primary" data-x>Hotovo</button></div>`);
   box.querySelector("[data-x]").onclick = closeModal;
   $("#erDl").onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type: "text/plain" }));

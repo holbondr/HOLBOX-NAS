@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.70.0 (unreleased)
+
+- Rescue sheet: in Settings → Security you can print, at any time, one sheet (PDF) with everything needed to restore your data if the NAS burns, is lost or breaks – access to the cloud backup (with a QR code and commands for restoring without Holbox), the encrypted folders' passwords and a step-by-step restore guide. It is created only after entering the admin password, the NAS stores it nowhere and shows when the sheet is out of date.
+
 ## 1.69.12 (15.12.2026)
 
 - Apps: an installed app tile has Open and Settings buttons (Settings opens the app management page), tiles in a row have the same height and memory is split per app (each in its own colour, the app environment separately) with a legend and how much is left for the NAS.

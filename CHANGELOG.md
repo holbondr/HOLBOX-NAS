@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.70.0 (nevydáno)
+
+- Záchranný list: v Nastavení → Zabezpečení si kdykoli vytiskneš jeden list (PDF) se vším, co je potřeba k obnově dat, když NAS shoří, ztratí se nebo se rozbije – přístup k záloze do cloudu (i s QR kódem a příkazy pro obnovu bez Holboxu), hesla šifrovaných složek a postup obnovy krok za krokem. Vytvoří se jen po zadání hesla správce, NAS ho nikam neukládá a ukáže, když list zastará.
+
 ## 1.69.12 (15.12.2026)
 
 - Aplikace: na dlaždici nainstalované aplikace jsou tlačítka Otevřít a Nastavení (Nastavení otevře stránku správy aplikace), dlaždice v řadě jsou stejně vysoké a paměť je rozdělená po aplikacích (každá svou barvou, zvlášť prostředí pro aplikace) s legendou a údajem, kolik zbývá pro NAS.

@@ -148,6 +148,7 @@ pages.settings = async () => {
       <label>Současné heslo<input type="password" id="aOld" autocomplete="current-password"></label><label style="margin-top:10px">Nové heslo (min. 8 znaků)<input type="password" id="aNew" autocomplete="new-password"></label>
       <label style="margin-top:10px">Znovu<input type="password" id="aNew2" autocomplete="new-password"></label><div class="err" id="aErr"></div><button class="btn primary" id="aOk">Změnit heslo</button></div>
       ${tf ? tfaCard(tf) : ""}
+      <div class="card" id="rsCard"><h2>Záchranný list</h2><p class="muted">Načítám…</p></div>
 </div>
     ${t ? `<div class="block">${tlsCard(t)}</div>` : ""}
     </div>
@@ -179,6 +180,7 @@ pages.settings = async () => {
   showTab(tabs.some(x => x[0] === tab) ? tab : "net");
   loadTs();
   loadTz();
+  rescueCardLoad();
   $("#frOpen").onclick = () => factoryDialog(tf, n);
   if ($("#stOn")) $("#stOn").onchange = async e => {
     try { const r = await api("/api/stats-setting", { method: "POST", body: { enabled: e.target.checked } }); toast(r.enabled ? (LANG === "en" ? "Statistics on" : "Statistika zapnuta") : (LANG === "en" ? "Statistics off" : "Statistika vypnuta")); }
@@ -356,6 +358,51 @@ function settingsDownloadDialog() {
   };
   $("#sbOk").onclick = go;
   $("#sbPw").onkeydown = e => { if (e.key === "Enter") go(); };
+}
+// Záchranný list: jeden PDF se vším k obnově dat (cloud, šifrované složky, postup) – karta ukazuje jen stav, tajemství až po hesle
+async function rescueCardLoad() {
+  const el = $("#rsCard"); if (!el) return;
+  const H = b => `<div class="card-head"><h2 data-noi18n>${tr("Záchranný list", "Rescue sheet")}</h2>${b}</div>`;
+  let r;
+  try { r = await api("/api/rescue"); } catch (e) { el.innerHTML = H("") + `<div class="notice bad">${esc(e.message)}</div>`; return; }
+  const nc = r.cloud.length, ne = r.enc.length, man = r.enc.filter(x => !x.auto).length;
+  const badge = r.at ? (r.fresh ? `<span class="badge ok">${tr("aktuální", "up to date")}</span>` : `<span class="badge warn">${tr("zastaralý", "out of date")}</span>`)
+    : (nc || ne ? `<span class="badge warn">${tr("zatím nevytištěn", "not printed yet")}</span>` : "");
+  const parts = [];
+  if (nc) parts.push(LANG === "en" ? `${nc} cloud backup${nc > 1 ? "s" : ""}` : `${nc} ${nc === 1 ? "záloha" : nc < 5 ? "zálohy" : "záloh"} do cloudu`);
+  if (ne) parts.push(LANG === "en" ? `${ne} encrypted folder${ne > 1 ? "s" : ""}` : `${ne} ${ne === 1 ? "šifrovaná složka" : ne < 5 ? "šifrované složky" : "šifrovaných složek"}`);
+  el.innerHTML = H(badge) + `<div data-noi18n>
+    <p class="muted" style="margin-top:0">${tr("Jeden list se vším, co je potřeba k obnově dat, když NAS shoří, ztratí se nebo se rozbije: přístup k záloze do cloudu, hesla šifrovaných složek a postup obnovy krok za krokem. Vytiskni ho a ulož mimo dům.",
+      "One sheet with everything needed to restore your data if the NAS burns, is lost or breaks: access to the cloud backup, the encrypted folders' passwords and a step-by-step restore guide. Print it and keep it outside your home.")}</p>
+    <dl class="kv"><dt>${tr("Obsahuje", "Contains")}</dt><dd>${parts.length ? esc(parts.join(" · ")) : tr("postup obnovy (zálohu do cloudu ani šifrovanou složku zatím nemáš)", "the restore guide (no cloud backup or encrypted folder yet)")}</dd>
+    <dt>${tr("Vytištěn", "Printed")}</dt><dd>${r.at ? dt(r.at) : "–"}</dd></dl>
+    ${man ? `<p class="muted" style="font-size:12.5px">${LANG === "en" ? `The NAS does not know the password of ${man} encrypted folder${man > 1 ? "s" : ""} (no automatic unlock) – the sheet leaves a line to write it by hand.` : `Heslo ${man === 1 ? "jedné šifrované složky" : man + " šifrovaných složek"} NAS nezná (nemá automatické odemykání) – na listu je pro něj řádek k dopsání rukou.`}</p>` : ""}
+    ${r.at && !r.fresh ? `<div class="notice warn">${tr("Od vytištění se změnila záloha do cloudu nebo šifrovaná složka – starý list už nemusí stačit. Vytiskni nový a starý skartuj.", "A cloud backup or an encrypted folder has changed since printing – the old sheet may no longer be enough. Print a new one and shred the old one.")}</div>` : ""}
+    <div class="row" style="margin-top:10px"><button class="btn ${r.at && r.fresh ? "" : "primary"}" id="rsMake">${tr("Vytvořit záchranný list (PDF)…", "Create the rescue sheet (PDF)…")}</button></div></div>`;
+  $("#rsMake").onclick = rescueDialog;
+}
+function rescueDialog() {
+  const box = modal(`<h2 data-noi18n>${tr("Vytvořit záchranný list", "Create the rescue sheet")}</h2>
+    <p data-noi18n>${tr("List obsahuje <b>hesla a klíče k tvým zálohám</b> – kdo ho má, dostane se k datům. Proto ho NAS nikam neukládá a pro vytvoření je potřeba heslo správce.",
+      "The sheet contains <b>the passwords and keys to your backups</b> – whoever has it can get to the data. That is why the NAS does not store it anywhere and the admin password is needed to create it.")}</p>
+    <label data-noi18n>${tr("Heslo správce", "Admin password")}<input type="password" id="rsPw" autocomplete="current-password"></label>
+    <div class="err" id="rsErr"></div><div class="modal-actions" data-noi18n><button class="btn" data-x>${tr("Zrušit", "Cancel")}</button><button class="btn primary" id="rsOk">${tr("Stáhnout PDF", "Download PDF")}</button></div>`);
+  box.querySelector("[data-x]").onclick = closeModal;
+  $("#rsPw").focus();
+  const go = async () => {
+    $("#rsOk").disabled = true;
+    try {
+      const r = await fetch("/api/rescue/sheet", { method: "POST", headers: { "X-MiniNAS": "1", "Content-Type": "application/json" }, body: JSON.stringify({ password: $("#rsPw").value, lang: LANG }) });
+      if (r.status === 401) { if ($("#login").classList.contains("hidden")) showLogin(); throw new Error("nepřihlášen"); }
+      if (!r.ok) { let d = {}; try { d = await r.json(); } catch { } throw new Error(d.error || ("HTTP " + r.status)); }
+      const blob = await r.blob(), m = (r.headers.get("Content-Disposition") || "").match(/filename="?([^";]+)"?/);
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = m ? m[1] : "holbox-zachranny-list.pdf";
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      closeModal(); toast(tr("Záchranný list stažen – vytiskni ho a soubor z počítače smaž", "Rescue sheet downloaded – print it and delete the file from your computer")); rescueCardLoad();
+    } catch (e) { $("#rsErr").textContent = e.message; $("#rsOk").disabled = false; }
+  };
+  $("#rsOk").onclick = go;
+  $("#rsPw").onkeydown = e => { if (e.key === "Enter") go(); };
 }
 function tfaPw(title, text, okLabel, path) {
   const box = modal(`<h2>${esc(title)}</h2><p>${text}</p><label>Heslo správce<input type="password" id="tfaPwIn" autocomplete="current-password"></label>
