@@ -366,12 +366,17 @@ async function rescueCardLoad() {
   let r;
   try { r = await api("/api/rescue"); } catch (e) { el.innerHTML = H("") + `<div class="notice bad">${esc(e.message)}</div>`; return; }
   const nc = r.cloud.length, ne = r.enc.length, man = r.enc.filter(x => !x.auto).length;
+  const sw = `<label class="check" style="margin:0" data-noi18n><input type="checkbox" id="rsOn" ${r.enabled ? "checked" : ""}> <span>${tr("povolen", "enabled")}</span></label>`;
+  if (!r.enabled) {
+    el.innerHTML = H(sw) + `<p class="muted" style="margin:0" data-noi18n>${tr("Vypnuto – záchranný list s hesly k zálohám a šifrovaným složkám nejde vytvořit (ani s heslem správce). Jednorázové listy po založení cloudové zálohy nebo šifrované složky se nabízejí dál.", "Disabled – the rescue sheet with the passwords to backups and encrypted folders cannot be created (not even with the admin password). One-time sheets after creating a cloud backup or an encrypted folder are still offered.")}</p>`;
+    $("#rsOn").onchange = rescueToggle; return;
+  }
   const badge = r.at ? (r.fresh ? `<span class="badge ok">${tr("aktuální", "up to date")}</span>` : `<span class="badge warn">${tr("zastaralý", "out of date")}</span>`)
     : (nc || ne ? `<span class="badge warn">${tr("zatím nevytištěn", "not printed yet")}</span>` : "");
   const parts = [];
   if (nc) parts.push(LANG === "en" ? `${nc} cloud backup${nc > 1 ? "s" : ""}` : `${nc} ${nc === 1 ? "záloha" : nc < 5 ? "zálohy" : "záloh"} do cloudu`);
   if (ne) parts.push(LANG === "en" ? `${ne} encrypted folder${ne > 1 ? "s" : ""}` : `${ne} ${ne === 1 ? "šifrovaná složka" : ne < 5 ? "šifrované složky" : "šifrovaných složek"}`);
-  el.innerHTML = H(badge) + `<div data-noi18n>
+  el.innerHTML = H(`<span class="row" style="gap:10px;margin:0">${badge}${sw}</span>`) + `<div data-noi18n>
     <p class="muted" style="margin-top:0">${tr("Jeden list se vším, co je potřeba k obnově dat, když NAS shoří, ztratí se nebo se rozbije: přístup k záloze do cloudu, hesla šifrovaných složek a postup obnovy krok za krokem. Vytiskni ho a ulož mimo dům.",
       "One sheet with everything needed to restore your data if the NAS burns, is lost or breaks: access to the cloud backup, the encrypted folders' passwords and a step-by-step restore guide. Print it and keep it outside your home.")}</p>
     <dl class="kv"><dt>${tr("Obsahuje", "Contains")}</dt><dd>${parts.length ? esc(parts.join(" · ")) : tr("postup obnovy (zálohu do cloudu ani šifrovanou složku zatím nemáš)", "the restore guide (no cloud backup or encrypted folder yet)")}</dd>
@@ -380,6 +385,21 @@ async function rescueCardLoad() {
     ${r.at && !r.fresh ? `<div class="notice warn">${tr("Od vytištění se změnila záloha do cloudu nebo šifrovaná složka – starý list už nemusí stačit. Vytiskni nový a starý skartuj.", "A cloud backup or an encrypted folder has changed since printing – the old sheet may no longer be enough. Print a new one and shred the old one.")}</div>` : ""}
     <div class="row" style="margin-top:10px"><button class="btn ${r.at && r.fresh ? "" : "primary"}" id="rsMake">${tr("Vytvořit záchranný list (PDF)…", "Create the rescue sheet (PDF)…")}</button></div></div>`;
   $("#rsMake").onclick = rescueDialog;
+  $("#rsOn").onchange = rescueToggle;
+}
+function rescueToggle(e) {
+  if (!e.target.checked) {
+    e.target.checked = true;
+    return confirmBox(tr("Vypnout záchranný list", "Disable the rescue sheet"), tr("Záchranný list s hesly k zálohám a šifrovaným složkám pak nepůjde vytvořit. Zapnout ho znovu půjde jen s heslem správce.", "The rescue sheet with the passwords to backups and encrypted folders can then not be created. Turning it back on needs the admin password."),
+      tr("Vypnout", "Disable"), async () => { await api("/api/rescue/enabled", { method: "POST", body: { on: false } }); toast(tr("Záchranný list vypnut", "Rescue sheet disabled")); rescueCardLoad(); });
+  }
+  e.target.checked = false;
+  const box = modal(`<h2 data-noi18n>${tr("Povolit záchranný list", "Enable the rescue sheet")}</h2>
+    <label data-noi18n>${tr("Heslo správce", "Admin password")}<input type="password" id="rsEnPw" autocomplete="current-password"></label>
+    <div class="err" id="rsEnErr"></div><div class="modal-actions" data-noi18n><button class="btn" data-x>${tr("Zrušit", "Cancel")}</button><button class="btn primary" id="rsEnOk">${tr("Povolit", "Enable")}</button></div>`);
+  box.querySelector("[data-x]").onclick = closeModal; $("#rsEnPw").focus();
+  const go = async () => { try { await api("/api/rescue/enabled", { method: "POST", body: { on: true, password: $("#rsEnPw").value } }); closeModal(); toast(tr("Záchranný list povolen", "Rescue sheet enabled")); rescueCardLoad(); } catch (x) { $("#rsEnErr").textContent = x.message; } };
+  $("#rsEnOk").onclick = go; $("#rsEnPw").onkeydown = k => { if (k.key === "Enter") go(); };
 }
 function rescueDialog() {
   const box = modal(`<h2 data-noi18n>${tr("Vytvořit záchranný list", "Create the rescue sheet")}</h2>

@@ -101,7 +101,7 @@ def api_rescue():
     except CmdError as e:
         return jsonify({"error": str(e)}), 400
     st = _state()
-    return jsonify({"at": st.get("at"), "fresh": bool(st.get("at")) and st.get("fp") == r["fp"],
+    return jsonify({"enabled": st.get("enabled", True), "at": st.get("at"), "fresh": bool(st.get("at")) and st.get("fp") == r["fp"],
                     "cloud": [{"name": x["name"], "ok": x["ok"]} for x in r["cloud"]],
                     "enc": [{"name": x["name"], "auto": x["auto"]} for x in r["enc"]]})
 
@@ -112,17 +112,32 @@ def api_rescue_sheet():
     """PDF se všemi hesly → jen po zadání hesla správce (i s ukradenou relací ne); nikam se neukládá."""
     d = request.get_json(silent=True) or {}
     need_password(d)
+    need(_state().get("enabled", True), "záchranný list je vypnutý (Nastavení → Zabezpečení)")
     lang = "en" if d.get("lang") == "en" else "cs"
     r = priv("rescue", action="export")
     pdf = render(r, lang)
     c = config()
-    c["rescue"] = {"at": int(time.time()), "fp": r["fp"]}
+    c["rescue"] = dict(c.get("rescue") or {}, at=int(time.time()), fp=r["fp"])
     save_json(CONF, c)
     host = socket.gethostname()
     out = send_file(io.BytesIO(pdf), mimetype="application/pdf", as_attachment=True,
                     download_name=f"holbox-{'rescue-sheet' if lang == 'en' else 'zachranny-list'}-{host}.pdf")
     out.headers["Cache-Control"] = "no-store"
     return out
+
+
+@app.post("/api/rescue/enabled")
+@login_required
+def api_rescue_enabled():
+    """Vypnout jde bez hesla (jen ubírá), zapnout jen s heslem správce."""
+    d = request.get_json(silent=True) or {}
+    on = bool(d.get("on"))
+    if on:
+        need_password(d)
+    c = config()
+    c["rescue"] = dict(c.get("rescue") or {}, enabled=on)
+    save_json(CONF, c)
+    return jsonify({"enabled": on})
 
 
 def render(r, lang):

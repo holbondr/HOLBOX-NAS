@@ -4,7 +4,7 @@
 
 ## 1.70.0 (nevydáno)
 
-- Záchranný list: v Nastavení → Zabezpečení si kdykoli vytiskneš jeden list (PDF) se vším, co je potřeba k obnově dat, když NAS shoří, ztratí se nebo se rozbije – přístup k záloze do cloudu (i s QR kódem a příkazy pro obnovu bez Holboxu), hesla šifrovaných složek a postup obnovy krok za krokem. Vytvoří se jen po zadání hesla správce, NAS ho nikam neukládá a ukáže, když list zastará.
+- Záchranný list: v Nastavení → Zabezpečení si kdykoli vytiskneš jeden list (PDF) se vším, co je potřeba k obnově dat, když NAS shoří, ztratí se nebo se rozbije – přístup k záloze do cloudu (i s QR kódem a příkazy pro obnovu bez Holboxu), hesla šifrovaných složek a postup obnovy krok za krokem. Vytvoří se jen po zadání hesla správce, NAS ho nikam neukládá a ukáže, když list zastará; přepínačem jde funkce úplně vypnout (zapnout znovu jen s heslem správce).
 
 ## 1.69.12 (15.12.2026)
 

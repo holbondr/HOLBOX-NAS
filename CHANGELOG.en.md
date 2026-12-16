@@ -4,7 +4,7 @@
 
 ## 1.70.0 (unreleased)
 
-- Rescue sheet: in Settings → Security you can print, at any time, one sheet (PDF) with everything needed to restore your data if the NAS burns, is lost or breaks – access to the cloud backup (with a QR code and commands for restoring without Holbox), the encrypted folders' passwords and a step-by-step restore guide. It is created only after entering the admin password, the NAS stores it nowhere and shows when the sheet is out of date.
+- Rescue sheet: in Settings → Security you can print, at any time, one sheet (PDF) with everything needed to restore your data if the NAS burns, is lost or breaks – access to the cloud backup (with a QR code and commands for restoring without Holbox), the encrypted folders' passwords and a step-by-step restore guide. It is created only after entering the admin password, the NAS stores it nowhere and shows when the sheet is out of date; a switch turns the feature off completely (turning it back on needs the admin password).
 
 ## 1.69.12 (15.12.2026)
 
