@@ -92,6 +92,7 @@ const SEARCH_IX = [
   ["Vzdálený přístup (Tailscale)", "Remote access (Tailscale)", "settings", { k: "tailscale zvenku vzdálený přístup mimo domov vpn", e: "tailscale from outside remote access away from home vpn", tab: "net", f: "Vzdálený přístup" }],
   ["Heslo správce", "Administrator password", "settings", { k: "změnit heslo admin přihlášení", e: "change password admin login", tab: "sec", f: "Heslo správce (admin)" }],
   ["Dvoufázové ověření (2FA)", "Two-factor authentication (2FA)", "settings", { k: "2fa google authenticator kód z mobilu záchranné kódy", e: "2fa google authenticator phone code recovery codes", tab: "sec", f: "Dvoufázové ověření (2FA)" }],
+  ["Záchranný list", "Rescue sheet", "settings", { k: "záchranný list hesla obnova vytisknout pdf cloud šifrované složky požár krádež", e: "rescue sheet passwords restore print pdf cloud encrypted folders fire theft", tab: "sec", f: "Záchranný list" }],
   ["HTTPS certifikát", "HTTPS certificate", "settings", { k: "https certifikát varování prohlížeče zámek", e: "https certificate browser warning padlock", tab: "sec", f: "HTTPS certifikát" }],
   ["Čas a časové pásmo", "Time and time zone", "settings", { k: "čas pásmo hodiny ntp", e: "time zone clock ntp", tab: "sys", f: "Čas a časové pásmo" }],
   ["Záloha nastavení (stáhnout)", "Settings backup (download)", "settings", { k: "stáhnout nastavení export konfigurace", e: "download settings export configuration", tab: "sys", f: "Záloha nastavení" }],

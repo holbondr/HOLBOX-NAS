@@ -203,6 +203,10 @@
   {
    "cs": "Vzhled: kromě tmavého, tyrkysového a světlého i retro vzhledy Hercules jantar, Hercules zelený, černobílý a CGA (Nastavení → Systém)",
    "en": "Appearance: besides dark, teal and light also retro looks Hercules amber, Hercules green, black and white and CGA (Settings → System)"
+  },
+  {
+   "cs": "Záchranný list: PDF k vytištění se vším potřebným k obnově dat – přístup k záloze do cloudu s QR kódem, hesla šifrovaných složek a postup obnovy; jen s heslem správce, ukáže, když zastará, a jde vypnout.",
+   "en": "Rescue sheet: a printable PDF with everything needed to restore data – cloud backup access with a QR code, encrypted folder passwords and a restore guide; admin password only, shows when out of date, can be turned off."
   }
  ],
  "license": {
