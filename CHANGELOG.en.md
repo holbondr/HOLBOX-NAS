@@ -2,6 +2,12 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.70.2 (19.12.2026)
+
+- Fix: after deleting a folder that already had a backup on another pool (e.g. a USB disk), the NAS reported a folder mount error at every start. The deleted folder's versions stay in the backup (you can still browse and download them in Browse and restore); they just no longer mount by themselves. The fix takes effect after the next backup.
+- Backup: when a deleted folder is created again with the same name, the backup no longer warns that "the folder was reverted to an older state" but reports "the folder was created again" (the original folder's versions stay in the backup).
+- Fix: a user who had a quota on a folder that was later deleted could not be deleted (error "zfs userquota").
+
 ## 1.70.1 (16.12.2026)
 
 - Fix: the NAS could freeze while automatically unmounting snapshots – when several were unmounted at once (e.g. after a ransomware guard check during a large file change), NFS sharing stopped responding and backups to the NAS stalled until a restart. Snapshots are no longer unmounted automatically; they are unmounted when deleted by the schedule or when the NAS shuts down.

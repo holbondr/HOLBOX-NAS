@@ -212,5 +212,59 @@
   "write_test": true,
   "ui_pages": 44,
   "ok": true
+ },
+ {
+  "ver": "1.69.10",
+  "date": "2026-12-15",
+  "platform": "proxmox",
+  "api_pages": 70,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.69.11",
+  "date": "2026-12-15",
+  "platform": "proxmox",
+  "api_pages": 70,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.69.12",
+  "date": "2026-12-15",
+  "platform": "proxmox",
+  "api_pages": 70,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.70.0",
+  "date": "2026-12-16",
+  "platform": "proxmox",
+  "api_pages": 71,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.70.1",
+  "date": "2026-12-19",
+  "platform": "proxmox",
+  "api_pages": 71,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.70.2",
+  "date": "2026-12-19",
+  "platform": "proxmox",
+  "api_pages": 71,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
  }
 ]

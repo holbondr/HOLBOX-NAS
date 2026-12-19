@@ -263,9 +263,14 @@ def api_user_delete():
     check_user(name)
     need(name != SMB_USER, "výchozí účet nas nejde smazat")
     uq = load_json(UQUOTA, {})                     # kvóty zrušit dřív, než zmizí systémový účet
+    have = {x["name"] for x in datasets()}
     for d in list(uq):
         if name in uq[d]:
-            run("zfs", "set", f"userquota@{name}=none", d, check=False)
+            if d in have:                          # složka mezitím smazaná / pool odpojený → kvóta už není kde rušit
+                try:                               # (pomocník by „zfs set“ u neexistující složky odmítl a uživatel by nešel smazat)
+                    run("zfs", "set", f"userquota@{name}=none", d, check=False)
+                except CmdError:
+                    pass
             uq[d].pop(name)
             if not uq[d]:
                 uq.pop(d)

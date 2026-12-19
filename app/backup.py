@@ -180,6 +180,15 @@ class Job:
         snaps = [n for n in rows if n.startswith(tgt + "@")]
         return rows.get(tgt) == self.j["id"] and bool(snaps) and all(n.startswith(f"{tgt}@{self.snap_prefix}") for n in snaps)
 
+    def recreated(self, ds, tsnaps):
+        """Zdrojová složka vznikla až po poslední verzi na cíli → byla smazána a založena znovu (ne vrácena ke staršímu
+        snapshotu). Čas verze se čte z názvu snapshotu (…_RRRR-MM-DD_HH-MM-SS) – spárovaný Holbox jiné dotazy nepovolí."""
+        m = re.search(r"(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})$", (tsnaps or [""])[-1])
+        cr = self.local("zfs", "get", "-Hp", "-o", "value", "creation", ds, check=False).strip()
+        if not m or not cr.isdigit():
+            return False
+        return int(cr) > datetime.strptime(m.group(1), "%Y-%m-%d_%H-%M-%S").timestamp()
+
     def import_target(self):
         """Cílový pool na USB disku: není-li naimportovaný, naimportovat (bez připojení složek)."""
         pool = self.j["target_pool"]
@@ -219,15 +228,23 @@ class Job:
                     self.say(f"cíl {tgt} je nedokončená první záloha této úlohy bez společného snapshotu – zakládám ho znovu")
                     self.remote("zfs", "destroy", "-r", tgt)
                 elif self.diverged(tgt):
-                    # zdroj byl vrácen ke staršímu snapshotu („Vrátit“) a základ zálohy zmizel → staré verze na cíli
-                    # nemazat (mohou obsahovat i to, co návrat zahodil), jen odložit vedle a začít znovu plnou zálohou
-                    old = f"{tgt}-pred-navratem-{datetime.now():%Y%m%d-%H%M%S}"
+                    # zdroj byl vrácen ke staršímu snapshotu („Vrátit“), nebo smazán a založen znovu se stejným názvem,
+                    # a základ zálohy zmizel → staré verze na cíli nemazat (mohou obsahovat i to, co návrat / smazání
+                    # zahodilo), jen odložit vedle a začít znovu plnou zálohou
+                    recreated = self.recreated(ds, have)
+                    old = f"{tgt}-pred-navratem-{datetime.now():%Y%m%d-%H%M%S}"     # tvar názvu čte web i druhý Holbox (mazání)
                     self.remote("zfs", "rename", tgt, old)
-                    self.say(f"{ds} byl vrácen ke staršímu stavu – záloha nemůže navázat; předchozí verze odloženy jako {old}, posílám znovu celé")
-                    event("warn", f"Záloha {j['name']}: složka byla vrácena ke staršímu stavu",
-                          f"{ds} se zálohuje znovu celá. Předchozí verze zůstaly na cíli jako {old} – až je nebudeš potřebovat, smaž je"
-                          + (" (stránka Složky)." if j["type"] == "local" else
-                             " (u jiného Holboxu: na něm Zálohování → Procházet a obnovit → Smazat tyto starší verze)."))
+                    where = (" (stránka Složky)." if j["type"] == "local" else
+                             " (u jiného Holboxu: na něm Zálohování → Procházet a obnovit → Smazat tyto starší verze).")
+                    if recreated:
+                        self.say(f"{ds} byla smazána a založena znovu – záloha nemůže navázat; verze původní složky odloženy jako {old}, posílám znovu celé")
+                        event("info", f"Záloha {j['name']}: složka byla založena znovu",
+                              f"{ds} je nová složka se stejným názvem jako dřív smazaná – zálohuje se celá. Verze původní "
+                              f"složky zůstaly v záloze jako {old} – až je nebudeš potřebovat, smaž je" + where)
+                    else:
+                        self.say(f"{ds} byl vrácen ke staršímu stavu – záloha nemůže navázat; předchozí verze odloženy jako {old}, posílám znovu celé")
+                        event("warn", f"Záloha {j['name']}: složka byla vrácena ke staršímu stavu",
+                              f"{ds} se zálohuje znovu celá. Předchozí verze zůstaly na cíli jako {old} – až je nebudeš potřebovat, smaž je" + where)
                 else:
                     raise Fail(f"cíl {tgt} už existuje, ale nemá společnou zálohu se zdrojem – zvol jiný cíl nebo ho smaž")
                 have = None
@@ -264,6 +281,8 @@ class Job:
             for old in self.tsnaps(tgt)[:-keep]:
                 self.remote("zfs", "destroy", f"{tgt}@{old}", check=False)
                 self.say(f"cíl: smazána stará verze {tgt}@{old}")
+        if j["type"] == "local":
+            self.park_orphans(troot, src, datasets)
         if j["type"] == "local" and not j.get("detach"):
             bad = unsafe_mounts(j["target_pool"])
             if bad:                                   # podstrčený / divně nastavený cílový pool by se připojil přes systém
@@ -271,6 +290,24 @@ class Job:
             else:
                 self.local("zfs", "mount", "-a", check=False)
         return total
+
+    def park_orphans(self, troot, src, datasets):
+        """Složka smazaná (nebo přejmenovaná) ve zdroji: její verze na cíli zůstávají (Procházet a obnovit → stáhnout),
+        ale přípojný bod v rodiči, který je jen pro čtení, po další záloze zmizí → „zfs mount -a“ i zfs-mount.service
+        při každém startu NASu hlásí chybu. Takové složky se na cíli přestanou připojovat samy (canmount=noauto);
+        procházení verzí je nepotřebuje (připojuje snapshot jinam). Jen pro zálohu na pool tohoto NASu – druhý Holbox
+        přijímá s canmount=off (archa-prijem)."""
+        live = {troot + ds[len(src):] for ds in datasets}
+        out = self.local("zfs", "list", "-H", "-o", "name,canmount,mounted", "-r", "-t", "filesystem", troot, check=False)
+        for line in reversed(out.splitlines()):             # podřízené před nadřazenými (odpojení)
+            name, canmount, mounted = (line.split("\t") + ["", ""])[:3]
+            if name in live or canmount != "on" or not name.startswith(troot + "/"):
+                continue
+            self.local("zfs", "set", "canmount=noauto", name, check=False)
+            if mounted == "yes":
+                self.local("zfs", "unmount", name, check=False)
+            self.say(f"cíl: {name} – složka už ve zdroji není; její verze zůstávají v záloze (Procházet a obnovit), "
+                     "jen se už nepřipojuje sama")
 
     def src_rows(self, src):
         """Datasety zdroje pro zálohu po souborech (ntfs, rsync): [(název, mountpoint nebo None = přeskočit)].

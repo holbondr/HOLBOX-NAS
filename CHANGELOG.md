@@ -2,6 +2,12 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.70.2 (19.12.2026)
+
+- Oprava: když se smazala složka, která už měla zálohu na jiném poolu (třeba na USB disku), NAS pak při každém startu hlásil chybu připojení složek. Verze smazané složky v záloze zůstávají (v Procházet a obnovit je jde dál prohlížet a stáhnout), jen se už nepřipojují samy. Oprava se projeví po příští záloze.
+- Záloha: když se smazaná složka založí znovu se stejným názvem, záloha už nehlásí varování „složka byla vrácena ke staršímu stavu“, ale informaci „složka byla založena znovu“ (verze původní složky zůstávají v záloze).
+- Oprava: uživatel, který měl kvótu na složce, jež se mezitím smazala, nešel smazat (chyba „zfs userquota“).
+
 ## 1.70.1 (16.12.2026)
 
 - Oprava: NAS mohl zamrznout při automatickém odpojování snapshotů – když se jich odpojovalo víc najednou (třeba po kontrole hlídače ransomwaru při velké změně souborů), přestalo odpovídat sdílení přes NFS a zálohy na NAS se zastavily, pomohl jen restart. Snapshoty se teď automaticky neodpojují, odpojí se při smazání podle plánu nebo při vypnutí NASu.
