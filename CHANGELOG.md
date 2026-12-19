@@ -2,6 +2,13 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.4 (19.12.2026)
+
+- Knihovna ISO: nahoře je vidět, na kterém poolu knihovna je a kolik tam zbývá místa; nahrání i stažení z odkazu řekne, kam se soubor uloží.
+- Knihovna ISO je teď vždy jedna – tlačítkem **Změnit pool…** se přesune celá i se soubory (zkopírují se, ověří a teprve pak se stará složka smaže; virtuální počítače i sdílená složka ISO se přepojí samy). Matoucí volba „Knihovna i na jiném poolu“ je pryč.
+- Knihovna ISO ukazuje adresu sdílené složky jen tehdy, když je opravdu sdílená; jinak nabídne tlačítko Sdílet v síti.
+- Výběr poolu u virtuálních počítačů nabízí nahoře (a předvybírá) pool s nejvíc volného místa, ne podle abecedy.
+
 ## 1.71.3 (19.12.2026)
 
 - Nový virtuální počítač: volby „Linux“ a „Jiný systém“ jsou sloučené do jedné – **Linux a další systémy** (instalace z ISO nebo z hotového obrazu disku). Nastavení měly stejné; dříve vytvořené počítače fungují beze změny.

@@ -2,6 +2,13 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.4 (19.12.2026)
+
+- ISO library: the top of the page shows which pool the library is on and how much space is left; upload and download from a link say where the file is saved.
+- There is now always one ISO library – **Change pool…** moves it with all files (copied, verified and only then the old folder is removed; virtual computers and the shared ISO folder are updated automatically). The confusing “Library on another pool too” option is gone.
+- The ISO library shows the shared folder address only when it is really shared; otherwise it offers a Share on the network button.
+- Pool choices for virtual computers list (and preselect) the pool with the most free space first, not alphabetically.
+
 ## 1.71.3 (19.12.2026)
 
 - New virtual computer: the “Linux” and “Other system” choices are merged into one – **Linux and other systems** (install from an ISO or a ready-made disk image). They had the same settings; computers created earlier keep working unchanged.

@@ -40,6 +40,7 @@ def api_pc():
     from archaweb.apps import apps_checks, cap_avail, usb_devices
     from archaweb.storage import pools
     ps = [{"name": p["name"], "label": p.get("label", p["name"]), "avail": cap_avail(p)} for p in pools() if p["health"] in ("ONLINE", "DEGRADED")]
+    ps.sort(key=lambda x: -(x["avail"] or 0))       # nahoře (a předvybraný) pool s nejvíc místa – ne podle abecedy („Pool2“ < „pool“)
     try:
         lst = priv("pc", cmd="list")
         vms, mem, err = lst["vms"], lst.get("mem") or mem_info(), ""
@@ -115,6 +116,27 @@ def api_pc_iso():
                     save_json(SHARES, sh_)
             apply_shares()
         return jsonify({"ok": True})
+    if act == "move":                        # celá knihovna na jiný pool; sdílení ISO se hned přepojí na nové místo
+        from archaweb.storage import pools
+        from archaweb.shares import apply_shares
+        from archaweb.core import SHARES, _cfg_write_lock, load_json, save_json
+        pool = str(d.get("pool", ""))
+        need(pool in [p["name"] for p in pools()], "neznámý pool")
+        r = priv("iso", cmd="move", pool=pool)
+        with _cfg_write_lock:
+            sh_ = load_json(SHARES, [])
+            old = [s for s in sh_ if s.get("dataset", "").endswith("/ISO") and s.get("dataset") != f"{pool}/ISO"
+                   and s.get("path") == "/" + s.get("dataset", "")]
+            if old:
+                if any(s.get("dataset") == f"{pool}/ISO" for s in sh_):
+                    sh_ = [s for s in sh_ if s not in old]
+                else:
+                    keep = old[0]
+                    keep.update(dataset=f"{pool}/ISO", path=f"/{pool}/ISO")
+                    sh_ = [s for s in sh_ if s is keep or s not in old]
+                save_json(SHARES, sh_)
+                apply_shares()
+        return jsonify(r)
     need(act in ("delete", "fetch", "fetch_cancel"), "neznámá akce")
     kw = {"delete": ("path",), "fetch": ("pool", "url", "sha256", "name"), "fetch_cancel": ()}[act]
     return jsonify(priv("iso", cmd=act, **{k: d.get(k) for k in kw}))

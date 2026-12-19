@@ -17,6 +17,14 @@ const I18N_EN = {
   "server přestal odpovídat – zkus to znovu později": "the server stopped responding – try again later",
   "se serverem se nepodařilo spojit – zkontroluj odkaz a připojení NASu k internetu": "could not connect to the server – check the link and the NAS internet connection",
   "na poolu došlo místo": "the pool ran out of space",
+  // přesun knihovny ISO (1.71.4)
+  "knihovna se už přesouvá": "the library is already being moved",
+  "knihovna se právě přesouvá na jiný pool – počkej, až přesun doběhne": "the library is being moved to another pool – wait until the move finishes",
+  "právě se stahuje ISO – počkej, až doběhne, nebo ho zruš": "an ISO is downloading – wait until it finishes or cancel it",
+  "právě se nahrává ISO – počkej, až doběhne, nebo ho zruš": "an ISO is uploading – wait until it finishes or cancel it",
+  "knihovna už na tomto poolu je": "the library is already on this pool",
+  "knihovna ISO už je na jiném poolu – přesuň ji tlačítkem Změnit pool": "the ISO library is already on another pool – move it with the Change pool button",
+  "cílová knihovna se nepřipojila": "the target library did not mount",
   "Instaluji programy pro virtualizaci (QEMU, UEFI, TPM)…": "Installing virtualization software (QEMU, UEFI, TPM)…",
   "Vytvářím disk virtuálního počítače…": "Creating the virtual computer's disk…", "Kopíruji obraz disku…": "Copying the disk image…",
   // záloha nastavení na poolech (1.69.0)
@@ -2182,6 +2190,11 @@ function _buildRe() {
 }
 // věty s proměnnou částí (názvy) – přeloží se celé dřív, než se nahradí jednotlivá slova
 const I18N_RE_FIRST = [
+  [/^virtuální počítač (.+) běží s ISO z knihovny – vysuň ho, nebo počítač vypni$/, "virtual computer $1 is running with an ISO from the library – eject it or shut the computer down"],
+  [/^virtuální počítač (.+) běží s ISO z knihovny – vysuň ho, nebo počítač vypni \(právě se vypíná – zkus to za chvíli\)$/, "virtual computer $1 is running with an ISO from the library – eject it or shut the computer down (it is shutting down – try again in a moment)"],
+  [/^na poolu (\S+) není dost místa \((.+) GB \+ 1 GB rezerva\)$/, "pool $1 does not have enough space ($2 GB + 1 GB reserve)"],
+  [/^kopie souboru (.+) nesouhlasí – nic se nesmazalo$/, "the copy of $1 does not match – nothing was deleted"],
+  [/^staré složky (.+) se nepodařilo smazat \(někdo je má otevřené\) – smaž je ve Složkách$/, "the old folders $1 could not be removed (someone has them open) – delete them on the Folders page"],
   [/^„(.+)“ už neexistuje$/, "“$1” no longer exists"],
   [/^„(.+)“ je samostatná složka \(dataset\) – přesuň nebo smaž ji na stránce Složky$/, "“$1” is a separate folder (dataset) – move or delete it on the Folders page"],
   [/^složku „(.+)“ nejde (zkopírovat|přesunout) do ní samé$/, (_, n, a) => `folder “${n}” cannot be ${a === "zkopírovat" ? "copied" : "moved"} into itself`],

@@ -2737,12 +2737,25 @@ ISO_DS = "ISO"                                     # knihovna ISO = dataset <poo
 ISO_UP = ".nahravani"                               # rozpracovaná nahrávání / stahování (skrytá složka v knihovně)
 ISO_EXT = (".iso", ".img")
 ISO_FETCH = f"{ROOT_STATE}/vm/iso-fetch.json"
+ISO_MOVE = f"{ROOT_STATE}/vm/iso-move.json"         # přesun knihovny na jiný pool (isolib.py move, archa-iso-move)
 
 
 def iso_dirs():
     """{pool: přípojný bod knihovny} – jen připojené datasety <pool>/ISO v datových poolech."""
     ds = datasets()
     return {p: ds[f"{p}/{ISO_DS}"] for p in pools() if mounted_dir(ds.get(f"{p}/{ISO_DS}"))}
+
+
+def iso_setup(pool):
+    """Založí knihovnu = dataset <pool>/ISO (obrazy se nekomprimují, velké bloky), zápis i přes sdílenou složku."""
+    if f"{pool}/{ISO_DS}" not in datasets():
+        r = sh(["zfs", "create", "-o", "compression=off", "-o", "recordsize=1M", f"{pool}/{ISO_DS}"])
+        need(r["rc"] == 0, (r["err"] or "složku ISO se nepodařilo vytvořit").strip()[-300:])
+    d = iso_dirs().get(pool)
+    need(d, "složka ISO se nepřipojila")
+    os.chown(d, pwd.getpwnam(SMB_USER).pw_uid, grp.getgrnam(SMB_GROUP).gr_gid)   # zápis přes sdílenou složku (force user nas)
+    os.chmod(d, 0o2775)
+    return d
 
 
 def iso_ok(path):
@@ -2940,8 +2953,12 @@ def op_iso(q):
                     items.append({"pool": pool, "name": e.name, "path": e.path, "size": st.st_size, "mtime": int(st.st_mtime),
                                   "used_by": used.get(e.path, [])})
         return {"rc": 0, "dirs": dirs, "items": sorted(items, key=lambda x: x["name"].lower()),
-                "fetch": load_json(ISO_FETCH, None), "fetching": unit_busy("archa-iso-fetch")}
+                "fetch": load_json(ISO_FETCH, None), "fetching": unit_busy("archa-iso-fetch"),
+                "move": load_json(ISO_MOVE, None), "moving": unit_busy("archa-iso-move"),
+                "shares": {p: x.get("name") for x in (load_json(SHARES, []) or []) if isinstance(x, dict) and x.get("smb")
+                           for p in dirs if x.get("dataset") == f"{p}/{ISO_DS}"}}
     if cmd == "delete":
+        need(not unit_busy("archa-iso-move"), "knihovna se právě přesouvá na jiný pool – počkej, až přesun doběhne")
         path = iso_ok(q.get("path"))
         for f in os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else []:
             c = load_json(f"{VM_CONF}/{f}", {}) if f.endswith(".json") else {}
@@ -2950,17 +2967,44 @@ def op_iso(q):
         os.remove(path)
         return {"rc": 0}
     pool = str(q.get("pool", ""))
-    if cmd == "setup":                            # knihovna = dataset <pool>/ISO (obrazy se nekomprimují, velké bloky)
-        need(pool in pools(), "neznámý pool")
-        if f"{pool}/{ISO_DS}" not in datasets():
-            r = sh(["zfs", "create", "-o", "compression=off", "-o", "recordsize=1M", f"{pool}/{ISO_DS}"])
-            need(r["rc"] == 0, (r["err"] or "složku ISO se nepodařilo vytvořit").strip()[-300:])
-        d = iso_dirs().get(pool)
-        need(d, "složka ISO se nepřipojila")
-        os.chown(d, pwd.getpwnam(SMB_USER).pw_uid, grp.getgrnam(SMB_GROUP).gr_gid)   # zápis přes sdílenou složku (force user nas)
-        os.chmod(d, 0o2775)
+    if cmd == "setup":
+        need(not dirs or pool in dirs, "knihovna ISO už je na jiném poolu – přesuň ji tlačítkem Změnit pool")
+        iso_setup(pool)
         return {"rc": 0}
+    if cmd == "move":                             # celá knihovna na jiný pool (kopie → ověření → přepojení VM → smazání staré)
+        need(pool in pools(), "neznámý pool")
+        src = [p for p in dirs if p != pool]
+        need(src, "knihovna už na tomto poolu je")
+        need(not unit_busy("archa-iso-move"), "knihovna se už přesouvá")
+        need(not unit_busy("archa-iso-fetch"), "právě se stahuje ISO – počkej, až doběhne, nebo ho zruš")
+        for p in src:
+            up = os.path.join(dirs[p], ISO_UP)
+            if os.path.isdir(up):
+                need(not any(f.endswith(".part") and time.time() - os.lstat(os.path.join(up, f)).st_mtime < 3600
+                             for f in os.listdir(up)), "právě se nahrává ISO – počkej, až doběhne, nebo ho zruš")
+        for f in os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else []:
+            c = load_json(f"{VM_CONF}/{f}", {}) if f.endswith(".json") else {}
+            vs = unit_state(f"archa-vm@{f[:-5]}.service") if isinstance(c, dict) and c.get("kind") == "pc" else ""
+            if vs in ("active", "activating", "deactivating", "reloading"):     # i vypínající se – QEMU má ISO ještě otevřené
+                need(not any(x and os.path.dirname(x) in [dirs[p] for p in src] for x in (c.get("iso") or [])),
+                     f"virtuální počítač {c.get('title', f[:-5])} běží s ISO z knihovny – vysuň ho, nebo počítač vypni"
+                     + (" (právě se vypíná – zkus to za chvíli)" if vs == "deactivating" else ""))
+        total = 0
+        for p in src:
+            for dp, dn, fs in os.walk(dirs[p]):
+                dn[:] = [d for d in dn if d != ISO_UP]
+                total += sum(os.lstat(os.path.join(dp, x)).st_size for x in fs if not os.path.islink(os.path.join(dp, x)))
+        iso_setup(pool)
+        st = os.statvfs(iso_dirs()[pool])
+        need(st.f_bavail * st.f_frsize > total + (1 << 30), f"na poolu {pool} není dost místa ({total / 1e9:.1f} GB + 1 GB rezerva)")
+        with open(ISO_MOVE, "w") as f:
+            json.dump({"to": pool, "from": src, "done": 0, "total": total, "t": int(time.time()), "state": "start"}, f)
+        os.chmod(ISO_MOVE, 0o644)
+        return sh(["systemd-run", "--unit=archa-iso-move", "--collect", "--quiet", "-p", "Nice=10", "-p", "IOSchedulingClass=idle",
+                   "/usr/bin/python3", f"{APP}/isolib.py", "move", pool, *src])
     need(pool in dirs, "na tomto poolu není knihovna ISO")
+    if cmd in ("upload_begin", "fetch"):
+        need(not unit_busy("archa-iso-move"), "knihovna se právě přesouvá na jiný pool – počkej, až přesun doběhne")
     up = os.path.join(dirs[pool], ISO_UP)
     # nahrání z prohlížeče: web pooly zapisovat nesmí (sandbox), díly souboru (do 8 MB, base64) zapisuje pomocník
     # do skryté složky knihovny; hotový soubor se ověří a přesune (upload_finish)

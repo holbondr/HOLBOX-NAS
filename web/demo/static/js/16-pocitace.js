@@ -296,6 +296,8 @@ function pcSettings(a, pc, v) {
 function pcIsoPage(pc) {
   const iso = pc.iso || {}, dirs = iso.dirs || {}, items = iso.items || [], f = iso.fetch, pools = Object.keys(dirs);
   const fetching = iso.fetching || (f && ["start", "download", "check"].includes(f.state) && srvNow() - f.t < 120);
+  const mv = iso.move, moving = iso.moving || (mv && ["start", "copy", "vm", "cleanup"].includes(mv.state) && srvNow() - mv.t < 120);
+  const others = (pc.pools || []).filter(p => !(pools.length === 1 && dirs[p.name]));
   const share = n => `\\\\${location.hostname}\\${n}`;
   main().innerHTML = `${appBack(tr("Knihovna ISO", "ISO library"))}<div id="apPage" data-noi18n>
     ${!pools.length ? `<div class="card block"><h2>${tr("Založit knihovnu ISO", "Create the ISO library")}</h2>
@@ -304,8 +306,15 @@ function pcIsoPage(pc) {
       <label class="check"><input type="checkbox" id="isoShare" checked> ${tr("Sdílet v síti jako ISO (všichni uživatelé NASu)", "Share on the network as ISO (all NAS users)")}</label>
       <button class="btn primary" id="isoSetup">${tr("Založit", "Create")}</button></div></div>`
     : `<div class="card block"><div class="card-head"><h2>${tr("Obrazy systémů", "System images")}</h2><span class="spacer"></span>
-        <button class="btn" id="isoUp">${tr("Nahrát z počítače…", "Upload from computer…")}</button><button class="btn" id="isoGet" ${fetching ? "disabled" : ""}>${tr("Stáhnout z odkazu…", "Download from a link…")}</button></div>
-      <p class="muted" style="font-size:12.5px;margin:0 0 8px">${tr("Soubory můžeš i kopírovat do sdílené složky", "You can also copy files into the shared folder")} ${pools.map(p => `<code>${esc(share("ISO"))}</code>`).slice(0, 1).join("")} ${tr("(když je složka ISO sdílená) – objeví se tu samy.", "(when the ISO folder is shared) – they show up here by themselves.")}</p>
+        <button class="btn" id="isoUp" ${moving ? "disabled" : ""}>${tr("Nahrát z počítače…", "Upload from computer…")}</button><button class="btn" id="isoGet" ${fetching || moving ? "disabled" : ""}>${tr("Stáhnout z odkazu…", "Download from a link…")}</button></div>
+      <p style="margin:0 0 6px">${tr(pools.length > 1 ? "Knihovna je na poolech" : "Knihovna je na poolu", pools.length > 1 ? "The library is on pools" : "The library is on pool")} ${pools.map(p => { const x = (pc.pools || []).find(y => y.name === p); return `<b>${esc(PL(p))}</b>${x ? ` <span class="muted">(${tr("volné", "free")} ${bytes(x.avail)})</span>` : ""}`; }).join(", ")} – ${tr("složka", "folder")} <code>ISO</code>.${!moving && others.length ? ` <button class="btn sm ghost" id="isoMove">${tr(pools.length > 1 ? "Sloučit na jeden pool…" : "Změnit pool…", pools.length > 1 ? "Merge into one pool…" : "Change pool…")}</button>` : ""}</p>
+      ${moving ? `<div class="ha-prog"><div class="row"><b>${tr("Přesouvám knihovnu na", "Moving the library to")} ${esc(PL(mv.to || ""))}${mv.state === "vm" ? " – " + tr("přepojuji počítače", "updating computers") : mv.state === "cleanup" ? " – " + tr("mažu starou složku", "removing the old folder") : mv.file ? ` – <span data-noi18n>${esc(mv.file)}</span>` : ""}…</b><span class="spacer"></span><span class="muted">${mv.total ? Math.floor((mv.done || 0) / mv.total * 100) + " %" : ""}</span></div>
+        <div class="bar ha-bar run"><span style="width:${mv.total ? Math.max(2, mv.done / mv.total * 100) : 5}%"></span></div><p class="muted" style="font-size:12.5px;margin:6px 0 0">${tr("Soubory se zkopírují, ověří a teprve pak se stará složka smaže. Okno můžeš zavřít.", "Files are copied, verified and only then the old folder is removed. You can close the window.")}</p></div>` : ""}
+      ${!moving && mv && mv.state === "done" && srvNow() - mv.t < 900 ? `<div class="notice info">${tr("Knihovna je přesunutá na", "The library was moved to")} <b>${esc(PL(mv.to || ""))}</b> (${mv.count || 0} ${tr("souborů", "files")}).${mv.msg ? " " + esc(tr(mv.msg)) : ""}</div>` : ""}
+      ${!moving && mv && mv.state === "error" && srvNow() - mv.t < 3600 ? `<div class="notice bad">${tr("Přesun knihovny se nepovedl", "Moving the library failed")}: ${esc(tr(mv.msg || ""))} ${tr("Původní soubory zůstaly na místě.", "The original files stayed in place.")}</div>` : ""}
+      ${(() => { const sh = Object.values(iso.shares || {}).filter(Boolean); return sh.length
+        ? `<p class="muted" style="font-size:12.5px;margin:0 0 8px">${tr("Soubory můžeš i kopírovat do sdílené složky", "You can also copy files into the shared folder")} ${sh.map(n => `<code>${esc(share(n))}</code>`).join(", ")} ${tr("– objeví se tu samy.", "– they show up here by themselves.")}</p>`
+        : `<p class="muted" style="font-size:12.5px;margin:0 0 8px">${tr("Složka ISO není sdílená v síti – soubory nahraješ tlačítkem nahoře nebo stáhneš z odkazu.", "The ISO folder is not shared on the network – upload files with the button above or download them from a link.")} <button class="btn sm ghost" id="isoShareOn">${tr("Sdílet v síti", "Share on the network")}</button></p>`; })()}
       ${fetching ? `<div class="ha-prog"><div class="row"><b>${tr("Stahuji", "Downloading")} <span data-noi18n>${esc(f.name || "")}</span>${f.state === "check" ? " – " + tr("kontroluji", "checking") : ""}…</b><span class="spacer"></span><span class="muted">${bytes(f.done || 0)}${f.total ? " / " + bytes(f.total) : ""}</span><button class="btn sm ghost" id="isoGetStop">${tr("Zrušit", "Cancel")}</button></div>
         <div class="bar ha-bar run"><span style="width:${f.total ? Math.max(2, f.done / f.total * 100) : 30}%"></span></div></div>` : ""}
       ${f && f.state === "error" && srvNow() - f.t < 3600 && pcLS("holbox-iso-err") !== String(f.t) ? `<div class="notice bad row">${tr("Stažení", "Download")} <span data-noi18n>${esc(f.name || "")}</span> ${tr("se nepovedlo", "failed")}: <span>${esc(tr(f.msg || ""))}</span><span class="spacer"></span><button class="btn sm ghost" id="isoErrX" title="${tr("Zavřít", "Close")}" aria-label="${tr("Zavřít", "Close")}">✕</button></div>` : ""}
@@ -316,7 +325,6 @@ function pcIsoPage(pc) {
         ${items.map(x => `<tr><td>💿 ${esc(x.name)}</td><td>${bytes(x.size)}</td><td>${esc(PL(x.pool))}</td><td>${x.used_by.length ? x.used_by.map(esc).join(", ") : `<span class="muted">–</span>`}</td>
           <td class="actions">${x.used_by.length ? "" : `<button class="btn sm ghost" data-iso-del="${esc(x.path)}" data-n="${esc(x.name)}">${tr("Smazat", "Delete")}</button>`}</td></tr>`).join("")}</tbody></table>`
         : `<p class="muted">${tr("Knihovna je prázdná – nahraj ISO z počítače nebo ho stáhni z odkazu.", "The library is empty – upload an ISO from your computer or download it from a link.")}</p>`}
-      ${pools.length < (pc.pools || []).length ? `<details class="pc-adv"><summary>${tr("Knihovna i na jiném poolu", "Library on another pool too")}</summary><div class="row"><select id="isoPool">${(pc.pools || []).filter(p => !dirs[p.name]).map(p => `<option value="${esc(p.name)}">${esc(p.label)}</option>`).join("")}</select><label class="check"><input type="checkbox" id="isoShare"> ${tr("sdílet v síti", "share on the network")}</label><button class="btn sm" id="isoSetup">${tr("Založit", "Create")}</button></div></details>` : ""}
     </div>`}</div>`;
   appBackBind();
   $("#isoSetup")?.addEventListener("click", () => act(() => api("/api/pc/iso", { method: "POST", body: { action: "setup", pool: $("#isoPool").value, share: $("#isoShare").checked } }), tr("Knihovna ISO založena", "ISO library created")));
@@ -324,13 +332,37 @@ function pcIsoPage(pc) {
   $("#isoErrX")?.addEventListener("click", () => { pcLS("holbox-iso-err", String(f.t)); render(); });
   $("#isoGetStop")?.addEventListener("click", () => act(() => api("/api/pc/iso", { method: "POST", body: { action: "fetch_cancel" } }), tr("Stahování zrušeno", "Download cancelled")));
   $("#isoUp")?.addEventListener("click", () => pcUploadDialog(pc));
+  $("#isoMove")?.addEventListener("click", () => pcMoveDialog(pc));
+  $("#isoShareOn")?.addEventListener("click", () => act(() => api("/api/pc/iso", { method: "POST", body: { action: "setup", pool: pools[0], share: true } }), tr("Složka ISO je sdílená v síti", "The ISO folder is shared on the network")));
   $("#isoUpStop")?.addEventListener("click", () => { if (PC_UP) PC_UP.cancel = true; });
   $$("[data-iso-del]").forEach(b => b.onclick = () => confirmBox(tr("Smazat ISO?", "Delete the ISO?"), esc(b.dataset.n), tr("Smazat", "Delete"), () => api("/api/pc/iso", { method: "POST", body: { action: "delete", path: b.dataset.isoDel } })));
 }
 
 function pcPoolSel(pc, id) {
   const dirs = Object.keys((pc.iso || {}).dirs || {});
-  return dirs.length > 1 ? `<label>${tr("Pool", "Pool")}<select id="${id}">${dirs.map(p => `<option value="${esc(p)}">${esc(PL(p))}</option>`).join("")}</select></label>` : `<input type="hidden" id="${id}" value="${esc(dirs[0] || "")}">`;
+  return dirs.length > 1 ? `<label>${tr("Pool", "Pool")}<select id="${id}">${dirs.map(p => `<option value="${esc(p)}">${esc(PL(p))}</option>`).join("")}</select></label>` : `<input type="hidden" id="${id}" value="${esc(dirs[0] || "")}"><p class="muted" style="font-size:12.5px;margin:4px 0">${tr("Uloží se do knihovny ISO na poolu", "It is saved to the ISO library on pool")} <b>${esc(PL(dirs[0] || ""))}</b>.</p>`;
+}
+
+// celá knihovna na jiný pool (nebo sloučení víc knihoven do jedné)
+function pcMoveDialog(pc) {
+  const iso = pc.iso || {}, dirs = iso.dirs || {}, items = iso.items || [], cur = Object.keys(dirs);
+  const size = items.reduce((a, x) => a + (x.size || 0), 0);
+  const tgt = (pc.pools || []).filter(p => !(cur.length === 1 && dirs[p.name]));
+  const used = items.filter(x => x.used_by.length);
+  const box = modal(`<h2>${tr("Přesunout knihovnu ISO", "Move the ISO library")}</h2>
+    <p>${tr("Teď je na", "Now on")} <b>${cur.map(p => esc(PL(p))).join(", ")}</b> – ${items.length} ${tr("souborů", "files")}, ${bytes(size)}.</p>
+    <label>${tr("Nový pool", "New pool")}<select id="mvPool">${tgt.map(p => `<option value="${esc(p.name)}">${esc(p.label)} – ${tr("volné", "free")} ${bytes(p.avail)}</option>`).join("")}</select></label>
+    <p class="muted" style="font-size:12.5px">${tr("Soubory se zkopírují, ověří a teprve pak se stará složka smaže. Sdílená složka ISO v síti zůstane pod stejným názvem.", "Files are copied, verified and only then the old folder is removed. The shared ISO folder keeps its name on the network.")}${used.length ? " " + tr("Virtuální počítače, které ISO používají, se přepojí samy; běžící počítač s vloženým ISO je potřeba vypnout nebo ISO vysunout.", "Virtual computers using the ISOs are updated automatically; a running computer with an inserted ISO has to be shut down or the ISO ejected.") : ""}</p>
+    <div class="err" id="mvErr"></div>
+    <div class="modal-actions"><button class="btn" data-x>${tr("Zrušit", "Cancel")}</button><button class="btn primary" id="mvOk">${tr("Přesunout", "Move")}</button></div>`);
+  box.querySelector("[data-x]").onclick = closeModal;
+  $("#mvOk").onclick = async () => {
+    $("#mvOk").disabled = true;
+    try {
+      await api("/api/pc/iso", { method: "POST", body: { action: "move", pool: $("#mvPool").value } });
+      closeModal(); APP_VIEW = "pc-iso"; render();
+    } catch (e) { $("#mvErr").textContent = e.message; $("#mvOk").disabled = false; }
+  };
 }
 
 function pcFetchDialog(pc, url = "") {
