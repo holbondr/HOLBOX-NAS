@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.5 (19.12.2026)
+
+- Virtual computer: if it is just shutting down while an ISO is changed or ejected, the change is quietly saved for the next start – it used to show a technical error dump.
+
 ## 1.71.4 (19.12.2026)
 
 - ISO library: the top of the page shows which pool the library is on and how much space is left; upload and download from a link say where the file is saved.

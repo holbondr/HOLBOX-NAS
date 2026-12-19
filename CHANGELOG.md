@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.5 (19.12.2026)
+
+- Virtuální počítač: když se při výměně nebo vysunutí ISO zrovna vypíná, změna se tiše uloží pro příští start – dřív se ukázal technický výpis chyby.
+
 ## 1.71.4 (19.12.2026)
 
 - Knihovna ISO: nahoře je vidět, na kterém poolu knihovna je a kolik tam zbývá místa; nahrání i stažení z odkazu řekne, kam se soubor uloží.

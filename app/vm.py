@@ -854,11 +854,17 @@ def media(n, slot, path):
     c["iso"] = isos
     save_json(conf_path(n), c)
     if sh("systemctl", "is-active", unit(n), check=False).strip() == "active":
-        if path:
-            r = qmp(n, "blockdev-change-medium", {"id": f"cdrom{slot}", "filename": path, "format": "raw",
-                                                  "read-only-mode": "read-only"}, timeout=15)
-        else:
-            r = qmp(n, "eject", {"id": f"cdrom{slot}", "force": True}, timeout=15)
+        try:
+            if path:
+                r = qmp(n, "blockdev-change-medium", {"id": f"cdrom{slot}", "filename": path, "format": "raw",
+                                                      "read-only-mode": "read-only"}, timeout=15)
+            else:
+                r = qmp(n, "eject", {"id": f"cdrom{slot}", "force": True}, timeout=15)
+        except (OSError, ValueError):
+            time.sleep(2)                         # počítač se právě vypnul → změna platí od příštího startu (už je uložená)
+            if sh("systemctl", "is-active", unit(n), check=False).strip() != "active":
+                return 0
+            raise RuntimeError("mechaniku se nepodařilo změnit – virtuální počítač teď nereaguje, zkus to za chvíli")
         if "error" in r:
             raise RuntimeError("mechanika: " + str(r["error"].get("desc", ""))[:200])
     return 0

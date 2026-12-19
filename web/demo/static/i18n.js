@@ -25,6 +25,7 @@ const I18N_EN = {
   "knihovna už na tomto poolu je": "the library is already on this pool",
   "knihovna ISO už je na jiném poolu – přesuň ji tlačítkem Změnit pool": "the ISO library is already on another pool – move it with the Change pool button",
   "cílová knihovna se nepřipojila": "the target library did not mount",
+  "mechaniku se nepodařilo změnit – virtuální počítač teď nereaguje, zkus to za chvíli": "the drive could not be changed – the virtual computer is not responding right now, try again in a moment",
   "Instaluji programy pro virtualizaci (QEMU, UEFI, TPM)…": "Installing virtualization software (QEMU, UEFI, TPM)…",
   "Vytvářím disk virtuálního počítače…": "Creating the virtual computer's disk…", "Kopíruji obraz disku…": "Copying the disk image…",
   // záloha nastavení na poolech (1.69.0)
