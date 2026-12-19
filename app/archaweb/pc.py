@@ -17,7 +17,6 @@ CHUNK_MAX = 8 << 20                        # díl nahrávaného ISO (base64 se v
 PRESETS = {
     "linux":   {"ram_mb": 2048, "cpus": 2, "disk_gb": 32, "firmware": "uefi", "tpm": False, "disk_bus": "virtio", "nic": "virtio", "net": "bridge"},
     "windows": {"ram_mb": 4096, "cpus": 2, "disk_gb": 80, "firmware": "uefi-sb", "tpm": True, "disk_bus": "sata", "nic": "e1000e", "net": "bridge"},
-    "other":   {"ram_mb": 2048, "cpus": 2, "disk_gb": 32, "firmware": "uefi", "tpm": False, "disk_bus": "virtio", "nic": "virtio", "net": "bridge"},
 }
 
 

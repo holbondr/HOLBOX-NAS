@@ -2,6 +2,14 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.3 (19.12.2026)
+
+- Nový virtuální počítač: volby „Linux“ a „Jiný systém“ jsou sloučené do jedné – **Linux a další systémy** (instalace z ISO nebo z hotového obrazu disku). Nastavení měly stejné; dříve vytvořené počítače fungují beze změny.
+- Nový virtuální počítač: rozbalené Pokročilé se už samo nezavírá a rozepsaný formulář se nepřepisuje; USB disky a rámečky s disky NASu se k předání nenabízí (stejně jako u Home Assistanta).
+- Rozbalené sekce v Aplikacích (např. Knihovna i na jiném poolu) se po automatickém obnovení stránky už nezavírají.
+- USB disky NASu pozná Holbox spolehlivě u jakéhokoli řadiče – i podle toho, že je přes zařízení vidět disk.
+- Knihovnu ISO Přehled nehlásí jako nezálohovanou – obrazy jdou znovu stáhnout; do zálohovací úlohy ji jde přidat ručně.
+
 ## 1.71.2 (19.12.2026)
 
 - Knihovna ISO: když se stažení z odkazu nepovede, hláška srozumitelně řekne proč (chyba serveru, nedostupný server, došlé místo…), v angličtině je přeložená a jde zavřít křížkem.

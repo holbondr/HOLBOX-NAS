@@ -246,9 +246,11 @@ def protection():
 def api_protection():
     jobs = sum(1 for j in load_json(BACKUP_JOBS, []) or [] if j.get("enabled", True))
     ign = no_backup()
-    # záměrně nezálohované složky (i jejich podsložky) se jako „nespadá pod žádnou zálohu“ nehlásí
+    # záměrně nezálohované složky (i jejich podsložky) se jako „nespadá pod žádnou zálohu“ nehlásí; stejně tak knihovna ISO
+    # virtuálních počítačů (<pool>/ISO) – obrazy jdou znovu stáhnout, záloha by jimi jen rostla (do úlohy ji jde dát ručně)
     items = [x for x in cached("protection", 20, protection)
-             if not (x.get("why") == "nobackup" and any(x["name"] == n or x["name"].startswith(n + "/") for n in ign))]
+             if not (x.get("why") == "nobackup" and (any(x["name"] == n or x["name"].startswith(n + "/") for n in ign)
+                                                     or re.fullmatch(r"[^/]+/ISO", x["name"])))]
     return jsonify({"items": items, "jobs": jobs, "ignored": ign})
 
 

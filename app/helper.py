@@ -2732,7 +2732,7 @@ def op_vm(q):
 
 # ---------------------------------------------------------------- vlastní virtuální počítače z ISO (vm.py, kind „pc“)
 PC_RE = re.compile(r"^pc-[a-z0-9][a-z0-9-]{0,26}\Z")
-PC_PRESETS = ("linux", "windows", "pbs", "pfsense", "openwrt", "other")
+PC_PRESETS = ("linux", "windows", "pbs", "pfsense", "openwrt", "other")   # nové jen linux/windows; ostatní kvůli starším VM a obnově
 ISO_DS = "ISO"                                     # knihovna ISO = dataset <pool>/ISO (sdílet v síti jde jako jinou složku)
 ISO_UP = ".nahravani"                               # rozpracovaná nahrávání / stahování (skrytá složka v knihovně)
 ISO_EXT = (".iso", ".img")
@@ -2833,7 +2833,7 @@ def op_pc(q):
              "disk_gb": disk, "usb": vm_usb(q.get("usb")), "mac": "52:54:00:%02x:%02x:%02x" % tuple(os.urandom(3)),
              "autostart": bool(q.get("autostart")), "snapshots": bool(q.get("snapshots", True)), "created": int(time.time()),
              "iso": [iso_ok(x) for x in (list(q.get("iso") or []) + ["", ""])[:2]], **pc_hw(q)}
-        img = iso_ok(q.get("disk_image"))         # OpenWrt a spol.: hotový obraz disku (.img) se zkopíruje na disk VM
+        img = iso_ok(q.get("disk_image"))         # hotový obraz disku (.img) se zkopíruje na disk VM
         if img:
             need(img.lower().endswith(".img"), "obraz disku musí být soubor .img")
             c["disk_image"] = img

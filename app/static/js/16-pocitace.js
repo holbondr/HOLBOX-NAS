@@ -7,15 +7,22 @@
 
 const PC_PRESET = {
   windows: { cs: "Windows 11", en: "Windows 11", d: ["Windows 11 i 10 z ISO od Microsoftu. UEFI, Secure Boot a TPM 2.0 jsou nastavené, disk a síť fungují bez ovladačů.", "Windows 11 or 10 from a Microsoft ISO. UEFI, Secure Boot and TPM 2.0 are set, disk and network work without drivers."], c: "#0078d4", t: "⊞" },
-  linux: { cs: "Linux", en: "Linux", d: ["Ubuntu, Debian, Fedora, Mint… z instalačního ISO.", "Ubuntu, Debian, Fedora, Mint… from an installation ISO."], c: "#e95420", t: "🐧" },
-  other: { cs: "Jiný systém", en: "Other system", d: ["Cokoli dalšího – z ISO, nebo z hotového obrazu disku (.img, např. router OpenWrt).", "Anything else – from an ISO or a ready-made disk image (.img, e.g. an OpenWrt router)."], c: "#6b7280", t: "?" },
+  linux: { cs: "Linux a další systémy", en: "Linux and other systems", d: ["Ubuntu, Debian, Fedora… nebo jiný systém – z instalačního ISO, nebo z hotového obrazu disku (.img).", "Ubuntu, Debian, Fedora… or another system – from an installation ISO or a ready-made disk image (.img)."], c: "#e95420", t: "🐧" },
 };
 // předvybrané ISO podle názvu souboru (jen když k systému pasuje – Windows nesmí dostat ISO Linuxu)
-const PC_GUESS = { windows: /win/i, linux: /ubuntu|debian|fedora|mint|alpine|arch|suse|rocky|alma|centos|manjaro|pop|zorin|elementary|kali|linux/i,
-  other: /\.iso$/i };
+// (dřívější předvolba „other“ = Jiný systém se od 1.71.3 zobrazuje jako Linux a další systémy – nastavení bylo stejné)
+const PC_GUESS = { windows: /win/i, linux: /^(?!.*(win|virtio)).*\.iso$/i };
 const PC_VIRTIO = "https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/stable-virtio/virtio-win.iso";
-const pcLogo = p => { const x = PC_PRESET[p] || PC_PRESET.other; return `<span class="pc-logo" style="background:${x.c}" aria-hidden="true">${x.t}</span>`; };
-const pcName = p => { const x = PC_PRESET[p] || PC_PRESET.other; return LANG === "en" ? x.en : x.cs; };
+// USB zařízení k předání: bez úložišť (USB disky, rámečky, flash disky) – předání by NASu vzalo disk, a protože se předává
+// podle výrobce:modelu, i všechny stejné rámečky najednou. Už přiřazené (i odpojené) zůstanou vidět, aby šly odškrtnout.
+function pcUsbList(a, assigned) {
+  const all = a.usb || [], stor = new Set(all.filter(u => u.storage).map(u => u.vid + ":" + u.pid));
+  return [...all.filter(u => !stor.has(u.vid + ":" + u.pid)), ...(assigned || []).filter(u => !all.some(x => x.vid === u.vid && x.pid === u.pid && !stor.has(u.vid + ":" + u.pid)))]
+    .filter((u, i, arr) => arr.findIndex(x => x.vid === u.vid && x.pid === u.pid) === i);
+}
+const PC_USB_NOTE = () => `<p class="muted" style="font-size:12.5px;margin:4px 0 0">${tr("USB disky a rámečky s disky se nenabízí – patří NASu.", "USB disks and disk enclosures are not offered – they belong to the NAS.")}</p>`;
+const pcLogo = p => { const x = PC_PRESET[p] || PC_PRESET.linux; return `<span class="pc-logo" style="background:${x.c}" aria-hidden="true">${x.t}</span>`; };
+const pcName = p => { const x = PC_PRESET[p] || PC_PRESET.linux; return LANG === "en" ? x.en : x.cs; };
 const isoBase = p => String(p || "").split("/").pop();
 const pcConsole = v => window.open(`/static/konzole.html?vm=${encodeURIComponent(v.name)}&t=${encodeURIComponent((v.conf || {}).title || v.name)}&lang=${LANG}`,
   "konzole-" + v.name, "width=1100,height=760");
@@ -95,8 +102,8 @@ function pcNewPage(a, pc) {
     return;
   }
   const c = a.checks || {}, pr = (pc.presets || {})[p] || {}, isos = (pc.iso || {}).items || [], mem = pc.mem || {};
-  const isImg = p === "other" && !!PC_NEW.img;           // Jiný systém: hotový obraz disku (.img) místo instalace z ISO
-  const netDef = isImg ? "nat" : pr.net;                  // obraz routeru (OpenWrt…) po startu rozdává adresy → nejdřív odděleně
+  const isImg = p === "linux" && !!PC_NEW.img;           // hotový obraz disku (.img) místo instalace z ISO
+  const netDef = isImg ? "nat" : pr.net;                  // hotový systém (např. router) může po startu rozdávat adresy → nejdřív odděleně
   const cds = isos.filter(i => /\.iso$/i.test(i.name)), imgs = isos.filter(i => /\.img$/i.test(i.name));
   const virtio = cds.find(i => /virtio-win/i.test(i.name));
   const best = (a.pools || []).slice().sort((x, y) => y.avail - x.avail)[0];
@@ -110,15 +117,15 @@ function pcNewPage(a, pc) {
     <div class="card block"><div class="row" style="gap:12px;align-items:center">${pcLogo(p)}<div style="flex:1"><h2 style="margin:0">${esc(pcName(p))}</h2><div class="muted">${esc(tr(...PC_PRESET[p].d))}</div></div>
       <button class="btn sm ghost" id="pcPreAgain">${tr("Změnit systém", "Change system")}</button></div>
       ${checks.map(t => `<div class="notice warn">${t}</div>`).join("")}
-      ${p === "other" ? `<div class="row" style="gap:8px;margin:4px 0 10px"><span class="muted">${tr("Instalovat z:", "Install from:")}</span>
+      ${p === "linux" ? `<div class="row" style="gap:8px;margin:4px 0 10px"><span class="muted">${tr("Instalovat z:", "Install from:")}</span>
         <button class="btn sm ${isImg ? "" : "primary"}" data-pc-src="">${tr("ISO (CD/DVD)", "ISO (CD/DVD)")}</button>
         <button class="btn sm ${isImg ? "primary" : ""}" data-pc-src="img">${tr("Obraz disku (.img)", "Disk image (.img)")}</button></div>` : ""}
       ${p === "windows" ? `<div class="notice info">${tr(`ISO Windows 11 stáhneš na <a href="https://www.microsoft.com/software-download/windows11" target="_blank" rel="noopener">microsoft.com ↗</a> (Stáhnout image disku Windows 11 (ISO)) a nahraješ do Knihovny ISO. Pro rychlejší disk a síť můžeš do druhé mechaniky vložit ovladače <b>virtio-win.iso</b>${virtio ? " – už je v knihovně" : ` <button class="btn sm" id="pcGetVirtio">Stáhnout virtio-win do knihovny</button>`}.`,
         `Download the Windows 11 ISO at <a href="https://www.microsoft.com/software-download/windows11" target="_blank" rel="noopener">microsoft.com ↗</a> (Download Windows 11 Disk Image (ISO)) and upload it to the ISO library. For a faster disk and network you can put the <b>virtio-win.iso</b> drivers into the second drive${virtio ? " – it is already in the library" : ` <button class="btn sm" id="pcGetVirtio">Download virtio-win to the library</button>`}.`)}</div>` : ""}
-      ${isImg ? `<div class="notice info">${tr(`Obraz disku se zkopíruje na disk virtuálního počítače a ten z něj rovnou nastartuje – nic se neinstaluje. Obraz (.img nebo .img.gz) stáhni do <b>Knihovny ISO</b> přes Stáhnout z odkazu (zabalený se rozbalí sám), např. OpenWrt z <a href="https://downloads.openwrt.org/releases/" target="_blank" rel="noopener">downloads.openwrt.org ↗</a> → x86 → 64 → <b>generic-ext4-combined-efi.img.gz</b>.`,
-        `The disk image is copied onto the virtual computer's disk and it boots from it straight away – nothing is installed. Download the image (.img or .img.gz) into the <b>ISO library</b> via Download from a link (a packed one unpacks itself), e.g. OpenWrt from <a href="https://downloads.openwrt.org/releases/" target="_blank" rel="noopener">downloads.openwrt.org ↗</a> → x86 → 64 → <b>generic-ext4-combined-efi.img.gz</b>.`)}</div>
-      <div class="notice warn">${tr("Routery (OpenWrt…) hned po startu rozdávají adresy (DHCP) – v domácí síti by se praly s tvým routerem. Proto začíná v <b>oddělené síti</b>; do domácí ho přepni v Nastavení, až v něm DHCP vypneš.",
-        "Routers (OpenWrt…) hand out addresses (DHCP) right after start – in the home network they would fight your router. That is why it starts in a <b>separate network</b>; switch it to the home network in Settings once DHCP is off in it.")}</div>` : ""}
+      ${isImg ? `<div class="notice info">${tr(`Obraz disku se zkopíruje na disk virtuálního počítače a ten z něj rovnou nastartuje – nic se neinstaluje. Obraz (.img nebo .img.gz) stáhni do <b>Knihovny ISO</b> přes Stáhnout z odkazu – zabalený se rozbalí sám.`,
+        `The disk image is copied onto the virtual computer's disk and it boots from it straight away – nothing is installed. Download the image (.img or .img.gz) into the <b>ISO library</b> via Download from a link – a packed one unpacks itself.`)}</div>
+      <div class="notice warn">${tr("Hotový systém (třeba router) může hned po startu rozdávat adresy (DHCP) – v domácí síti by se pral s tvým routerem. Proto začíná v <b>oddělené síti</b>; do domácí ho přepni v Nastavení, až ověříš, že adresy nerozdává.",
+        "A ready-made system (e.g. a router) may hand out addresses (DHCP) right after start – in the home network it would fight your router. That is why it starts in a <b>separate network</b>; switch it to the home network in Settings once you have checked it does not hand out addresses.")}</div>` : ""}
       <div class="form-grid pc-form">
         <label>${tr("Název", "Name")}<input id="pcTitle" maxlength="40" value="${esc(pcName(p))}"></label>
         ${isImg ? `<label>${tr("Obraz disku (.img)", "Disk image (.img)")}<select id="pcImg">${opt(imgs, imgs[0] && imgs[0].path, tr("— vyber z knihovny —", "— choose from the library —"))}</select></label>`
@@ -141,7 +148,7 @@ function pcNewPage(a, pc) {
         <label>${tr("Síťová karta", "Network card")}<select id="pcNic"><option value="virtio">VirtIO (${tr("nejrychlejší", "fastest")})</option><option value="e1000e">Intel e1000e (${tr("bez ovladačů", "no drivers")})</option></select></label>
         <label class="check" style="align-self:end"><input type="checkbox" id="pcTpm"> TPM 2.0</label>
       </div>
-      ${(a.usb || []).length ? `<div class="pc-usb"><b>${tr("USB zařízení předaná počítači", "USB devices passed to the computer")}</b>${(a.usb || []).map(u => `<label class="check"><input type="checkbox" data-pc-usb="${esc(u.vid)}:${esc(u.pid)}" data-name="${esc(u.name || "")}"> ${esc(u.name || u.vid + ":" + u.pid)}</label>`).join("")}</div>` : ""}
+      ${pcUsbList(a).length ? `<div class="pc-usb"><b>${tr("USB zařízení předaná počítači", "USB devices passed to the computer")}</b>${pcUsbList(a).map(u => `<label class="check"><input type="checkbox" data-pc-usb="${esc(u.vid)}:${esc(u.pid)}" data-name="${esc(u.name || "")}"> ${esc(u.name || u.vid + ":" + u.pid)}</label>`).join("")}${PC_USB_NOTE()}</div>` : ""}
       </details>
       <div class="err" id="pcErr"></div>
       <div class="row" style="margin-top:12px"><span class="spacer"></span><button class="btn" id="pcToIso">${tr("Knihovna ISO", "ISO library")}</button><button class="btn primary" id="pcCreate" ${c.kvm ? "" : "disabled"}>${tr("Vytvořit", "Create")}</button></div>
@@ -256,7 +263,7 @@ function pcSettings(a, pc, v) {
   const c = v.conf, mem = pc.mem || {};
   const maxRam = Math.floor((mem.free_mb + c.ram_mb) / 512) / 2;
   const usbOn = (c.usb || []).map(u => u.vid + ":" + u.pid);
-  const usb = [...(a.usb || [])]; (c.usb || []).forEach(u => { if (!usb.some(x => x.vid === u.vid && x.pid === u.pid)) usb.push(u); });
+  const usb = pcUsbList(a, c.usb);
   const box = modal(`<h2>${tr("Nastavení", "Settings")} – <span data-noi18n>${esc(c.title)}</span></h2><div class="form-grid pc-form">
     <label>${tr("Název", "Name")}<input id="psTitle" maxlength="40" value="${esc(c.title)}"></label>
     <label>${tr("Paměť (GB)", "Memory (GB)")}<input id="psRam" type="number" min="1" step="0.5" max="${maxRam}" value="${c.ram_mb / 1024}"></label>

@@ -29,11 +29,19 @@ pages.apps = async quiet => {
   setSkew(a.now);
   if (quiet && !$("#apPage")) return;
   if (quiet && $("#modal") && !$("#modal").classList.contains("hidden")) return;   // otevřený dialog (nastavení VM) nepřepisovat
-  if (APP_VIEW === "ha") return haPage(a);
-  if (APP_VIEW && APP_VIEW.startsWith("pc")) return pcPage(a, pc, APP_VIEW);
-  if (APP_VIEW) return appDetail(a, APP_VIEW);
-  appsOverview(a, pc);
+  if (quiet && APP_VIEW === "pc-new") return;          // průvodce novým počítačem: rozepsaný formulář a rozbalené Pokročilé nepřekreslovat
+  if (APP_VIEW === "ha") haPage(a);
+  else if (APP_VIEW && APP_VIEW.startsWith("pc")) pcPage(a, pc, APP_VIEW);
+  else if (APP_VIEW) appDetail(a, APP_VIEW);
+  else appsOverview(a, pc);
+  appOpenRestore();
 };
+// rozbalené sekce (<details>, např. Knihovna i na jiném poolu) zůstanou po obnovení stránky rozbalené: stav se pamatuje
+// z kliknutí (událost toggle), ne z DOM těsně před překreslením
+const APP_OPEN = new Map();
+const appOpenKey = d => (APP_VIEW || "") + "|" + ($("summary", d)?.textContent || "").trim();
+document.addEventListener("toggle", e => { if (e.target.matches?.("#apPage details")) APP_OPEN.set(appOpenKey(e.target), e.target.open); }, true);
+const appOpenRestore = () => $$("#apPage details").forEach(d => { if (APP_OPEN.get(appOpenKey(d)) && !d.open) d.open = true; });
 
 // ------------------------------------------------------------ přehled: dlaždice
 function appState(a, k) {

@@ -2,6 +2,14 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.3 (19.12.2026)
+
+- New virtual computer: the “Linux” and “Other system” choices are merged into one – **Linux and other systems** (install from an ISO or a ready-made disk image). They had the same settings; computers created earlier keep working unchanged.
+- New virtual computer: the expanded Advanced section no longer closes by itself and the form is not overwritten while you fill it in; the NAS's USB disks and disk enclosures are not offered for passthrough (same as for Home Assistant).
+- Expanded sections in Apps (e.g. Library on another pool too) no longer close when the page refreshes automatically.
+- Holbox reliably recognizes the NAS's USB disks with any controller – also by a disk being visible through the device.
+- The Overview does not report the ISO library as not backed up – the images can be downloaded again; it can be added to a backup job manually.
+
 ## 1.71.2 (19.12.2026)
 
 - ISO library: when a download from a link fails, the message clearly says why (server error, server unreachable, out of space…), is translated into English and can be closed with a cross.

@@ -180,10 +180,25 @@ def api_iscsi_delete(name):
 VM_NAME = "homeassistant"
 
 
+def usb_block_ports():
+    """USB porty (např. 6-1.2), přes které je v systému vidět disk – pojistka pro řadiče, které třídu úložiště (08)
+    neohlásí: disk NASu se nesmí nabídnout k předání virtuálnímu stroji, ať je za ním jakýkoli řadič."""
+    ports = set()
+    for b in os.listdir("/sys/block") if os.path.isdir("/sys/block") else []:
+        path = os.path.realpath(f"/sys/block/{b}")
+        if "/usb" not in path:
+            continue
+        for part in path.split("/"):
+            if re.fullmatch(r"\d+-[\d.]+", part):          # 6-1, 6-1.2 … (bez rozhraní „:1.0“) – i nadřazené huby
+                ports.add(part)
+    return ports
+
+
 def usb_devices():
     """USB zařízení pro předání do VM (bez hubů a kořenových rozbočovačů)."""
     out = []
     base = "/sys/bus/usb/devices"
+    blk = usb_block_ports()
     rd = lambda d, f: (open(os.path.join(d, f)).read().strip() if os.path.exists(os.path.join(d, f)) else "")
     for n in sorted(os.listdir(base)) if os.path.isdir(base) else []:
         d = os.path.join(base, n)
@@ -193,7 +208,7 @@ def usb_devices():
         # úložiště (USB rámečky, flash disky, čtečky karet): rozhraní třídy 08 – nesmí se předat (vzalo by NASu disk,
         # a protože se předává podle výrobce:modelu, i všechny stejné rámečky najednou)
         storage = rd(d, "bDeviceClass") == "08" or any(rd(os.path.join(d, i), "bInterfaceClass") == "08"
-                                                        for i in os.listdir(d) if i.startswith(n + ":"))
+                                                        for i in os.listdir(d) if i.startswith(n + ":")) or n in blk
         out.append({"vid": rd(d, "idVendor"), "pid": rd(d, "idProduct"), "name": name[:80], "port": n, "storage": storage})
     return out
 

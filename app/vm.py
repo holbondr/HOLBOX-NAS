@@ -259,7 +259,7 @@ def install_pc(n, c):
                 break
             sh("udevadm", "settle", check=False)
             time.sleep(1)
-        if c.get("disk_image"):                  # hotový obraz disku (OpenWrt…) – zkopírovat na disk VM
+        if c.get("disk_image"):                  # hotový obraz disku (.img) – zkopírovat na disk VM
             progress(n, 2, None, "Kopíruji obraz disku…")
             img = c["disk_image"]
             if not os.path.isfile(img) or os.path.islink(img):
