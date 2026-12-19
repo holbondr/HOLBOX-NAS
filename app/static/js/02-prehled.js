@@ -58,7 +58,11 @@ pages.overview = async quiet => {
   const temps = Object.values(SMART).map(m => m && m.temp).filter(t => t != null), tmax = temps.length ? Math.max(...temps) : null;
   const dataDisks = o.disks.filter(d => !d.system);
   const bl = sm.backup?.last;
-  const haTile = ["active", "activating", "deactivating"].includes(sm.ha);   // vypnutý Home Assistant v přehledu nepřekáží
+  const vms = (sm.vms || []).filter(v => v.state !== "failed" || v.name !== "homeassistant");   // spadlý HA hlásí horní souhrn
+  const haOnly = !vms.some(v => v.name !== "homeassistant");
+  const haTile = haOnly && ["active", "activating", "deactivating"].includes(sm.ha);   // vypnutý Home Assistant v přehledu nepřekáží
+  const vmTitle = v => v.name === "homeassistant" ? "Home Assistant" : v.kind === "docker" ? (LANG === "en" ? "Docker apps" : "Docker aplikace") : v.title;
+  const vmUp = vms.filter(v => v.state === "active").length, vmBad = vms.some(v => v.state === "failed"), vmBusy = vms.some(v => ["activating", "deactivating"].includes(v.state));
   // souhrn disků pro sekci Úložiště (místo a disky jsou tam, ne v dlaždicích)
   const diskSum = `${dataDisks.length} ${dataDisks.length === 1 ? "disk" : dataDisks.length >= 2 && dataDisks.length <= 4 ? "disky" : "disků"} · `
     + (errDisks.length ? `<span class="t-bad">${errDisks.length} s chybou</span>` : `<span class="t-ok">vše OK</span>`)
@@ -66,6 +70,10 @@ pages.overview = async quiet => {
   const trTile = !!(sm.trash && Object.keys(sm.trash.shares || {}).length);
   const hl = sm.hlidac || {}, hlT = !!(hl.watched || hl.alarm);     // bez sdílených složek nemá co hlídat
   const tile = (href, icon, label, value, sub, cls = "") => `<a class="ov-tile ${cls}" href="${href}"><span class="ov-t-icon">${ic(icon)}</span><span class="ov-t-lbl">${label}</span><b class="ov-t-val">${value}</b><span class="ov-t-sub">${sub}</span></a>`;
+  const vmTile = !haOnly && vms.length ? tile("#apps", "apps", "Aplikace",
+    `<span data-noi18n>${LANG === "en" ? `${vmUp} running` : `běží ${vmUp}`}</span>`,
+    `<span data-noi18n>${vms.map(v => esc(vmTitle(v)) + (v.state === "failed" ? (LANG === "en" ? " (failed)" : " (spadl)") : v.state === "activating" ? (LANG === "en" ? " (starting)" : " (startuje)") : v.state === "deactivating" ? (LANG === "en" ? " (stopping)" : " (vypíná se)") : "")).join(" · ")}</span>`,
+    vmBad ? "warn" : vmBusy ? "info" : "ha") : "";
   setAdvDot(!!ups && (["ob", "lb", "nocomm"].includes(ups.state) || !!ups.replace));
   const tiles = [
     tile("#backup", "shield", "Zálohy", !sm.backup?.jobs ? "–" : sm.backup.running ? "běží…" : bl ? (bl.result === "ok" ? "✓ OK" : "✕ chyba") : "zatím ne",
@@ -81,6 +89,7 @@ pages.overview = async quiet => {
         : `${sm.trash.count} ${sm.trash.count === 1 ? "soubor" : sm.trash.count <= 4 ? "soubory" : "souborů"}`}</span>`,
       `<span data-noi18n>${sm.trash.count ? bytes(sm.trash.bytes) + " · " : ""}${LANG === "en" ? `deleted after ${sm.trash.days} days` : `maže se po ${sm.trash.days} dnech`}</span>`)] : []),
     tile("#update", "update", "Aktualizace", sm.update?.available ? "nová verze" : "aktuální", sm.update?.available ? `<span data-noi18n>${esc(sm.update.installed)} → ${esc(sm.update.candidate)}</span>` : `<span data-noi18n>v${esc(sm.update?.installed || "")}</span>`, sm.update?.available ? "info" : ""),
+    ...(vmTile ? [vmTile] : []),
     ...(haTile ? [tile("#apps", "home", "Home Assistant", sm.ha === "active" ? "běží" : sm.ha === "deactivating" ? "vypíná se" : "startuje", "chytrá domácnost · Aplikace →", sm.ha === "active" ? "ha" : "info")] : []),
     ...(ups ? [tile("#ups", "battery", "UPS", UPS_STATE[ups.state][1], upsBat(ups) || "–", { ob: "bad", lb: "bad", nocomm: "warn" }[ups.state] || (ups.replace ? "warn" : ""))] : []),
     tile("#notify", "bell", "Upozornění", `<span class="ov-ch">${[["Telegram", sm.telegram], ["E-mail", sm.mail]].map(([n, on]) =>

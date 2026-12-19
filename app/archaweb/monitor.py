@@ -347,6 +347,7 @@ def overview_summary():
         "mail": bool(mail_conf().get("enabled")),
         "ha": run("systemctl", "is-active", "archa-vm@homeassistant.service", check=False).strip()
               if os.path.exists("/var/lib/archa-nas/vm/homeassistant_VARS.fd") else None,
+        "vms": vms_summary(),
         "unread": sum(not e["read"] for e in load_json(EVENTS, [])),
         "trash": load_json("/var/lib/archa-nas/trash.json", None),
         "ups": ups_status(),
@@ -365,6 +366,34 @@ from archaweb.backups import BACKUP_JOBS, bk
 from archaweb.hw import KERNEL_STATE, ups_status
 from archaweb.notify import mail_conf, tg_conf
 from archaweb.shares import check_dataset, datasets, snapshots
+def vms_summary():
+    """Běžící / startující / spadlé virtuální stroje (Home Assistant, Docker aplikace, vlastní počítače) pro dlaždici v Přehledu."""
+    out = []
+    for l in run("systemctl", "list-units", "archa-vm@*", "--all", "--no-legend", "--plain", check=False).splitlines():
+        f = l.split()
+        if len(f) < 3 or not f[0].startswith("archa-vm@") or f[2] not in ("active", "activating", "deactivating", "failed"):
+            continue
+        n = f[0][len("archa-vm@"):].removesuffix(".service")
+        if n == "homeassistant":
+            out.append({"name": n, "kind": "ha", "title": "Home Assistant", "state": f[2]})
+        elif n == "aplikace":
+            out.append({"name": n, "kind": "docker", "title": "Docker", "state": f[2]})
+        else:                                     # vlastní počítač – název z helperu (nastavení VM web číst nesmí)
+            out.append({"name": n, "kind": "pc", "title": pc_titles().get(n) or pc_titles(fresh=True).get(n) or n, "state": f[2]})
+    return out
+
+
+def pc_titles(fresh=False):
+    if fresh:
+        _TTL.pop("pc_titles", None)
+    def get():
+        try:
+            return {v["name"]: (v.get("conf") or {}).get("title") or v["name"] for v in priv("pc", cmd="list").get("vms", [])}
+        except Exception:
+            return {}
+    return cached("pc_titles", 120, get)
+
+
 from archaweb.ransomware import hl_summary
 from archaweb.storage import overview_disks, pools, system_pools
 from archaweb.system import pkg_versions

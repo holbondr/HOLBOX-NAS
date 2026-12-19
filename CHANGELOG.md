@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.6 (19.12.2026)
+
+- Přehled: když běží víc virtuálních strojů (Home Assistant, Docker aplikace, vlastní počítače), ukáže je dlaždice Aplikace s počtem a názvy – dřív byl vidět jen Home Assistant.
+
 ## 1.71.5 (19.12.2026)
 
 - Virtuální počítač: když se při výměně nebo vysunutí ISO zrovna vypíná, změna se tiše uloží pro příští start – dřív se ukázal technický výpis chyby.

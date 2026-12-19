@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.6 (19.12.2026)
+
+- Overview: when several virtual machines run (Home Assistant, Docker apps, custom computers), the Apps tile shows how many and their names – before, only Home Assistant was shown.
+
 ## 1.71.5 (19.12.2026)
 
 - Virtual computer: if it is just shutting down while an ISO is changed or ejected, the change is quietly saved for the next start – it used to show a technical error dump.
