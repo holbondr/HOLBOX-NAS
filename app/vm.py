@@ -1,7 +1,8 @@
 #!/usr/bin/python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ondrej Holba
-"""Holbox NAS – virtuální stroje (Home Assistant OS a prostředí pro aplikace s Dockerem – aplikace.py). Běží jako root:
+"""Holbox NAS – virtuální stroje (Home Assistant OS, prostředí pro aplikace s Dockerem – aplikace.py – a vlastní
+  virtuální počítače z ISO, kind „pc“, název pc-<x>). Běží jako root:
   z pomocníka (instalace, ovládání, stav) a ze systemd:
   archa-vm@<název>.service → `vm.py run|stop|poststop <název>`, archa-vm-snap.timer → `vm.py snap-all`.
 Disk VM = ZFS zvol <pool>/vm-<název> (snapshoty, zálohy), síť = most br0 (VM má vlastní IP v domácí síti),
@@ -10,6 +11,7 @@ import hashlib
 import json
 import lzma
 import os
+import pwd
 import re
 import shutil
 import socket
@@ -25,6 +27,10 @@ CACHE = "/var/cache/archa-nas/vm"
 EVENTS_IN = "/var/lib/archa-nas/events-in.jsonl"
 OVMF_CODE = "/usr/share/OVMF/OVMF_CODE_4M.fd"
 OVMF_VARS = "/usr/share/OVMF/OVMF_VARS_4M.fd"
+OVMF_CODE_SB = "/usr/share/OVMF/OVMF_CODE_4M.secboot.fd"    # Secure Boot (Windows 11) – vyžaduje SMM
+OVMF_VARS_MS = "/usr/share/OVMF/OVMF_VARS_4M.ms.fd"         # paměť UEFI s klíči Microsoftu (Windows, podepsané Linuxy)
+SWTPM = "/usr/bin/swtpm"
+VM_USER = "archa-vm"          # vlastní virtuální počítače: QEMU po startu přejde pod tohoto uživatele (+ seccomp sandbox)
 QEMU = "/usr/bin/qemu-system-x86_64"
 VIRTIOFSD = "/usr/libexec/virtiofsd"
 NAS_UID, NAS_GID = "nas", "archa-users"        # vlastník souborů ve sdílených složkách (jako zápis ze Samby)
@@ -78,6 +84,31 @@ def zvol_dev(c):
     return f"/dev/zvol/{c['zvol']}"
 
 
+def is_pc(c):
+    return c.get("kind") == "pc"
+
+
+def tap_name(n):
+    """Síťové rozhraní vlastního virtuálního počítače v mostě (max. 15 znaků, stabilní podle názvu)."""
+    return "hbx" + hashlib.sha1(n.encode()).hexdigest()[:10]
+
+
+def pc_deps(c):
+    return [*(["swtpm"] if c.get("tpm") else []), *(["seabios"] if c.get("firmware") == "bios" else [])]
+
+
+def ensure_vm_user():
+    if subprocess.run(["id", "-u", VM_USER], capture_output=True).returncode:
+        sh("useradd", "--system", "--no-create-home", "--home-dir", "/nonexistent", "--shell", "/usr/sbin/nologin", VM_USER)
+
+
+def iso_file(c, i):
+    """Cesta k ISO v mechanice i (0/1) – jen existující obyčejný soubor (ISO mohlo být smazáno, pool odpojen)."""
+    isos = c.get("iso") or []
+    p = isos[i] if i < len(isos) else ""
+    return p if p and os.path.isfile(p) and not os.path.islink(p) else ""
+
+
 # ---------------------------------------------------------------- instalace
 
 def progress(n, step, pct=None, msg="", **kw):
@@ -93,6 +124,8 @@ def http_json(url):
 
 def install(n):
     c = load_conf(n)
+    if is_pc(c):
+        return install_pc(n, c)
     os.makedirs(CACHE, exist_ok=True)
     created = False
     try:
@@ -206,6 +239,68 @@ def install(n):
     return 0
 
 
+def install_pc(n, c):
+    """Vlastní virtuální počítač: programy (QEMU, UEFI, TPM, noVNC), prázdný disk (řídký zvol), paměť UEFI, TPM.
+    Systém si uživatel nainstaluje sám z ISO v konzoli – po vytvoření se VM sama nespouští (web ji spustí s konzolí)."""
+    created = False
+    try:
+        progress(n, 1, None, "Instaluji programy pro virtualizaci (QEMU, UEFI, TPM)…")
+        ensure_deps(pc_deps(c))
+        ensure_vm_user()
+        progress(n, 2, None, "Vytvářím disk virtuálního počítače…")
+        if subprocess.run(["zfs", "list", c["zvol"]], capture_output=True).returncode == 0:
+            raise RuntimeError(f"disk {c['zvol']} už existuje")
+        size = int(c["disk_gb"]) * 10 ** 9
+        sh("zfs", "create", "-s", "-V", str(-(-size // 16384) * 16384), "-o", "volblocksize=16k", "-o", "compression=lz4",
+           "-o", "volmode=dev", c["zvol"])
+        created = True
+        for _ in range(60):
+            if os.path.exists(zvol_dev(c)):
+                break
+            sh("udevadm", "settle", check=False)
+            time.sleep(1)
+        if c.get("disk_image"):                  # hotový obraz disku (OpenWrt…) – zkopírovat na disk VM
+            progress(n, 2, None, "Kopíruji obraz disku…")
+            img = c["disk_image"]
+            if not os.path.isfile(img) or os.path.islink(img):
+                raise RuntimeError("obraz disku v knihovně ISO chybí")
+            sh("dd", f"if={img}", f"of={zvol_dev(c)}", "bs=4M", "conv=sparse,fsync", "status=none")
+        os.makedirs(STATE_DIR, exist_ok=True)
+        if c.get("firmware") in ("uefi", "uefi-sb"):
+            shutil.copyfile(OVMF_VARS_MS if c["firmware"] == "uefi-sb" else OVMF_VARS, f"{STATE_DIR}/{n}_VARS.fd")
+        if c.get("tpm"):
+            os.makedirs(f"{STATE_DIR}/{n}-tpm", mode=0o700, exist_ok=True)
+        bridge_conf()
+        c.update(installed=int(time.time()))
+        save_json(conf_path(n), c)
+        sh("systemctl", "daemon-reload")
+        sh("systemctl", "enable" if c.get("autostart") else "disable", unit(n), check=False)
+        sh("systemctl", "reset-failed", unit(n), check=False)
+        for f in (f"{STATE_DIR}/{n}-action.json", f"{STATE_DIR}/{n}-lastfail"):
+            if os.path.exists(f):
+                os.remove(f)
+        arc_limit()
+        progress(n, 3, 100, "Hotovo", finished=True)
+        event("ok", f"Virtuální počítač {c['title']} vytvořen", "Spusť ho tlačítkem Spustit a nainstaluj systém v konzoli.")
+    except Exception as e:
+        msg = str(e)[:300] or e.__class__.__name__
+        if created and not c.get("installed"):
+            for _ in range(10):
+                subprocess.run(["udevadm", "settle"], capture_output=True)
+                if subprocess.run(["zfs", "destroy", "-r", c["zvol"]], capture_output=True).returncode == 0:
+                    break
+                time.sleep(1)
+        if not c.get("installed"):
+            for f in (conf_path(n), f"{STATE_DIR}/{n}_VARS.fd"):
+                if os.path.exists(f):
+                    os.remove(f)
+            shutil.rmtree(f"{STATE_DIR}/{n}-tpm", ignore_errors=True)
+        progress(n, 0, None, msg, error=True, finished=True)
+        event("bad", f"Vytvoření virtuálního počítače {c.get('title', n)} selhalo", msg)
+        return 1
+    return 0
+
+
 def bridge_conf():
     """qemu-bridge-helper smí připojovat VM jen k mostu NASu."""
     os.makedirs("/etc/qemu", exist_ok=True)
@@ -247,6 +342,78 @@ def qemu_cmd(n, c):
     return cmd
 
 
+def qemu_cmd_pc(n, c):
+    """Vlastní virtuální počítač. Zařízení podle předvolby (web/pomocník): disk virtio nebo SATA, síťovka virtio nebo
+    e1000e (Windows bez ovladačů), UEFI / UEFI se Secure Boot (SMM) / BIOS, TPM 2.0 (swtpm), dvě mechaniky CD
+    (ISO jde vyměnit za běhu), obraz přes VNC na unix soketu (konzole v prohlížeči jen přes přihlášený web).
+    QEMU otevře zařízení jako root a pak přejde pod uživatele archa-vm; seccomp sandbox."""
+    r = RUN_DIR
+    fw, win = c.get("firmware", "uefi"), c.get("preset") == "windows"
+    cpu = "host" + (",hv_relaxed,hv_vapic,hv_spinlocks=0x1fff,hv_time,hv_vpindex,hv_synic,hv_stimer" if win else "")
+    cmd = [QEMU, "-name", n, "-nodefaults", "-machine", "q35,accel=kvm" + (",smm=on" if fw == "uefi-sb" else ""),
+           "-cpu", cpu, "-smp", str(c["cpus"]), "-m", str(c["ram_mb"]), "-rtc", "base=localtime" if win else "base=utc"]
+    if fw in ("uefi", "uefi-sb"):
+        if fw == "uefi-sb":
+            cmd += ["-global", "driver=cfi.pflash01,property=secure,value=on"]
+        cmd += ["-drive", f"if=pflash,format=raw,readonly=on,file={OVMF_CODE_SB if fw == 'uefi-sb' else OVMF_CODE}",
+                "-drive", f"if=pflash,format=raw,file={STATE_DIR}/{n}_VARS.fd"]
+    cmd += ["-drive", f"file={zvol_dev(c)},format=raw,if=none,id=d0,cache=none,aio=native,discard=unmap"]
+    cmd += (["-device", "ide-hd,drive=d0,bus=ide.0,bootindex=1,rotation_rate=1"] if c.get("disk_bus") == "sata"
+            else ["-device", "virtio-blk-pci,drive=d0,bootindex=1"])
+    for i in range(2):                                    # mechaniky jsou vždy (výměna ISO za běhu), soubor jen když existuje
+        f = iso_file(c, i)
+        cmd += ["-drive", f"if=none,id=cd{i},media=cdrom,readonly=on" + (f",format=raw,file={f.replace(',', ',,')}" if f else ""),
+                "-device", f"ide-cd,drive=cd{i},id=cdrom{i},bus=ide.{2 + i},bootindex={2 + i}"]
+    model = "e1000e" if c.get("nic") == "e1000e" else "virtio-net-pci"
+    if c.get("net", "bridge") == "bridge":
+        cmd += ["-netdev", f"tap,id=n0,ifname={tap_name(n)},script=no,downscript=no",
+                "-device", f"{model},netdev=n0,mac={c['mac']},romfile="]
+    elif c.get("net") == "nat":                         # oddělená síť: VM vidí internet, ne domácí síť ani NAS
+        cmd += ["-netdev", "user,id=n0,restrict=off,ipv6=off", "-device", f"{model},netdev=n0,mac={c['mac']},romfile="]
+    if c.get("tpm"):
+        cmd += ["-chardev", f"socket,id=chrtpm,path={r}/tpm/{n}.sock", "-tpmdev", "emulator,id=tpm0,chardev=chrtpm",
+                "-device", "tpm-crb,tpmdev=tpm0"]
+    cmd += ["-device", "VGA,vgamem_mb=32", "-vnc", f"unix:{r}/{n}.vnc",
+            "-device", "qemu-xhci,id=xhci", "-device", "usb-tablet,bus=xhci.0",
+            "-device", "virtio-rng-pci", "-device", "virtio-balloon-pci",
+            "-chardev", f"socket,id=qga0,path={r}/{n}.qga,server=on,wait=off",
+            "-device", "virtio-serial-pci", "-device", "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0",
+            "-qmp", f"unix:{r}/{n}.qmp,server=on,wait=off", "-display", "none",
+            "-sandbox", "on,obsolete=deny,spawn=deny,resourcecontrol=deny",   # elevateprivileges=deny by zakázal přechod na archa-vm
+            "-run-with", f"user={VM_USER}"]
+    for u in c.get("usb") or []:
+        cmd += ["-device", f"usb-host,bus=xhci.0,vendorid=0x{u['vid']},productid=0x{u['pid']}"]
+    return cmd
+
+
+def start_swtpm(n):
+    """TPM 2.0 pro Windows 11 – swtpm v cgroupě jednotky VM (skončí s QEMU: --terminate)."""
+    d, sock = f"{STATE_DIR}/{n}-tpm", f"{RUN_DIR}/tpm/{n}.sock"
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    os.makedirs(os.path.dirname(sock), mode=0o700, exist_ok=True)
+    pw = pwd.getpwnam(VM_USER)                    # swtpm zpracovává příkazy hosta → bez roota (jako QEMU); soket zakládá až po přepnutí
+    for p in [d, os.path.dirname(sock)] + [os.path.join(d, f) for f in os.listdir(d)]:
+        os.lchown(p, pw.pw_uid, pw.pw_gid)
+    if os.path.exists(sock):
+        os.remove(sock)
+    subprocess.Popen([SWTPM, "socket", "--tpmstate", f"dir={d},mode=0600", "--ctrl", f"type=unixio,path={sock}",
+                      "--tpm2", "--terminate", "--flags", "startup-clear", "--runas", VM_USER],
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    for _ in range(100):
+        if os.path.exists(sock):
+            return
+        time.sleep(0.1)
+    raise RuntimeError("TPM (swtpm) se nespustil")
+
+
+def tap_up(n):
+    t = tap_name(n)
+    subprocess.run(["ip", "link", "del", t], capture_output=True)
+    sh("ip", "tuntap", "add", "dev", t, "mode", "tap")
+    sh("ip", "link", "set", t, "master", BRIDGE)
+    sh("ip", "link", "set", t, "up")
+
+
 def arc_limit():
     """ZFS cache (ARC) jinak zabere skoro celou RAM – s virtuálními stroji ji omezit: RAM − paměť VM − 1,5 GB (min. 1 GB).
     Bez VM zpět na výchozí (0 = automaticky). Platí hned i po restartu (modprobe.d)."""
@@ -266,31 +433,44 @@ def arc_limit():
         pass
 
 
+RUN_KEYS = ("ram_mb", "cpus", "usb", "net", "nic", "disk_bus", "firmware", "tpm")   # změna → „restartuj VM“
+
+
 def run(n):
     arc_limit()
     c = load_conf(n)
-    if not os.path.exists(QEMU) or not os.path.exists(OVMF_CODE) or (c.get("kind") == "docker" and not os.path.exists(VIRTIOFSD)):
+    if not os.path.exists(QEMU) or not os.path.exists(OVMF_CODE) or (c.get("kind") == "docker" and not os.path.exists(VIRTIOFSD)) \
+            or (is_pc(c) and c.get("tpm") and not os.path.exists(SWTPM)):
         try:                                                         # např. nedokončená obnova ze zálohy → doinstalovat
-            ensure_deps(["virtiofsd"] if c.get("kind") == "docker" else [])
+            ensure_deps(["virtiofsd"] if c.get("kind") == "docker" else pc_deps(c) if is_pc(c) else [])
         except Exception as e:
             event("bad", f"{c.get('title', n)} nejde spustit – chybí programy pro virtualizaci",
                   f"Nepodařilo se je doinstalovat ({str(e)[:200]}). Je NAS připojený k internetu? Pak klikni na Zkusit znovu spustit.")
             print(f"chybí QEMU/UEFI a doinstalace selhala: {e}", file=sys.stderr)
             return 1
     bridge_conf()
-    if not os.path.isdir(f"/sys/class/net/{BRIDGE}/bridge"):      # bez mostu by qemu jen spadlo s nesrozumitelnou chybou
+    if (not is_pc(c) or c.get("net", "bridge") == "bridge") and not os.path.isdir(f"/sys/class/net/{BRIDGE}/bridge"):
+        # bez mostu by qemu jen spadlo s nesrozumitelnou chybou
         event("bad", f"{c.get('title', n)} nejde spustit – chybí síť pro virtuální stroje",
               "Na stránce Aplikace klikni na Připravit síť (most) a pak aplikaci spusť.")
         print("chybí síťový most br0 – Aplikace → Připravit síť", file=sys.stderr)
         return 1
-    save_json(f"{STATE_DIR}/{n}-running.json", {k: c.get(k) for k in ("ram_mb", "cpus", "usb")})   # s čím VM běží
+    save_json(f"{STATE_DIR}/{n}-running.json", {k: c.get(k) for k in RUN_KEYS})   # s čím VM běží
     os.makedirs(RUN_DIR, exist_ok=True)
-    for s in ("qmp", "qga"):
+    for s in ("qmp", "qga", "vnc"):
         if os.path.exists(f"{RUN_DIR}/{n}.{s}"):
             os.remove(f"{RUN_DIR}/{n}.{s}")
     if c.get("kind") == "docker":
         start_virtiofs(n, c)
-    cmd = qemu_cmd(n, c)
+    if is_pc(c):
+        ensure_vm_user()
+        if c.get("net", "bridge") == "bridge":
+            tap_up(n)
+        if c.get("tpm"):
+            start_swtpm(n)
+        cmd = qemu_cmd_pc(n, c)
+    else:
+        cmd = qemu_cmd(n, c)
     os.execv(cmd[0], cmd)
 
 
@@ -395,6 +575,7 @@ def stop(n, pid=None):
 
 def poststop(n):
     """Pád VM → jedno upozornění za 30 min (systemd zkouší znovu spustit, zvoneček se nesmí zaplavit)."""
+    subprocess.run(["ip", "link", "del", tap_name(n)], capture_output=True)   # vlastní VM: tap (jinde neexistuje)
     mark = f"{STATE_DIR}/{n}-lastfail"
     if os.environ.get("SERVICE_RESULT", "success") != "success" and \
             time.time() - (os.path.getmtime(mark) if os.path.exists(mark) else 0) > 1800:
@@ -408,8 +589,52 @@ def poststop(n):
     return 0
 
 
-def guest_ip(n, c):
-    ifs = qga(n, "guest-network-get-interfaces") or []
+def arp_find(n, mac):
+    """IP vlastní VM bez guest-agenta: krátké ARP dotazy do domácí sítě (most) a odpověď od její MAC. Výsledek se drží
+    v mezipaměti (nalezeno 5 min, nenalezeno 1 min) – stránka se obnovuje často, síť se nesmí zahlcovat."""
+    import ipaddress
+    import struct
+    cache = f"{STATE_DIR}/{n}-ip.json"
+    try:
+        ch = json.load(open(cache))
+        if ch.get("mac") == mac and time.time() - ch["t"] < (300 if ch.get("ip") else 60):
+            return ch.get("ip") or ""
+    except (OSError, ValueError, KeyError):
+        pass
+    ip = ""
+    try:
+        m = re.search(r"inet (\d+\.\d+\.\d+\.\d+/\d+)", sh("ip", "-4", "-o", "addr", "show", BRIDGE, check=False))
+        net = ipaddress.ip_interface(m.group(1)) if m else None
+        if net and net.network.prefixlen >= 22:            # nejvýš 1022 adres
+            src = bytes.fromhex(open(f"/sys/class/net/{BRIDGE}/address").read().strip().replace(":", ""))
+            want = bytes.fromhex(mac.replace(":", ""))
+            s = socket.socket(socket.AF_PACKET, socket.SOCK_RAW, socket.htons(0x0806))
+            s.bind((BRIDGE, 0))
+            s.settimeout(0.2)
+            me = net.ip.packed
+            for h in net.network.hosts():
+                if h != net.ip:
+                    s.send(b"\xff" * 6 + src + b"\x08\x06" + struct.pack(">HHBBH", 1, 0x0800, 6, 4, 1) + src + me + b"\x00" * 6 + h.packed)
+            end = time.time() + 1.5
+            while time.time() < end and not ip:
+                try:
+                    f = s.recv(128)
+                except socket.timeout:
+                    continue
+                if len(f) >= 42 and f[12:14] == b"\x08\x06" and f[20:22] == b"\x00\x02" and f[22:28] == want:
+                    ip = socket.inet_ntoa(f[28:32])
+            s.close()
+    except (OSError, ValueError):
+        pass
+    try:
+        save_json(cache, {"mac": mac, "ip": ip, "t": int(time.time())})
+    except OSError:
+        pass
+    return ip
+
+
+def guest_ip(n, c, agent=True):
+    ifs = (qga(n, "guest-network-get-interfaces") or []) if agent else []   # bez agenta (vlastní VM) jen tabulka sousedů
     for i in ifs:
         if (i.get("hardware-address") or "").lower() == c["mac"].lower():
             for a in i.get("ip-addresses", []):
@@ -417,7 +642,11 @@ def guest_ip(n, c):
                     return a["ip-address"]
     m = re.search(r"^(\d+\.\d+\.\d+\.\d+) .*lladdr " + re.escape(c["mac"].lower()),
                   sh("ip", "-4", "neigh", "show", check=False), re.M)
-    return m.group(1) if m else ""
+    if m:
+        return m.group(1)
+    if is_pc(c) and c.get("net", "bridge") == "bridge":    # vlastní VM bez agenta: NAS s ní ještě nemluvil
+        return arp_find(n, c["mac"].lower())
+    return ""
 
 
 def status(n):
@@ -456,11 +685,11 @@ def status(n):
             out["since"] = int(pr.create_time())
         except Exception:
             pass
-        out["ip"] = guest_ip(n, c)
-        out["agent"] = qga(n, "guest-ping", timeout=2) is not None
+        out["agent"] = qga(n, "guest-ping", timeout=1) is not None      # nejdřív krátký ping – systém bez agenta jinak zdrží stav o sekundy
+        out["ip"] = guest_ip(n, c, out["agent"])
         out["ha_ready"], out["url"] = False, ""             # webové rozhraní HA odpovídá (port jde v HA změnit)
         port = c.get("ha_port") or 8123
-        for p in (dict.fromkeys((port, 8123, 80, 443, 8443)) if c.get("kind") != "docker" else ()):
+        for p in (dict.fromkeys((port, 8123, 80, 443, 8443)) if c.get("kind") not in ("docker", "pc") else ()):
             if not out["ip"]:
                 break
             try:
@@ -475,12 +704,16 @@ def status(n):
             break
         try:
             ran = json.load(open(f"{STATE_DIR}/{n}-running.json"))
-            out["restart_needed"] = ran != {k: c.get(k) for k in ("ram_mb", "cpus", "usb")}
+            out["restart_needed"] = {k: ran.get(k) for k in ran} != {k: c.get(k) for k in ran}
         except (OSError, ValueError):
             out["restart_needed"] = False
     used = sh("zfs", "get", "-Hp", "-o", "value", "logicalreferenced,volsize", c["zvol"], check=False).split()
     out["disk"] = {"used": int(used[0]), "size": int(used[1])} if len(used) == 2 else None
     out["snapshots"] = snapshots(c)
+    if is_pc(c):
+        out["console"] = out.get("state") == "active" and os.path.exists(f"{RUN_DIR}/{n}.vnc")
+        out["media"] = [{"path": (c.get("iso") or ["", ""])[i] if i < len(c.get("iso") or []) else "",
+                         "present": bool(iso_file(c, i))} for i in range(2)]
     return out
 
 
@@ -566,6 +799,14 @@ def rollback(n, s):
         sh("systemctl", "stop", unit(n), timeout=200)
         phase("rollback", restart=was)
         sh("zfs", "rollback", "-r", f"{c['zvol']}@{s}")
+        try:                                       # snapshot z doby před zvětšením disku → vrátila se i velikost disku
+            size = int(sh("zfs", "get", "-Hp", "-o", "value", "volsize", c["zvol"]).strip())
+            if c.get("disk_gb") and round(size / 10 ** 9) != int(c["disk_gb"]):
+                c = load_conf(n)
+                c["disk_gb"] = max(1, round(size / 10 ** 9))
+                save_json(conf_path(n), c, os.stat(conf_path(n)).st_mode & 0o777)   # prostředí aplikací má 0600 (hesla)
+        except (ValueError, RuntimeError):
+            pass
         if was:
             phase("start", restart=True)
             sh("systemctl", "reset-failed", unit(n), check=False)
@@ -580,15 +821,55 @@ def rollback(n, s):
 
 def uninstall(n, data):
     c = load_conf(n)
+    if is_pc(c) and sh("systemctl", "is-active", unit(n), check=False).strip() in ("active", "deactivating"):
+        # vlastní VM (systém může ještě startovat nebo vypnutí ignorovat): krátce řádně, pak natvrdo – web čeká na odpověď
+        try:
+            qmp(n, "system_powerdown")
+        except (OSError, ValueError):
+            pass
+        end = time.time() + (5 if data else 30)
+        while time.time() < end and sh("systemctl", "is-active", unit(n), check=False).strip() in ("active", "deactivating"):
+            time.sleep(1)
+        poweroff(n)
     sh("systemctl", "disable", "--now", unit(n), check=False, timeout=200)
     sh("systemctl", "reset-failed", unit(n), check=False)          # nová instalace nesmí narazit na zámek po pádech
     if data:
         sh("zfs", "destroy", "-r", c["zvol"], check=False)
+    shutil.rmtree(f"{STATE_DIR}/{n}-tpm", ignore_errors=True)       # vlastní VM: TPM (klíče BitLockeru!) jen s daty
     for f in (conf_path(n), f"{STATE_DIR}/{n}_VARS.fd", f"{STATE_DIR}/{n}-install.json", f"{STATE_DIR}/{n}-seed.iso",  # i stav staré instalace
-              f"{STATE_DIR}/{n}-action.json", f"{STATE_DIR}/{n}-running.json", f"{STATE_DIR}/{n}-lastfail"):
+              f"{STATE_DIR}/{n}-action.json", f"{STATE_DIR}/{n}-running.json", f"{STATE_DIR}/{n}-lastfail", f"{STATE_DIR}/{n}-ip.json"):
         if os.path.exists(f):
             os.remove(f)
     arc_limit()
+    return 0
+
+
+def media(n, slot, path):
+    """Vložit / vysunout ISO v mechanice (0/1). Uloží se do nastavení; běžící VM ho dostane hned (QMP)."""
+    c = load_conf(n)
+    if not is_pc(c) or slot not in (0, 1):
+        raise RuntimeError("neplatná mechanika")
+    isos = (list(c.get("iso") or []) + ["", ""])[:2]
+    isos[slot] = path
+    c["iso"] = isos
+    save_json(conf_path(n), c)
+    if sh("systemctl", "is-active", unit(n), check=False).strip() == "active":
+        if path:
+            r = qmp(n, "blockdev-change-medium", {"id": f"cdrom{slot}", "filename": path, "format": "raw",
+                                                  "read-only-mode": "read-only"}, timeout=15)
+        else:
+            r = qmp(n, "eject", {"id": f"cdrom{slot}", "force": True}, timeout=15)
+        if "error" in r:
+            raise RuntimeError("mechanika: " + str(r["error"].get("desc", ""))[:200])
+    return 0
+
+
+def poweroff(n):
+    """Vypnout natvrdo (jako vytažení ze zásuvky) – když systém ve VM nereaguje na vypnutí."""
+    try:
+        qmp(n, "quit")
+    except (OSError, ValueError):
+        pass
     return 0
 
 
@@ -625,16 +906,20 @@ def restore(n):
     c = load_conf(n)
     title = c.get("title", n)
     try:
-        ensure_deps(["virtiofsd"] if c.get("kind") == "docker" else [])
+        ensure_deps(["virtiofsd"] if c.get("kind") == "docker" else pc_deps(c) if is_pc(c) else [])
+        if is_pc(c):
+            ensure_vm_user()
+            if c.get("tpm"):
+                os.makedirs(f"{STATE_DIR}/{n}-tpm", mode=0o700, exist_ok=True)
         bridge_conf()                               # qemu-bridge-helper smí na most NASu (jinak VM nenaběhne)
         vars_ = f"{STATE_DIR}/{n}_VARS.fd"
-        if not os.path.exists(vars_):               # záloha bez UEFI paměti / ruční obnova → čistá paměť (HAOS najde zavaděč sám)
+        if not os.path.exists(vars_) and c.get("firmware") != "bios":   # záloha bez UEFI paměti → čistá paměť (zavaděč se najde sám)
             os.makedirs(STATE_DIR, exist_ok=True)
-            shutil.copyfile(OVMF_VARS, vars_)
+            shutil.copyfile(OVMF_VARS_MS if c.get("firmware") == "uefi-sb" else OVMF_VARS, vars_)
     except Exception as e:
         event("bad", f"{title}: obnova se nedokončila", f"Programy pro virtualizaci se nepodařilo nainstalovat ({e}). Zkus to znovu později (je potřeba internet).")
         return 1
-    if not os.path.isdir(f"/sys/class/net/{BRIDGE}/bridge"):
+    if not os.path.isdir(f"/sys/class/net/{BRIDGE}/bridge") and c.get("net", "bridge") == "bridge":
         event("warn", f"{title} obnoven – zbývá síť", "Na stránce Aplikace připrav síť pro virtuální stroje (most) a pak ho spusť.")
         return 0
     if c.get("autostart"):
@@ -675,6 +960,10 @@ def main(a):
         return snap_del_auto(n)
     if cmd == "uninstall":
         return uninstall(n, len(a) > 2 and a[2] == "data")
+    if cmd == "media":
+        return media(n, int(a[2]), a[3] if len(a) > 3 else "")
+    if cmd == "poweroff":
+        return poweroff(n)
     print("neznámý příkaz", file=sys.stderr)
     return 2
 

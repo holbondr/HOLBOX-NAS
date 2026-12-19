@@ -377,7 +377,8 @@ def api_settings_restore():
     if "apps" in parts:
         for n, v in bk["vms"].items():
             if isinstance(v, dict):
-                priv("vm_restore", name=n, conf=v.get("conf"), vars=v.get("vars") or "")
+                kw = {"tpm": v["tpm"]} if isinstance(v.get("tpm"), dict) else {}
+                priv("vm_restore", name=n, conf=v.get("conf"), vars=v.get("vars") or "", **kw)
         done.append("apps")
     if "maint" in parts:
         m = bk["maint"]

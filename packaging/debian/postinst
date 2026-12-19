@@ -66,6 +66,27 @@ if "    location / {" in s:
     open(p, "w").write(s.replace("    location / {", blk + "    location / {", 1))
 PYEOF
 fi
+# konzole virtuálních počítačů (1.71.0): bloky /vnc/, /_konzole_auth a /novnc/ do stávajícího webu; když by nginx -t
+# neprošel, vrátí se původní soubor
+if [ -f /etc/nginx/sites-available/mininas ] && ! grep -q 'location ~ "^/vnc/' /etc/nginx/sites-available/mininas; then
+    cp -p /etc/nginx/sites-available/mininas /etc/nginx/sites-available/.mininas.pred-konzole
+    python3 - <<'PYEOF' || true
+p = "/etc/nginx/sites-available/mininas"
+s = open(p).read()
+src = open("/usr/share/archa-nas/nginx-mininas.conf").read()
+blk = src[src.index("    # konzole vlastních virtuálních počítačů"):src.index("    location /s/ {")]
+if s.count("    location /s/ {") == 1:
+    open(p, "w").write(s.replace("    location /s/ {", blk + "    location /s/ {", 1))
+PYEOF
+    if nginx -t >/dev/null 2>&1; then
+        rm -f /etc/nginx/sites-available/.mininas.pred-konzole
+        systemctl try-reload-or-restart nginx >/dev/null 2>&1 || true
+    else
+        mv -f /etc/nginx/sites-available/.mininas.pred-konzole /etc/nginx/sites-available/mininas
+    fi
+fi
+# vlastní virtuální počítače (1.71.0): QEMU po startu běží pod tímto uživatelem (bez přihlášení, bez domova)
+id -u archa-vm >/dev/null 2>&1 || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin archa-vm || true
 # Od 1.67.4: bezpečnostní hlavičky správy (CSP, Referrer-Policy, Permissions-Policy) do stávajícího webu;
 # když by nginx -t neprošel, vrátí se původní soubor
 if [ -f /etc/nginx/sites-available/mininas ] && ! grep -q 'Content-Security-Policy' /etc/nginx/sites-available/mininas; then
@@ -212,7 +233,7 @@ fi
 # přesný čas (zálohy, snapshoty, okno údržby): NTP přes systemd-timesyncd
 timedatectl set-ntp true >/dev/null 2>&1 || systemctl enable --now systemd-timesyncd >/dev/null 2>&1 || true
 # každou zvlášť – jedna zamaskovaná/chybějící jednotka nesmí zabránit povolení ostatních
-for u in archa-nas-helper.service mininas.service mininas-autosnap.timer archa-nas-backup.timer archa-nas-zfsguard.service archa-nas-zfsretry.service archa-nas-poolimport.service archa-nas-bootenv.service archa-nas-maint.timer archa-nas-updcheck.timer archa-vm-snap.timer archa-nas-iscsi.service archa-power.service archa-nas-spindown.service archa-nas-trim.service archa-nas-trim-monthly.timer archa-nas-hlidac.service archa-nas-odkazy.service archa-nas-nfsprava.service; do
+for u in archa-nas-helper.service mininas.service mininas-autosnap.timer archa-nas-backup.timer archa-nas-zfsguard.service archa-nas-zfsretry.service archa-nas-poolimport.service archa-nas-bootenv.service archa-nas-maint.timer archa-nas-updcheck.timer archa-vm-snap.timer archa-nas-iscsi.service archa-power.service archa-nas-spindown.service archa-nas-trim.service archa-nas-trim-monthly.timer archa-nas-hlidac.service archa-nas-odkazy.service archa-nas-nfsprava.service archa-nas-vncws.service; do
     systemctl --no-reload enable "$u" >/dev/null 2>&1 || true
 done
 systemctl daemon-reload
@@ -292,6 +313,7 @@ systemctl restart archa-nas-nfsprava.service >/dev/null 2>&1 || true
 # FTP a SFTP (jen když je zapnuté): nová verze nastavení se vygeneruje při startu služby (ExecStartPre ftp.py gen)
 systemctl try-restart archa-nas-ftp.service >/dev/null 2>&1 || true
 systemctl restart archa-nas-odkazy.service >/dev/null 2>&1 || true
+systemctl restart archa-nas-vncws.service >/dev/null 2>&1 || true
 # iSCSI (od 1.28.0): disky naběhnou i bez restartu (start = jen když služba ještě neběží – sezení Windows se nepřeruší)
 # jen s nainstalovaným rtslib – doinstalace by uvnitř běžícího dpkg čekala na zámek a aktualizace by se zasekla
 [ -f /etc/mininas/iscsi.json ] && [ -d /usr/lib/python3/dist-packages/rtslib_fb ] && systemctl start archa-nas-iscsi.service >/dev/null 2>&1 || true

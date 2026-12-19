@@ -2,6 +2,18 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.1 (19.12.2026)
+
+- Virtual computer console: if it does not load completely when the window opens (interrupted connection, certificate change), the page reloads itself once and tells you what to do if needed – it used to stay black.
+
+## 1.71.0 (19.12.2026)
+
+- New: your own virtual computers in Apps – Windows 11, Linux or another system, separated from the NAS (it cannot reach its data or system). A wizard with presets sets everything up (for Windows 11 UEFI, Secure Boot and TPM 2.0, disk and network without drivers); install from an ISO or from a ready-made disk image (.img, e.g. an OpenWrt router). Network in the home network with its own address, separate (internet only) or none; memory, cores, disk size and USB devices can be changed later.
+- Console in the browser: the virtual computer's screen in a new window (no extra software and no port opened to the network – only for the signed-in administrator), Ctrl+Alt+Del, full screen, scaling and "Type text" for passwords and commands.
+- ISO library: installation images in an ISO folder on a pool – upload from the browser (large files too, resumes after a network drop), download from a link with a SHA256 check (packed .gz files unpack themselves) or copy into the shared ISO folder. An ISO can be swapped in a running computer like a CD; an inserted ISO cannot be deleted.
+- Virtual computer: start and open the console with one button, shut down, restart and force off, disk snapshots (also automatically every day), revert to a snapshot, restore the disk from a backup, start with the NAS, clean shutdown when the NAS shuts down or on a power cut (UPS); a computer in the home network shows its IP address.
+- The settings backup includes virtual computers too (with UEFI memory and TPM – Windows stays activated after a restore); disks are backed up with their pool.
+
 ## 1.70.2 (19.12.2026)
 
 - Fix: after deleting a folder that already had a backup on another pool (e.g. a USB disk), the NAS reported a folder mount error at every start. The deleted folder's versions stay in the backup (you can still browse and download them in Browse and restore); they just no longer mount by themselves. The fix takes effect after the next backup.

@@ -45,7 +45,9 @@ def scale(ep, v, key=""):
             return dict({k: scale(ep, x, k) for k, x in v.items()}, size=int(DISK_TB))   # každý datový disk přesně 1 TB
         out = {}
         for k, x in v.items():
-            if k in SKIP_SUB and ep != "/api/usage":
+            if ep == "/api/pc" and k in ("vms", "iso"):     # virtuální počítače a ISO: skutečné velikosti (16GB disk, 71MB ISO)
+                out[k] = x
+            elif k in SKIP_SUB and ep != "/api/usage":
                 out[k] = x
             elif ep == "/api/usage" and k == "history":
                 out[k] = [dict(h, p={pl: [round(n * SCALE) for n in vals] for pl, vals in (h.get("p") or {}).items()})

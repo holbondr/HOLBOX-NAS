@@ -72,6 +72,8 @@ const SEARCH_IX = [
   ["Home Assistant", "Home Assistant", "apps", { k: "ha chytrá domácnost virtuální stroj zigbee", e: "ha smart home virtual machine zigbee", click: "[data-app-tile=ha]" }],
   ["Immich – fotky z mobilů", "Immich – photos from phones", "apps", { k: "immich fotky google fotky mobil zálohování fotek tváře", e: "immich photos google photos phone photo backup faces", click: "[data-app-tile=immich]" }],
   ["Syncthing – synchronizace složek", "Syncthing – folder sync", "apps", { k: "syncthing synchronizace dropbox onedrive složky", e: "syncthing sync dropbox onedrive folders", click: "[data-app-tile=syncthing]" }],
+  ["Nový virtuální počítač (Windows, Linux…)", "New virtual computer (Windows, Linux…)", "apps", { k: "virtuální počítač vm windows 11 linux ubuntu pfsense openwrt proxmox backup server iso instalace", e: "virtual computer vm windows 11 linux ubuntu pfsense openwrt proxmox backup server iso install", click: "#pcNew" }],
+  ["Knihovna ISO", "ISO library", "apps", { k: "iso obraz cd dvd instalační img nahrát stáhnout", e: "iso image cd dvd installation img upload download", click: "#pcIso" }],
   ["iSCSI disky", "iSCSI disks", "iscsi", { k: "iscsi síťový disk windows hry blokový", e: "iscsi network disk windows games block" }],
   ["Nový iSCSI disk", "New iSCSI disk", "iscsi", { k: "vytvořit iscsi", e: "create iscsi", click: "#isNew" }],
   // Systém

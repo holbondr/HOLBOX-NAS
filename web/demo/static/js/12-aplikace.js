@@ -24,12 +24,15 @@ function appBack(title) {
 function appBackBind() { $("#appBack")?.addEventListener("click", () => { APP_VIEW = null; render(); }); }
 
 pages.apps = async quiet => {
-  const a = await api("/api/apps");
+  if (quiet && PC_UP) return;                        // nahrávání ISO: stránku nepřekreslovat (průběh si kreslí samo)
+  const [a, pc] = await Promise.all([api("/api/apps"), api("/api/pc").catch(e => e.stale ? Promise.reject(e) : { error: e.message, vms: [], iso: {} })]);
   setSkew(a.now);
   if (quiet && !$("#apPage")) return;
+  if (quiet && $("#modal") && !$("#modal").classList.contains("hidden")) return;   // otevřený dialog (nastavení VM) nepřepisovat
   if (APP_VIEW === "ha") return haPage(a);
+  if (APP_VIEW && APP_VIEW.startsWith("pc")) return pcPage(a, pc, APP_VIEW);
   if (APP_VIEW) return appDetail(a, APP_VIEW);
-  appsOverview(a);
+  appsOverview(a, pc);
 };
 
 // ------------------------------------------------------------ přehled: dlaždice
@@ -46,7 +49,7 @@ function appState(a, k) {
   if (x.installed) return { inst: true, txt: x.running ? (x.ready ? tr("běží", "running") : tr("startuje", "starting")) : tr("zastavená", "stopped"), cls: x.running ? (x.ready ? "ok" : "info") : "warn", ram: APP_INFO[k].ram, update: x.update };
   return { inst: false };
 }
-function appsOverview(a) {
+function appsOverview(a, pc) {
   const keys = Object.keys(APP_INFO);
   const tile = k => {
     const s = appState(a, k), i = APP_INFO[k];
@@ -63,16 +66,19 @@ function appsOverview(a) {
     <div id="apPage" data-noi18n>
     ${on.length ? `<h3 class="app-sec">${tr("Nainstalované", "Installed")}</h3><div class="app-grid">${on.map(tile).join("")}</div>` : ""}
     ${off.length ? `<h3 class="app-sec">${on.length ? tr("Další aplikace", "More apps") : tr("Nabídka aplikací", "Available apps")}</h3><div class="app-grid">${off.map(tile).join("")}</div>` : ""}
+    ${pcSection(pc)}
     ${(() => { const dock = on.some(k => k !== "ha") ? 1024 * 1048576 : 0, parts = on.map(k => [APP_INFO[k].title, (appState(a, k).ram || 0) * 1048576]).filter(x => x[1]);
       if (dock) parts.push([tr("prostředí pro aplikace (Docker)", "app environment (Docker)"), dock]);
-      const apps = parts.reduce((t, x) => t + x[1], 0), free = Math.max(0, memT - apps), pc = v => (v / memT * 100).toFixed(1);
+      parts.push(...pcMemParts(pc));
+      const apps = parts.reduce((t, x) => t + x[1], 0), free = Math.max(0, memT - apps), pct = v => (v / memT * 100).toFixed(1);
       return `<div class="card block app-mem"><div class="row"><b>${tr("Paměť", "Memory")}</b><span class="spacer"></span><span class="muted">${tr("celkem", "total")} ${ram(memT)}</span></div>
-      <div class="mem-bar" role="img" aria-label="${tr("aplikace", "apps")} ${ram(apps)}, ${tr("pro NAS", "for the NAS")} ${ram(free)}">${parts.map((x, i) => `<span class="m${i % 4}" style="width:${pc(x[1])}%" title="${esc(x[0])} ${ram(x[1])}"></span>`).join("")}<span class="mfree" style="width:${pc(free)}%"></span></div>
+      <div class="mem-bar" role="img" aria-label="${tr("aplikace", "apps")} ${ram(apps)}, ${tr("pro NAS", "for the NAS")} ${ram(free)}">${parts.map((x, i) => `<span class="m${i % 4}" style="width:${pct(x[1])}%" title="${esc(x[0])} ${ram(x[1])}"></span>`).join("")}<span class="mfree" style="width:${pct(free)}%"></span></div>
       <div class="mem-leg">${parts.map((x, i) => `<span><i class="m${i % 4}"></i>${esc(x[0])} <b>${ram(x[1])}</b></span>`).join("")}<span><i class="mfree"></i>${tr("zbývá pro NAS", "left for the NAS")} <b>${ram(free)}</b></span></div>
       <p class="muted" style="font-size:12.5px;margin:8px 0 0">${tr("Immich a Syncthing běží ve společném prostředí s Dockerem (vlastní virtuální stroj, +1 GB paměti). Nic z toho se neinstaluje, dokud si aplikaci nevybereš.", "Immich and Syncthing run in a shared Docker environment (its own virtual machine, +1 GB memory). Nothing is installed until you pick an app.")}</p></div>`; })()}</div>`;
   $$("[data-app-tile]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appTile; render(); });
   // Nastavení: stránka správy aplikace (stav, restart, snapshoty, zálohy, ⚙ nastavení)
   $$("[data-app-set]").forEach(b => b.onclick = () => { APP_VIEW = b.dataset.appSet; render(); });
+  pcSectionBind();
 }
 
 // ------------------------------------------------------------ detail aplikace z katalogu

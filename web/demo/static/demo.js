@@ -49,6 +49,13 @@
     if (v === undefined) return res({ error: lang === "en" ? "Not available in the demo" : "V ukázce není k dispozici" }, 404);
     return res(v);
   };
+  // konzole virtuálního počítače: v ukázce není co připojit – otevře se snímek konzole z webu
+  const wOpen = window.open.bind(window);
+  window.open = (u, ...r) => {
+    if (typeof u === "string" && u.indexOf("konzole.html") >= 0)
+      return wOpen(lang === "en" ? "../img/en/konzole.webp" : "../img/konzole.webp", "_blank", "noopener");
+    return wOpen(u, ...r);
+  };
   // odkazy na stažení (certifikát, export…) v ukázce nic nestáhnou
   document.addEventListener("click", e => {
     const a = e.target.closest && e.target.closest("a[href^='/api/']");

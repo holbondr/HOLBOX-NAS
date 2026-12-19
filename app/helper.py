@@ -29,6 +29,8 @@ import tempfile
 import sys
 import threading
 import time
+import unicodedata
+import urllib.parse
 
 SOCK_DIR = "/run/archa-nas-helper"
 SOCK = SOCK_DIR + "/helper.sock"
@@ -95,7 +97,7 @@ HOST_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\Z")
 IFACE_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,15}\Z")
 TZ_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_+-]{0,30}(/[A-Za-z0-9_+-]{1,30}){0,2}\Z")   # časové pásmo, např. America/New_York
 ADDR_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,252})\Z")
-RESERVED = {"root", "admin", "nobody", "daemon", "bin", "sys", "www-data", "sshd", "backup", "guest", "nogroup", "archa"}
+RESERVED = {"root", "admin", "nobody", "daemon", "bin", "sys", "www-data", "sshd", "backup", "guest", "nogroup", "archa", "archa-vm"}
 
 
 class Deny(Exception):
@@ -2728,6 +2730,324 @@ def op_vm(q):
     raise Deny("neznámý příkaz")
 
 
+# ---------------------------------------------------------------- vlastní virtuální počítače z ISO (vm.py, kind „pc“)
+PC_RE = re.compile(r"^pc-[a-z0-9][a-z0-9-]{0,26}\Z")
+PC_PRESETS = ("linux", "windows", "pbs", "pfsense", "openwrt", "other")
+ISO_DS = "ISO"                                     # knihovna ISO = dataset <pool>/ISO (sdílet v síti jde jako jinou složku)
+ISO_UP = ".nahravani"                               # rozpracovaná nahrávání / stahování (skrytá složka v knihovně)
+ISO_EXT = (".iso", ".img")
+ISO_FETCH = f"{ROOT_STATE}/vm/iso-fetch.json"
+
+
+def iso_dirs():
+    """{pool: přípojný bod knihovny} – jen připojené datasety <pool>/ISO v datových poolech."""
+    ds = datasets()
+    return {p: ds[f"{p}/{ISO_DS}"] for p in pools() if mounted_dir(ds.get(f"{p}/{ISO_DS}"))}
+
+
+def iso_ok(path):
+    """Cesta k ISO z webu: obyčejný soubor přímo v knihovně některého poolu (žádné odkazy, podsložky, čárky)."""
+    path = str(path or "")
+    if not path:
+        return ""
+    d = os.path.dirname(path)
+    need(d in iso_dirs().values() and os.path.basename(path).lower().endswith(ISO_EXT) and "," not in path
+         and os.path.realpath(path) == path and os.path.isfile(path), "ISO v knihovně neexistuje")
+    return path
+
+
+def iso_name(name):
+    name = re.sub(r"[^\w .()+-]", "_", os.path.basename(str(name or ""))).strip(" .")[:120]
+    need(name and name.lower().endswith(ISO_EXT), "název musí končit .iso nebo .img")
+    return name
+
+
+def pc_conf(n):
+    need(PC_RE.match(n), "neznámý virtuální počítač")
+    c = load_json(f"{VM_CONF}/{n}.json", None)
+    need(isinstance(c, dict) and c.get("kind") == "pc", "neznámý virtuální počítač")
+    return c
+
+
+def pc_save(n, c):
+    conf = f"{VM_CONF}/{n}.json"
+    with open(conf + ".tmp", "w") as f:
+        json.dump(c, f, indent=1, ensure_ascii=False)
+    os.chmod(conf + ".tmp", 0o644)
+    os.replace(conf + ".tmp", conf)
+
+
+def pc_hw(q):
+    """Zařízení VM z webu – jen známé hodnoty (jdou do příkazu QEMU)."""
+    v = {"net": str(q.get("net") or "bridge"), "nic": str(q.get("nic") or "virtio"), "disk_bus": str(q.get("disk_bus") or "virtio"),
+         "firmware": str(q.get("firmware") or "uefi"), "tpm": bool(q.get("tpm"))}
+    need(v["net"] in ("bridge", "nat", "none") and v["nic"] in ("virtio", "e1000e") and v["disk_bus"] in ("virtio", "sata")
+         and v["firmware"] in ("uefi", "uefi-sb", "bios"), "neplatné nastavení zařízení")
+    need(not v["tpm"] or v["firmware"] != "bios", "TPM jde jen s UEFI")
+    if v["net"] == "bridge":
+        need(os.path.isdir(f"/sys/class/net/{BRIDGE}/bridge"), "pro síť v domácí síti nejdřív připrav síť (most) na stránce Aplikace")
+    return v
+
+
+def pc_title(t):
+    t = re.sub(r"[<>\r\n\"'`]", "", str(t or "")).strip()[:40]
+    need(t, "zadej název virtuálního počítače")
+    return t
+
+
+def op_pc(q):
+    cmd = q.get("cmd")
+    if cmd == "list":
+        out = []
+        for f in sorted(os.listdir(VM_CONF)) if os.path.isdir(VM_CONF) else []:
+            if PC_RE.match(f[:-5]) and f.endswith(".json"):
+                r = vm_py("status", f[:-5], timeout=40)
+                if r["rc"] == 0:
+                    out.append(dict(json.loads(r["out"]), name=f[:-5]))
+        used = 0                                  # paměť všech virtuálních strojů (web nastavení VM číst nesmí)
+        for f in os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else []:
+            if f.endswith(".json"):
+                used += int((load_json(f"{VM_CONF}/{f}", {}) or {}).get("ram_mb") or 0)
+        total = mem_total_mb()
+        return {"rc": 0, "vms": out, "mem": {"total_mb": total, "vms_mb": used, "reserve_mb": 1536, "free_mb": max(0, total - 1536 - used)}}
+    if cmd == "create":
+        need(os.path.exists("/dev/kvm"), "procesor nemá zapnutou virtualizaci (VT-x / AMD-V v BIOSu)")
+        title = pc_title(q.get("title"))
+        preset = str(q.get("preset") or "other")
+        need(preset in PC_PRESETS, "neznámá předvolba")
+        base = re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower())).strip("-")[:20] or "pc"
+        n, i = f"pc-{base}", 2
+        while os.path.exists(f"{VM_CONF}/{n}.json") or unit_busy(f"archa-vm-install-{n}"):
+            n, i = f"pc-{base}-{i}", i + 1
+        need(PC_RE.match(n), "neplatný název")
+        pool = str(q.get("pool", ""))
+        need(pool in pools(), "neznámý pool")
+        zv = f"{pool}/vm-{n}"
+        need(sh(["zfs", "list", "-H", "-o", "name", zv])["rc"] != 0, f"disk {zv} už v poolu je – smaž ho nebo zvol jiný název")
+        disk = int(q.get("disk_gb") or 0)
+        need(1 <= disk <= 16384, "disk 1–16384 GB")
+        avail = int(sh(["zfs", "get", "-Hp", "-o", "value", "available", pool])["out"].strip() or 0)
+        need(disk * 10 ** 9 <= avail, f"disk {disk} GB se do poolu nevejde (volné {avail / 1e9:.0f} GB)")
+        ram, cpus = vm_res(q, name=n)
+        c = {"name": n, "kind": "pc", "title": title, "preset": preset, "pool": pool, "zvol": zv, "ram_mb": ram, "cpus": cpus,
+             "disk_gb": disk, "usb": vm_usb(q.get("usb")), "mac": "52:54:00:%02x:%02x:%02x" % tuple(os.urandom(3)),
+             "autostart": bool(q.get("autostart")), "snapshots": bool(q.get("snapshots", True)), "created": int(time.time()),
+             "iso": [iso_ok(x) for x in (list(q.get("iso") or []) + ["", ""])[:2]], **pc_hw(q)}
+        img = iso_ok(q.get("disk_image"))         # OpenWrt a spol.: hotový obraz disku (.img) se zkopíruje na disk VM
+        if img:
+            need(img.lower().endswith(".img"), "obraz disku musí být soubor .img")
+            c["disk_image"] = img
+            c["disk_gb"] = max(disk, -(-os.path.getsize(img) // 10 ** 9))
+        os.makedirs(VM_CONF, exist_ok=True)
+        pc_save(n, c)
+        st = f"{ROOT_STATE}/vm/{n}-install.json"
+        os.makedirs(os.path.dirname(st), exist_ok=True)
+        with open(st, "w") as f:
+            json.dump({"step": 1, "pct": None, "msg": "Začínám…", "t": int(time.time())}, f)
+        os.chmod(st, 0o644)
+        r = sh(["systemd-run", f"--unit=archa-vm-install-{n}", "--collect", "--quiet", "/usr/bin/python3", VM_PY, "install", n])
+        need(r["rc"] == 0, (r["err"] or "spuštění vytvoření selhalo").strip()[-300:])
+        return {"rc": 0, "name": n}
+    n = str(q.get("name", ""))
+    c = pc_conf(n)
+    unit = f"archa-vm@{n}.service"
+    if not c.get("installed"):
+        need(cmd in ("status", "uninstall") and not unit_busy(f"archa-vm-install-{n}"), "virtuální počítač se ještě vytváří – počkej")
+    if cmd == "status":
+        r = vm_py("status", n, timeout=40)
+        need(r["rc"] == 0, (r["err"] or "stav virtuálního počítače").strip()[-300:])
+        return {"rc": 0, "status": json.loads(r["out"])}
+    if cmd in ("start", "stop", "restart"):
+        st = f"{ROOT_STATE}/vm/{n}-action.json"
+        with open(st, "w") as f:
+            json.dump({"action": cmd, "t": int(time.time())}, f)
+        os.chmod(st, 0o644)
+        if cmd != "stop":
+            need(str(c["zvol"]).split("/")[0] in pools(), "pool s diskem virtuálního počítače není připojený")
+            sh(["systemctl", "reset-failed", unit])
+        return sh(["systemctl", "--no-block", cmd, unit])
+    if cmd == "poweroff":
+        r = vm_py("poweroff", n, timeout=30)
+        return {"rc": 0}
+    if cmd == "media":
+        slot = int(q.get("slot") or 0)
+        need(slot in (0, 1), "neplatná mechanika")
+        r = vm_py("media", n, str(slot), iso_ok(q.get("path")), timeout=40)
+        need(r["rc"] == 0, (r["err"] or "výměna ISO selhala").strip()[-300:])
+        return {"rc": 0}
+    if cmd == "settings":
+        ram, cpus = vm_res(q, name=n)
+        hw = pc_hw(dict(c, **{k: q[k] for k in ("net", "nic", "disk_bus", "tpm") if k in q}))
+        need(hw["firmware"] == c.get("firmware"), "firmware po vytvoření měnit nejde")
+        if hw["tpm"] and not c.get("tpm"):
+            os.makedirs(f"{ROOT_STATE}/vm/{n}-tpm", mode=0o700, exist_ok=True)
+        disk = int(q.get("disk_gb") or c["disk_gb"])
+        need(disk >= int(c["disk_gb"]), "disk jde jen zvětšit (zmenšení by poškodilo data ve VM)")
+        if disk > int(c["disk_gb"]):
+            avail = int(sh(["zfs", "get", "-Hp", "-o", "value", "available", c["pool"]])["out"].strip() or 0)
+            need((disk - int(c["disk_gb"])) * 10 ** 9 <= avail, "o tolik se disk do poolu nevejde")
+            size = disk * 10 ** 9
+            r = sh(["zfs", "set", f"volsize={-(-size // 16384) * 16384}", c["zvol"]])
+            need(r["rc"] == 0, (r["err"] or "zvětšení disku selhalo").strip()[-300:])
+        c.update(title=pc_title(q.get("title") or c["title"]), ram_mb=ram, cpus=cpus, usb=vm_usb(q.get("usb")),
+                 autostart=bool(q.get("autostart")), snapshots=bool(q.get("snapshots")), disk_gb=disk, **hw)
+        pc_save(n, c)
+        sh(["systemctl", "enable" if c["autostart"] else "disable", unit])
+        return {"rc": 0}
+    if cmd == "snapshot":
+        r = vm_py("snap", n, timeout=90)
+        need(r["rc"] == 0, (r["err"] or "snapshot selhal").strip()[-300:])
+        return {"rc": 0, "snap": r["out"].strip()}
+    if cmd == "rollback":
+        s_ = str(q.get("snap", ""))
+        need(re.match(r"^[A-Za-z0-9_.:-]+$", s_), "neplatný snapshot")
+        need(not unit_busy(f"archa-vm-rollback-{n}"), "návrat ke snapshotu už běží")
+        st = f"{ROOT_STATE}/vm/{n}-action.json"
+        with open(st, "w") as f:
+            json.dump({"action": "rollback", "t": int(time.time()), "phase": "stop", "pt": int(time.time())}, f)
+        os.chmod(st, 0o644)
+        return sh(["systemd-run", f"--unit=archa-vm-rollback-{n}", "--collect", "--quiet", "/usr/bin/python3", VM_PY, "rollback", n, s_])
+    if cmd == "snap_delete":
+        s_ = str(q.get("snap", ""))
+        need(re.match(r"^archa-vm-[A-Za-z0-9_.:-]+\Z", s_), "tento snapshot smazat nejde")
+        r = vm_py("snap-del", n, s_, timeout=120)
+        need(r["rc"] == 0, (r["err"] or "smazání selhalo").strip()[-300:])
+        return {"rc": 0}
+    if cmd == "uninstall":
+        r = vm_py("uninstall", n, "data" if q.get("data") else "keep", timeout=400)
+        need(r["rc"] == 0, (r["err"] or "odebrání selhalo").strip()[-300:])
+        return {"rc": 0}
+    raise Deny("neznámý příkaz")
+
+
+def op_iso(q):
+    """Knihovna ISO: seznam, smazání, nahrání z prohlížeče (web píše do skryté složky, kterou mu pomocník založí)
+    a stažení z odkazu (isolib.py na pozadí)."""
+    cmd = q.get("cmd")
+    dirs = iso_dirs()
+    if cmd == "list":
+        used = {}
+        for f in os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else []:
+            c = load_json(f"{VM_CONF}/{f}", {}) if f.endswith(".json") else {}
+            for x in (c.get("iso") or []) if isinstance(c, dict) and c.get("kind") == "pc" else []:
+                if x:
+                    used.setdefault(x, []).append(c.get("title", f[:-5]))
+        items = []
+        for pool, d in dirs.items():
+            for e in os.scandir(d):
+                if e.is_file(follow_symlinks=False) and e.name.lower().endswith(ISO_EXT):
+                    st = e.stat(follow_symlinks=False)
+                    items.append({"pool": pool, "name": e.name, "path": e.path, "size": st.st_size, "mtime": int(st.st_mtime),
+                                  "used_by": used.get(e.path, [])})
+        return {"rc": 0, "dirs": dirs, "items": sorted(items, key=lambda x: x["name"].lower()),
+                "fetch": load_json(ISO_FETCH, None), "fetching": unit_busy("archa-iso-fetch")}
+    if cmd == "delete":
+        path = iso_ok(q.get("path"))
+        for f in os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else []:
+            c = load_json(f"{VM_CONF}/{f}", {}) if f.endswith(".json") else {}
+            need(path not in ((c.get("iso") or []) if isinstance(c, dict) else []),
+                 f"ISO je vložené ve virtuálním počítači {c.get('title', f[:-5])} – nejdřív ho vysuň")
+        os.remove(path)
+        return {"rc": 0}
+    pool = str(q.get("pool", ""))
+    if cmd == "setup":                            # knihovna = dataset <pool>/ISO (obrazy se nekomprimují, velké bloky)
+        need(pool in pools(), "neznámý pool")
+        if f"{pool}/{ISO_DS}" not in datasets():
+            r = sh(["zfs", "create", "-o", "compression=off", "-o", "recordsize=1M", f"{pool}/{ISO_DS}"])
+            need(r["rc"] == 0, (r["err"] or "složku ISO se nepodařilo vytvořit").strip()[-300:])
+        d = iso_dirs().get(pool)
+        need(d, "složka ISO se nepřipojila")
+        os.chown(d, pwd.getpwnam(SMB_USER).pw_uid, grp.getgrnam(SMB_GROUP).gr_gid)   # zápis přes sdílenou složku (force user nas)
+        os.chmod(d, 0o2775)
+        return {"rc": 0}
+    need(pool in dirs, "na tomto poolu není knihovna ISO")
+    up = os.path.join(dirs[pool], ISO_UP)
+    # nahrání z prohlížeče: web pooly zapisovat nesmí (sandbox), díly souboru (do 8 MB, base64) zapisuje pomocník
+    # do skryté složky knihovny; hotový soubor se ověří a přesune (upload_finish)
+    if cmd in ("upload_begin", "upload_chunk", "upload_cancel", "upload_finish"):
+        if not os.path.isdir(up) or os.path.islink(up):
+            if os.path.lexists(up):
+                os.remove(up)
+            os.mkdir(up, 0o700)
+        os.chown(up, 0, 0)
+        os.chmod(up, 0o700)
+    if cmd == "upload_begin":
+        size = int(q.get("size") or 0)
+        need(0 < size <= 64 << 30, "soubor je prázdný nebo větší než 64 GB")
+        iso_name(q.get("name"))
+        for f in os.listdir(up):                  # zapomenutá nahrávání (zavřený prohlížeč) – po dni pryč
+            p = os.path.join(up, f)
+            if f.endswith(".part") and time.time() - os.lstat(p).st_mtime > 24 * 3600:
+                os.remove(p)
+        st = os.statvfs(up)
+        need(st.f_bavail * st.f_frsize > size + (1 << 30), "na poolu není dost místa pro tento soubor")
+        tok = secrets.token_hex(16)
+        os.close(os.open(os.path.join(up, tok + ".part"), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600))
+        return {"rc": 0, "token": tok}
+    if cmd in ("upload_chunk", "upload_cancel"):
+        tok = str(q.get("token", ""))
+        need(re.match(r"^[0-9a-f]{32}\Z", tok), "neplatné nahrávání")
+        p = os.path.join(up, tok + ".part")
+        if cmd == "upload_cancel":
+            if os.path.isfile(p) and not os.path.islink(p):
+                os.remove(p)
+            return {"rc": 0}
+        need(os.path.isfile(p) and not os.path.islink(p), "nahrávání vypršelo – začni znovu")
+        have = os.path.getsize(p)
+        if int(q.get("offset", -1)) != have:      # díl už dorazil / chybí předchozí – prohlížeč pokračuje odsud
+            return {"rc": 0, "offset": have, "retry": True}
+        data = base64.b64decode(str(q.get("data", "")), validate=True)
+        need(0 < len(data) <= 8 << 20 and have + len(data) <= 64 << 30, "díl souboru je moc velký")
+        fd = os.open(p, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW)
+        try:
+            os.write(fd, data)
+        finally:
+            os.close(fd)
+        return {"rc": 0, "offset": have + len(data)}
+    if cmd == "upload_finish":                    # hotový soubor z rozpracovaných → do knihovny (ověřený obraz CD/disku)
+        tok = str(q.get("token", ""))
+        need(re.match(r"^[0-9a-f]{32}\Z", tok), "neplatné nahrávání")
+        src, dst = os.path.join(up, tok + ".part"), os.path.join(dirs[pool], iso_name(q.get("name")))
+        need(os.path.isfile(src) and not os.path.islink(src), "nahraný soubor chybí")
+        need(not os.path.lexists(dst), "ISO s tímto názvem už v knihovně je")
+        iso_check(src)
+        os.chown(src, pwd.getpwnam(SMB_USER).pw_uid, grp.getgrnam(SMB_GROUP).gr_gid)
+        os.chmod(src, 0o664)
+        os.rename(src, dst)
+        return {"rc": 0, "path": dst}
+    if cmd == "fetch":
+        need(not unit_busy("archa-iso-fetch"), "už se jedno ISO stahuje – počkej, až doběhne")
+        url = str(q.get("url", "")).strip()
+        need(re.match(r"^https?://[A-Za-z0-9.-]+(:\d+)?/[^\s\"'<>]*\Z", url) and len(url) < 2000, "neplatný odkaz (http/https)")
+        sha = str(q.get("sha256", "")).strip().lower()
+        need(not sha or re.match(r"^[0-9a-f]{64}\Z", sha), "SHA256 má 64 znaků 0–9 a–f")
+        raw = urllib.parse.unquote(url.split("?")[0].rsplit("/", 1)[-1])
+        raw = raw[:-3] if raw.lower().endswith(".gz") else raw                # .iso.gz / .img.gz se při stažení rozbalí
+        name = iso_name(re.sub(r"\.gz\Z", "", str(q.get("name") or ""), flags=re.I) or raw)
+        need(not os.path.lexists(os.path.join(dirs[pool], name)), "ISO s tímto názvem už v knihovně je")
+        with open(ISO_FETCH, "w") as f:
+            json.dump({"name": name, "pool": pool, "done": 0, "total": 0, "t": int(time.time()), "state": "start"}, f)
+        os.chmod(ISO_FETCH, 0o644)
+        return sh(["systemd-run", "--unit=archa-iso-fetch", "--collect", "--quiet", "-p", "Nice=10", "/usr/bin/python3",
+                   f"{APP}/isolib.py", "fetch", url, os.path.join(dirs[pool], name), sha])
+    if cmd == "fetch_cancel":
+        sh(["systemctl", "stop", "archa-iso-fetch"])
+        return {"rc": 0}
+    raise Deny("neznámý příkaz")
+
+
+def iso_check(path):
+    """Obraz CD (ISO 9660 / UDF) nebo disku (MBR/GPT podpis) – ne libovolný soubor."""
+    with open(path, "rb") as f:
+        head = f.read(65536)
+        f.seek(32769)
+        cd = f.read(5)
+        f.seek(0x9001)
+        cd2 = f.read(5)
+    need(cd in (b"CD001", b"BEA01", b"NSR02", b"NSR03") or cd2 in (b"CD001", b"BEA01", b"NSR02") or head[510:512] == b"\x55\xaa"
+         or head[512:520] == b"EFI PART", "soubor není obraz CD/DVD (ISO) ani disku")
+
+
 # ---------------------------------------------------------------- aplikace z katalogu (Immich, Syncthing) – aplikace.py
 APLIKACE_PY = f"{APP}/aplikace.py"
 APP_CATALOG = {"immich": ("Immich", 3072), "syncthing": ("Syncthing", 256)}
@@ -2778,7 +3098,8 @@ def op_app(q):
         pool = str(q.get("pool", "")) or env.get("pool", "")
         if not env.get("installed"):
             need(pool in pools(), "vyber pool pro prostředí aplikací")
-        other = sum(load_json(f"{VM_CONF}/{n}.json", {}).get("ram_mb", 0) for n in VM_APPS if os.path.exists(f"{VM_CONF}/{n}.json"))
+        other = sum((load_json(f"{VM_CONF}/{f}", {}) or {}).get("ram_mb", 0) for f in (os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else [])
+                    if f.endswith(".json") and f[:-5] != APP_ENV)     # Home Assistant a vlastní virtuální počítače
         need_ram = 1024 + sum(APP_CATALOG[a][1] for a in (env.get("apps") or {}) if a in APP_CATALOG) + APP_CATALOG[app][1]
         free = mem_total_mb() - 1536 - other
         need(need_ram <= free, f"{APP_CATALOG[app][0]} se do paměti nevejde – prostředí by potřebovalo {need_ram / 1024:.1f} GB, volné je {max(0, free) / 1024:.1f} GB (NAS si nechá 1,5 GB, Home Assistant má svou)")
@@ -2830,13 +3151,61 @@ def op_app_env(q):
 def op_vm_backup(q):
     """Nastavení virtuálních strojů do zálohy nastavení (web soubory s UEFI pamětí číst nesmí)."""
     out = {}
-    for n in (*VM_APPS, APP_ENV):                 # i prostředí pro aplikace (Immich, Syncthing) – disk je v poolu
+    pcs = [f[:-5] for f in os.listdir(VM_CONF) if f.endswith(".json") and PC_RE.match(f[:-5])] if os.path.isdir(VM_CONF) else []
+    for n in (*VM_APPS, APP_ENV, *sorted(pcs)):   # i prostředí pro aplikace a vlastní virtuální počítače – disky jsou v poolu
         conf = f"{VM_CONF}/{n}.json"
         c = load_json(conf, None)
         if isinstance(c, dict) and c.get("installed"):
             vars_ = f"{ROOT_STATE}/vm/{n}_VARS.fd"
             out[n] = {"conf": c, "vars": base64.b64encode(open(vars_, "rb").read()).decode() if os.path.exists(vars_) else ""}
+            tpm = f"{ROOT_STATE}/vm/{n}-tpm"          # stav TPM (Windows: aktivace, BitLocker, Windows Hello) – malé soubory
+            if c.get("kind") == "pc" and os.path.isdir(tpm):
+                out[n]["tpm"] = {f: base64.b64encode(open(os.path.join(tpm, f), "rb").read()).decode() for f in os.listdir(tpm)
+                                 if re.match(r"^[\w.-]{1,64}\Z", f) and os.path.isfile(os.path.join(tpm, f)) and os.path.getsize(os.path.join(tpm, f)) < 1 << 20}
     return {"rc": 0, "vms": out}
+
+
+def pc_restore(n, c, vars_b64, tpm):
+    """Vlastní virtuální počítač ze zálohy nastavení: disk <pool>/vm-<název> musí být v naimportovaném poolu.
+    Do příkazu QEMU jen ověřené hodnoty (záloha může být poškozená / podvržená)."""
+    zv = str(c.get("zvol", ""))
+    need(re.match(rf"^{NAME}/vm-{re.escape(n)}\Z", zv) and zv.split("/")[0] in pools(), "pool s diskem virtuálního počítače není připojený – nejdřív ho naimportuj")
+    need(sh(["zfs", "list", "-H", "-o", "type", zv])["out"].strip() == "volume", f"disk {zv} v poolu chybí")
+    need(not os.path.exists(f"{VM_CONF}/{n}.json"), "virtuální počítač už na NASu je")
+    need(re.match(r"^52:54:00(:[0-9a-f]{2}){3}\Z", str(c.get("mac", ""))), "neplatná MAC")
+    hw = {"net": str(c.get("net") or "bridge"), "nic": str(c.get("nic") or "virtio"), "disk_bus": str(c.get("disk_bus") or "virtio"),
+          "firmware": str(c.get("firmware") or "uefi"), "tpm": bool(c.get("tpm"))}
+    need(hw["net"] in ("bridge", "nat", "none") and hw["nic"] in ("virtio", "e1000e") and hw["disk_bus"] in ("virtio", "sata")
+         and hw["firmware"] in ("uefi", "uefi-sb", "bios"), "neplatné nastavení zařízení v záloze")
+    isos = []
+    for x in (list(c.get("iso") or []) + ["", ""])[:2]:   # ISO z knihovny, jen pokud na novém NASu je
+        try:
+            isos.append(iso_ok(x))
+        except Deny:
+            isos.append("")
+    try:
+        ram, cpus = vm_res({"ram_mb": int(c.get("ram_mb") or 2048), "cpus": int(c.get("cpus") or 2)}, name=n)
+        disk = int(c.get("disk_gb") or 32)
+    except (TypeError, ValueError):
+        raise Deny("neplatné nastavení virtuálního počítače v záloze")
+    out = {"name": n, "kind": "pc", "title": pc_title(c.get("title") or n), "preset": c.get("preset") if c.get("preset") in PC_PRESETS else "other",
+           "pool": zv.split("/")[0], "zvol": zv, "ram_mb": ram, "cpus": cpus, "disk_gb": disk, "usb": [], "mac": c["mac"],
+           "autostart": bool(c.get("autostart")), "snapshots": bool(c.get("snapshots", True)), "iso": isos,
+           "created": int(c.get("created") or time.time()), "installed": int(c.get("installed") or time.time()), **hw}
+    os.makedirs(VM_CONF, exist_ok=True)
+    pc_save(n, out)
+    os.makedirs(f"{ROOT_STATE}/vm", exist_ok=True)
+    if vars_b64:
+        with open(f"{ROOT_STATE}/vm/{n}_VARS.fd", "wb") as f:
+            f.write(base64.b64decode(vars_b64))
+    if hw["tpm"] and isinstance(tpm, dict):
+        d = f"{ROOT_STATE}/vm/{n}-tpm"
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        for fn, b in tpm.items():
+            if re.match(r"^[\w.-]{1,64}\Z", str(fn)) and not fn.startswith("."):
+                with open(os.path.join(d, fn), "wb") as f:
+                    f.write(base64.b64decode(str(b)))
+    return sh(["systemd-run", f"--unit=archa-vm-restore-{n}", "--collect", "--quiet", "/usr/bin/python3", VM_PY, "restore", n])
 
 
 def app_env_restore(c, vars_b64):
@@ -2882,9 +3251,11 @@ def op_vm_restore(q):
     """Obnova VM ze zálohy nastavení: disk (zvol) musí být v naimportovaném poolu; nastavení a UEFI paměť zapsat,
     virtualizaci doinstalovat a VM spustit na pozadí (vm.py restore)."""
     n = str(q.get("name", ""))
-    need(n in VM_APPS or n == APP_ENV, "neznámá aplikace")
+    need(n in VM_APPS or n == APP_ENV or PC_RE.match(n), "neznámá aplikace")
     c = q.get("conf")
     need(isinstance(c, dict), "chybí nastavení")
+    if PC_RE.match(n):
+        return pc_restore(n, c, q.get("vars"), q.get("tpm"))
     if n == APP_ENV:
         return app_env_restore(c, q.get("vars"))
     zv = str(c.get("zvol", ""))
@@ -4082,7 +4453,8 @@ OLD_SUFFIX_RE = r"-pred-obnovou-\d{8}-\d{6}"
 def vol_targets():
     """Disky, které jde obnovit: {zvol: (druh, název)} – disky aplikací (VM) a iSCSI disky z jejich nastavení."""
     out = {}
-    for n in VM_APPS:
+    pcs = [f[:-5] for f in os.listdir(VM_CONF) if f.endswith(".json") and PC_RE.match(f[:-5])] if os.path.isdir(VM_CONF) else []
+    for n in (*VM_APPS, *pcs):
         c = load_json(f"{VM_CONF}/{n}.json", None)
         if isinstance(c, dict) and re.match(rf"^{NAME}/vm-{re.escape(n)}\Z", str(c.get("zvol", ""))):
             out[c["zvol"]] = ("vm", n)
@@ -4197,7 +4569,9 @@ def vol_restore_run(zvol, snap):
     if not tg or snap not in [x["snap"] for x in vol_backups(zvol)]:
         return step("Disk nebo verze zálohy už neexistuje.", state="fail")
     kind, n = tg
-    what = f"Home Assistant ({n})" if kind == "vm" and n == "homeassistant" else (f"aplikace {n}" if kind == "vm" else f"iSCSI disk {n}")
+    what = f"Home Assistant ({n})" if kind == "vm" and n == "homeassistant" else \
+        f"virtuální počítač {(load_json(f'{VM_CONF}/{n}.json', {}) or {}).get('title', n)}" if kind == "vm" and PC_RE.match(n) else \
+        (f"aplikace {n}" if kind == "vm" else f"iSCSI disk {n}")
     unit = f"archa-vm@{n}.service" if kind == "vm" else "archa-nas-iscsi.service"
     was = unit_state(unit) in ("active", "activating")
 
@@ -4738,7 +5112,7 @@ OPS = {"cmd": op_cmd, "apply_shares": op_apply_shares, "snap_unmount": op_snap_u
        "trash_list": op_trash_list, "trash_items": op_trash_items, "trash_empty": op_trash_empty, "events_take": op_events_take,
        "power": op_power, "zfs_rebuild": op_zfs_rebuild, "mok_state": op_mok_state, "mok_import": op_mok_import, "maint_set": op_maint_set, "spindown_info": op_spindown_info, "spindown_set": op_spindown_set, "trim_info": op_trim_info, "trim_set": op_trim_set, "trim_run": op_trim_run, "trim_usbtest": op_trim_usbtest, "disk_locate": op_disk_locate, "space_scan": op_space_scan, "space_view": op_space_view,
        "powerplan_info": op_powerplan_info, "powerplan_set": op_powerplan_set, "powerplan_test": op_powerplan_test,
-       "vm": op_vm, "net_bridge": op_net_bridge, "owner_prepare": op_owner_prepare,
+       "vm": op_vm, "pc": op_pc, "iso": op_iso, "net_bridge": op_net_bridge, "owner_prepare": op_owner_prepare,
        "update_rollback": op_update_rollback, "bootenv": op_bootenv,
        "vm_backup": op_vm_backup, "vm_restore": op_vm_restore, "app": op_app, "app_env": op_app_env, "dlna": op_dlna,
        "ups_apply": op_ups_apply, "ups_cmd": op_ups_cmd, "ups_sim": op_ups_sim,

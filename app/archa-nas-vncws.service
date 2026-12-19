@@ -1,0 +1,35 @@
+[Unit]
+Description=Holbox NAS – konzole virtuálních počítačů v prohlížeči (WebSocket ↔ VNC, jen pro nginx)
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 /opt/mininas/vncws.py
+# root bez schopností: smí jen otevřít VNC sokety QEMU (patří rootu) a svůj soket pro nginx (skupina www-data)
+Group=www-data
+RuntimeDirectory=archa-nas-vncws
+RuntimeDirectoryMode=0750
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+ProtectProc=invisible
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX
+CapabilityBoundingSet=
+ReadWritePaths=/run/archa-nas-vncws
+
+[Install]
+WantedBy=multi-user.target

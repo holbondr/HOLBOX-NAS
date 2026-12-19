@@ -2,6 +2,18 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.1 (19.12.2026)
+
+- Konzole virtuálního počítače: když se při otevření okna nenačte celá (přerušené spojení, změna certifikátu), stránka se sama jednou obnoví a případně poradí, co dělat – dřív zůstala černá.
+
+## 1.71.0 (19.12.2026)
+
+- Nové: vlastní virtuální počítače v Aplikacích – Windows 11, Linux nebo jiný systém, oddělený od NASu (k jeho datům ani systému se nedostane). Průvodce s předvolbami nastaví vše potřebné (pro Windows 11 UEFI, Secure Boot a TPM 2.0, disk a síť bez ovladačů); jde instalovat z ISO, nebo z hotového obrazu disku (.img, třeba router OpenWrt). Síť v domácí síti s vlastní adresou, oddělená (jen internet) nebo žádná; paměť, jádra, velikost disku a USB zařízení jde později změnit.
+- Konzole v prohlížeči: obrazovka virtuálního počítače v novém okně (bez dalších programů a bez otevřeného portu do sítě – jen pro přihlášeného správce), Ctrl+Alt+Del, celá obrazovka, přizpůsobení velikosti a „Napsat text“ pro hesla a příkazy.
+- Knihovna ISO: instalační obrazy ve složce ISO na poolu – nahrání z prohlížeče (i velké soubory, po výpadku sítě pokračuje), stažení z odkazu s kontrolou SHA256 (zabalené .gz se rozbalí samy) nebo kopírování do sdílené složky ISO. ISO jde v běžícím počítači vyměnit jako CD; vložené ISO nejde smazat.
+- Virtuální počítač: spuštění a otevření konzole jedním tlačítkem, vypnutí, restart i vypnutí natvrdo, snapshoty disku (i automaticky denně), návrat ke snapshotu, obnova disku ze zálohy, spouštění se zapnutím NASu, řádné vypnutí při vypnutí NASu nebo výpadku proudu (UPS); u počítače v domácí síti se zobrazí jeho IP adresa.
+- Záloha nastavení obsahuje i virtuální počítače (včetně paměti UEFI a TPM – Windows po obnově zůstane aktivovaný); disky se zálohují se svým poolem.
+
 ## 1.70.2 (19.12.2026)
 
 - Oprava: když se smazala složka, která už měla zálohu na jiném poolu (třeba na USB disku), NAS pak při každém startu hlásil chybu připojení složek. Verze smazané složky v záloze zůstávají (v Procházet a obnovit je jde dál prohlížet a stáhnout), jen se už nepřipojují samy. Oprava se projeví po příští záloze.

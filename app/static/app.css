@@ -1731,3 +1731,14 @@ td.sn-when .muted { font-size: 12px; }
 .app-cell.with-acts .app-acts { order: 1; position: static; flex-wrap: wrap; padding: 0 16px 14px 82px; }
 .app-cell.with-acts .app-acts { padding: 10px 16px 12px; margin: 0 16px; padding-left: 0; padding-right: 0; border-top: 1px solid var(--line); flex-wrap: nowrap; }
 .app-cell.with-acts .app-acts .btn.sm { flex: 1; justify-content: center; }
+
+/* Aplikace → Virtuální počítače (1.71.0) */
+.pc-logo { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 22px; line-height: 1; }
+.pc-logo.plus { background: var(--panel2); color: var(--accent); border: 1px dashed var(--line); font-size: 26px; }
+.pc-logo.iso { background: var(--panel2); border: 1px solid var(--line); }
+.pc-form { margin: 12px 0; }
+.pc-form small { display: block; margin-top: 3px; font-size: 12px; }
+.pc-adv { margin: 12px 0 4px; }
+.pc-adv summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+.pc-usb { display: grid; gap: 4px; margin-top: 10px; }
+.ha-run-head .pc-logo { width: 52px; height: 52px; }

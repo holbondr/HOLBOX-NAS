@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konzole – Holbox</title>
+<link rel="icon" href="/static/logo.svg">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0f14; color: #e6edf3; font: 14px system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body { display: flex; flex-direction: column; }
+  #bar { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #111821; border-bottom: 1px solid #223; flex-wrap: wrap; }
+  #bar b { font-weight: 600; margin-right: 6px; }
+  #st { font-size: 12.5px; color: #9aa7b4; }
+  #st.ok { color: #3fb950; } #st.bad { color: #f85149; }
+  .sp { flex: 1; }
+  button { background: #1b2430; color: #e6edf3; border: 1px solid #2c3a4b; border-radius: 6px; padding: 5px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+  button:hover { background: #243042; }
+  button:disabled { opacity: .5; cursor: default; }
+  #screen { flex: 1; min-height: 0; overflow: hidden; background: #000; }
+  #msg { position: absolute; inset: 60px 0 0 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 20px; color: #9aa7b4; pointer-events: none; }
+  #typeBox { display: none; gap: 6px; align-items: center; }
+  #typeBox input { background: #0b0f14; color: #e6edf3; border: 1px solid #2c3a4b; border-radius: 6px; padding: 5px 8px; width: 260px; font: inherit; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <b id="ttl">Konzole</b><span id="st">připojuji…</span>
+  <span class="sp"></span>
+  <span id="typeBox"><input id="typeIn" type="text" autocomplete="off" spellcheck="false" placeholder="text pro napsání do počítače"><button id="typeGo">Napsat</button><button id="typeEnter">Napsat + Enter</button></span>
+  <button id="bType" title="Napíše text do virtuálního počítače (třeba heslo) – vložení přes schránku konzole neumí">Napsat text…</button>
+  <button id="bCad" title="Odešle Ctrl+Alt+Del (přihlášení ve Windows, restart)">Ctrl+Alt+Del</button>
+  <button id="bScale" title="Přizpůsobit obraz oknu / skutečná velikost">Přizpůsobit</button>
+  <button id="bFull" title="Celá obrazovka">Celá obrazovka</button>
+  <button id="bRe" title="Znovu připojit">Připojit znovu</button>
+</div>
+<div id="screen"></div>
+<div id="msg"></div>
+<script src="/static/konzole-pojistka.js"></script>
+<script type="module" src="/static/konzole.js"></script>
+</body>
+</html>

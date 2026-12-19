@@ -1,11 +1,11 @@
 {
  "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), cs i en. Oddíl „Co ještě není hotové“ je na přání zrušený – nevracet.",
- "updated": "2026-12-15",
+ "updated": "2026-12-19",
  "built_with": {
   "cs": [
    "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
    "Bezpečnost: web běží jako neprivilegovaný uživatel archa, operace roota dělá ověřený pomocník archa-nas-helper",
-   "Virtuální stroje: QEMU/KVM řízené vlastním skriptem (bez libvirtu)",
+   "Virtuální stroje: QEMU/KVM řízené vlastním skriptem (bez libvirtu), TPM swtpm, konzole v prohlížeči noVNC (MPL-2.0)",
    "UPS: Network UPS Tools (NUT) – ovladače pro USB, SNMP i síťové servery UPS",
    "iSCSI: LIO v jádře Linuxu (rtslib); každý iSCSI disk je ZFS svazek (zvol) – virtuální disk uložený přímo v poolu, takže má snapshoty, kompresi i kontrolu dat",
    "Distribuce: balíček .deb z vlastního podepsaného APT repozitáře, offline instalační ISO (Debian installer)"
@@ -13,7 +13,7 @@
   "en": [
    "Web administration: Python 3 + Flask (server), plain HTML, CSS and JavaScript without frameworks (browser)",
    "Security: the web runs as the unprivileged user archa; root operations go through the verified helper archa-nas-helper",
-   "Virtual machines: QEMU/KVM driven by our own script (no libvirt)",
+   "Virtual machines: QEMU/KVM driven by our own script (no libvirt), TPM swtpm, browser console noVNC (MPL-2.0)",
    "UPS: Network UPS Tools (NUT) – drivers for USB, SNMP and network UPS servers",
    "iSCSI: LIO in the Linux kernel (rtslib); each iSCSI disk is a ZFS volume (zvol) – a virtual disk stored directly in the pool, so it gets snapshots, compression and data checksums",
    "Distribution: .deb package from our own signed APT repository, offline installation ISO (Debian installer)"
@@ -109,6 +109,10 @@
    "en": "Apps: Home Assistant as a virtual machine in a few clicks, snapshots of its disk and backups to the NAS; restoring the disk from a backup (also iSCSI disks)"
   },
   {
+   "cs": "Virtuální počítače: Windows 11 (UEFI, Secure Boot, TPM 2.0), Linux nebo jiný systém z ISO či obrazu disku, oddělené od NASu; konzole v prohlížeči, knihovna ISO (nahrání, stažení z odkazu se SHA256, sdílená složka), výměna ISO za běhu, snapshoty, obnova disku ze zálohy, start s NASem a řádné vypnutí",
+   "en": "Virtual computers: Windows 11 (UEFI, Secure Boot, TPM 2.0), Linux or another system from an ISO or disk image, separated from the NAS; console in the browser, ISO library (upload, download from a link with SHA256, shared folder), swapping ISOs while running, snapshots, disk restore from backup, start with the NAS and clean shutdown"
+  },
+  {
    "cs": "Upozornění: zvoneček v liště + Telegram bot + e-mail v HTML (Gmail s průvodcem heslem aplikace, Seznam, vlastní server) – disky, pooly, zálohy, aktualizace, přihlašování – v jazyce rozhraní (česky nebo anglicky)",
    "en": "Alerts: bell in the top bar + Telegram bot + HTML e-mail (Gmail with an app-password guide, Seznam, own server) – disks, pools, backups, updates, sign-ins – in the language of the interface (English or Czech)"
   },
@@ -133,8 +137,8 @@
    "en": "System logs: records of all NAS services without SSH – severity and period filters (incl. the previous boot before a crash), search, live follow, download; Samba and update log files; change log for shares (who created, modified, renamed or deleted a file); automatic deletion of old logs (system 3 months / 1 GB, change log 6 months / 500 MB, adjustable)"
   },
   {
-   "cs": "Nastavení: síť (DHCP / pevná IP s 90s pojistkou, záložní DHCP pro novou síťovou kartu), název, záloha a obnova celého nastavení jedním souborem (včetně Home Assistanta); šifrovaná záloha nastavení i na každém poolu – po přeinstalaci ji průvodce po importu poolu nabídne k obnovení",
-   "en": "Settings: network (DHCP / static IP with a 90 s safety net, fallback DHCP for a new network card), name, backup and restore of all settings in one file (including Home Assistant); an encrypted settings backup on every pool too – after a reinstall the wizard offers it once the pool is imported"
+   "cs": "Nastavení: síť (DHCP / pevná IP s 90s pojistkou, záložní DHCP pro novou síťovou kartu), název, záloha a obnova celého nastavení jedním souborem (včetně Home Assistanta a virtuálních počítačů); šifrovaná záloha nastavení i na každém poolu – po přeinstalaci ji průvodce po importu poolu nabídne k obnovení",
+   "en": "Settings: network (DHCP / static IP with a 90 s safety net, fallback DHCP for a new network card), name, backup and restore of all settings in one file (including Home Assistant and virtual computers); an encrypted settings backup on every pool too – after a reinstall the wizard offers it once the pool is imported"
   },
   {
    "cs": "Ovládání: průvodce prvním spuštěním, čeština i angličtina (i srozumitelné české hlášky ZFS), časové pásmo podle prohlížeče, tmavý, tyrkysový i světlý vzhled, restart a vypnutí z webu",

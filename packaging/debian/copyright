@@ -19,3 +19,11 @@ License: GPL-3.0-or-later
  License version 3 can be found in "/usr/share/common-licenses/GPL-3".
 Comment: The name "Holbox NAS" and its logo are not covered by the GPL;
  modified versions must not be distributed under that name and logo.
+
+Files: opt/mininas/static/novnc/*
+Copyright: 2011-2025 The noVNC authors (Joel Martin, Samuel Mannehed for Cendio AB and contributors)
+License: MPL-2.0
+ noVNC 1.6.0 (core/ and vendor/, unmodified, from Debian package novnc 1:1.6.0-2),
+ used for the virtual computer console. Full license texts:
+ /opt/mininas/static/novnc/LICENSE.txt and https://www.mozilla.org/MPL/2.0/
+ vendor/pako: MIT / Zlib.
