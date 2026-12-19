@@ -8,6 +8,17 @@ let LANG = "en";
 try { LANG = localStorage.getItem("mininas-lang") || "en"; } catch { }
 
 const I18N_EN = {
+  // knihovna ISO – chyby stažení (isolib.py, 1.71.2)
+  "kontrolní součet SHA256 nesouhlasí – soubor je poškozený nebo jiný, než čekáš": "the SHA256 checksum does not match – the file is damaged or not the one you expect",
+  "zabalený soubor (.gz) je neúplný": "the compressed file (.gz) is incomplete",
+  "stažený soubor není obraz CD/DVD (ISO) ani disku – odkaz asi vede na webovou stránku": "the downloaded file is not a CD/DVD (ISO) or disk image – the link probably leads to a web page",
+  "ISO s tímto názvem už v knihovně je": "an ISO with this name is already in the library",
+  "zkontroluj odkaz": "check the link", "server odpověděl chybou": "the server answered with error",
+  "server přestal odpovídat – zkus to znovu později": "the server stopped responding – try again later",
+  "se serverem se nepodařilo spojit – zkontroluj odkaz a připojení NASu k internetu": "could not connect to the server – check the link and the NAS internet connection",
+  "na poolu došlo místo": "the pool ran out of space",
+  "Instaluji programy pro virtualizaci (QEMU, UEFI, TPM)…": "Installing virtualization software (QEMU, UEFI, TPM)…",
+  "Vytvářím disk virtuálního počítače…": "Creating the virtual computer's disk…", "Kopíruji obraz disku…": "Copying the disk image…",
   // záloha nastavení na poolech (1.69.0)
   "Záloha nastavení na poolech": "Settings backup on pools",
   "Uložit teď": "Save now",

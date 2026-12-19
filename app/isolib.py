@@ -12,6 +12,7 @@ import pwd
 import sys
 import time
 import urllib.parse
+import urllib.error
 import urllib.request
 import zlib
 
@@ -40,6 +41,23 @@ def is_image(path):
         cd2 = f.read(5)
     return cd in (b"CD001", b"BEA01", b"NSR02", b"NSR03") or cd2 in (b"CD001", b"BEA01", b"NSR02") \
         or head[510:512] == b"\x55\xaa" or head[512:520] == b"EFI PART"
+
+
+def why(e):
+    """Srozumitelná příčina chyby stažení (rozhraní ji přeloží do angličtiny – static/i18n.js)."""
+    import errno
+    import socket
+    if isinstance(e, RuntimeError):
+        return str(e)
+    if isinstance(e, urllib.error.HTTPError):
+        return f"server odpověděl chybou {e.code} – zkontroluj odkaz"
+    if isinstance(e, (socket.timeout, TimeoutError)) or "timed out" in str(e):
+        return "server přestal odpovídat – zkus to znovu později"
+    if isinstance(e, urllib.error.URLError):
+        return "se serverem se nepodařilo spojit – zkontroluj odkaz a připojení NASu k internetu"
+    if isinstance(e, OSError) and e.errno == errno.ENOSPC:
+        return "na poolu došlo místo"
+    return str(e)
 
 
 def fetch(url, dst, sha):
@@ -83,7 +101,7 @@ def fetch(url, dst, sha):
         save(state="done", sha256=h.hexdigest(), path=dst)
         return 0
     except Exception as e:
-        save(state="error", msg=str(e)[:300])
+        save(state="error", msg=why(e)[:300])
         return 1
     finally:
         if os.path.exists(part):

@@ -52,7 +52,7 @@ function pcSection(pc) {
   return `<h3 class="app-sec">${tr("Virtuální počítače", "Virtual computers")}</h3>
     <p class="muted" style="margin:-4px 0 10px;font-size:13px">${tr("Vlastní systém z ISO – Windows, Linux, router… Běží odděleně od NASu, k jeho datům ani systému se nedostane.",
       "Your own system from an ISO – Windows, Linux, a router… It runs separately from the NAS and cannot reach its data or system.")}</p>
-    ${pc.error ? `<div class="notice bad">${esc(pc.error)}</div>` : ""}
+    ${pc.error ? `<div class="notice bad">${esc(tr(pc.error))}</div>` : ""}
     <div class="app-grid">${vms.map(card).join("")}
       <div class="app-cell"><button class="app-tile pc-new" id="pcNew"><span class="pc-logo plus" aria-hidden="true">+</span>
         <span class="app-tt"><b>${tr("Nový virtuální počítač", "New virtual computer")}</b><small class="app-desc">${tr("Windows 11, Linux nebo jiný systém z ISO či obrazu disku.", "Windows 11, Linux or another system from an ISO or disk image.")}</small></span></button></div>
@@ -70,6 +70,9 @@ function pcSectionBind() {
 function pcMemParts(pc) {
   return ((pc && pc.vms) || []).filter(v => v.installed && v.conf).map(v => [v.conf.title, v.conf.ram_mb * 1048576]);
 }
+
+// zavřená hláška o nepovedeném stažení (pamatuje si čas chyby – nová chyba se zase ukáže)
+function pcLS(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { } return null; }
 
 function pcPage(a, pc, view) {
   if (view === "pc-iso") return pcIsoPage(pc);
@@ -176,8 +179,8 @@ function pcDetail(a, pc, v) {
   if (!v.installed) {
     body = `<div class="card ha-hero"><div class="ha-logo">${pcLogo(c.preset)}</div><div class="ha-hero-txt">
       <h2>${inst.error ? tr("Vytvoření se nepovedlo", "Creation failed") : tr("Vytvářím virtuální počítač…", "Creating the virtual computer…")}</h2>
-      ${inst.error ? `<div class="notice bad">${esc(inst.msg || "")}</div><button class="btn danger" id="pcDrop">${tr("Odebrat", "Remove")}</button>`
-        : `<p class="muted">${esc(inst.msg || "")}</p><p class="muted" style="font-size:12.5px">${tr("Poprvé se instalují programy pro virtualizaci (pár minut). Stránku můžeš zavřít.", "The first time, virtualization software is installed (a few minutes). You can close the page.")}</p><div class="bar ha-bar run"><span style="width:${Math.max(5, ((inst.step || 1) - 0.5) / 3 * 100)}%"></span></div>`}</div></div>`;
+      ${inst.error ? `<div class="notice bad">${esc(tr(inst.msg || ""))}</div><button class="btn danger" id="pcDrop">${tr("Odebrat", "Remove")}</button>`
+        : `<p class="muted">${esc(tr(inst.msg || ""))}</p><p class="muted" style="font-size:12.5px">${tr("Poprvé se instalují programy pro virtualizaci (pár minut). Stránku můžeš zavřít.", "The first time, virtualization software is installed (a few minutes). You can close the page.")}</p><div class="bar ha-bar run"><span style="width:${Math.max(5, ((inst.step || 1) - 0.5) / 3 * 100)}%"></span></div>`}</div></div>`;
   } else {
     const snaps = (v.snapshots || []).slice().reverse(), media = v.media || [{}, {}];
     const usbNow = (a.usb || []).map(u => u.vid + ":" + u.pid);
@@ -298,7 +301,7 @@ function pcIsoPage(pc) {
       <p class="muted" style="font-size:12.5px;margin:0 0 8px">${tr("Soubory můžeš i kopírovat do sdílené složky", "You can also copy files into the shared folder")} ${pools.map(p => `<code>${esc(share("ISO"))}</code>`).slice(0, 1).join("")} ${tr("(když je složka ISO sdílená) – objeví se tu samy.", "(when the ISO folder is shared) – they show up here by themselves.")}</p>
       ${fetching ? `<div class="ha-prog"><div class="row"><b>${tr("Stahuji", "Downloading")} <span data-noi18n>${esc(f.name || "")}</span>${f.state === "check" ? " – " + tr("kontroluji", "checking") : ""}…</b><span class="spacer"></span><span class="muted">${bytes(f.done || 0)}${f.total ? " / " + bytes(f.total) : ""}</span><button class="btn sm ghost" id="isoGetStop">${tr("Zrušit", "Cancel")}</button></div>
         <div class="bar ha-bar run"><span style="width:${f.total ? Math.max(2, f.done / f.total * 100) : 30}%"></span></div></div>` : ""}
-      ${f && f.state === "error" && srvNow() - f.t < 3600 ? `<div class="notice bad">${tr("Stažení", "Download")} <span data-noi18n>${esc(f.name || "")}</span> ${tr("se nepovedlo", "failed")}: ${esc(f.msg || "")}</div>` : ""}
+      ${f && f.state === "error" && srvNow() - f.t < 3600 && pcLS("holbox-iso-err") !== String(f.t) ? `<div class="notice bad row">${tr("Stažení", "Download")} <span data-noi18n>${esc(f.name || "")}</span> ${tr("se nepovedlo", "failed")}: <span>${esc(tr(f.msg || ""))}</span><span class="spacer"></span><button class="btn sm ghost" id="isoErrX" title="${tr("Zavřít", "Close")}" aria-label="${tr("Zavřít", "Close")}">✕</button></div>` : ""}
       ${f && f.state === "done" && srvNow() - f.t < 600 ? `<div class="notice info">${tr("Staženo", "Downloaded")}: <b data-noi18n>${esc(f.name || "")}</b>${f.sha256 ? ` · SHA256 <code style="font-size:11px">${esc(f.sha256)}</code>` : ""}</div>` : ""}
       ${PC_UP ? `<div class="ha-prog"><div class="row"><b>${tr("Nahrávám", "Uploading")} <span data-noi18n>${esc(PC_UP.name)}</span>…</b><span class="spacer"></span><span class="muted" id="upTxt">${bytes(PC_UP.done)} / ${bytes(PC_UP.size)}</span><button class="btn sm ghost" id="isoUpStop">${tr("Zrušit", "Cancel")}</button></div>
         <div class="bar ha-bar run"><span id="upBar" style="width:${Math.max(1, PC_UP.done / PC_UP.size * 100)}%"></span></div><p class="muted" style="font-size:12.5px;margin:6px 0 0">${tr("Nezavírej toto okno, dokud nahrávání neskončí.", "Do not close this window until the upload finishes.")}</p></div>` : ""}
@@ -311,6 +314,7 @@ function pcIsoPage(pc) {
   appBackBind();
   $("#isoSetup")?.addEventListener("click", () => act(() => api("/api/pc/iso", { method: "POST", body: { action: "setup", pool: $("#isoPool").value, share: $("#isoShare").checked } }), tr("Knihovna ISO založena", "ISO library created")));
   $("#isoGet")?.addEventListener("click", () => pcFetchDialog(pc));
+  $("#isoErrX")?.addEventListener("click", () => { pcLS("holbox-iso-err", String(f.t)); render(); });
   $("#isoGetStop")?.addEventListener("click", () => act(() => api("/api/pc/iso", { method: "POST", body: { action: "fetch_cancel" } }), tr("Stahování zrušeno", "Download cancelled")));
   $("#isoUp")?.addEventListener("click", () => pcUploadDialog(pc));
   $("#isoUpStop")?.addEventListener("click", () => { if (PC_UP) PC_UP.cancel = true; });

@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.2 (19.12.2026)
+
+- ISO library: when a download from a link fails, the message clearly says why (server error, server unreachable, out of space…), is translated into English and can be closed with a cross.
+
 ## 1.71.1 (19.12.2026)
 
 - Virtual computer console: if it does not load completely when the window opens (interrupted connection, certificate change), the page reloads itself once and tells you what to do if needed – it used to stay black.
