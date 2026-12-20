@@ -2,6 +2,11 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.7 (20.12.2026)
+
+- Virtual computer: after reverting to a snapshot it shows “Running” right away – it used to say “Reverting” for a few more minutes although the computer was already running.
+- Apps: the state on Home Assistant and app tiles is written the same way as on virtual computers (RUNNING, STOPPED…).
+
 ## 1.71.6 (19.12.2026)
 
 - Overview: when several virtual machines run (Home Assistant, Docker apps, custom computers), the Apps tile shows how many and their names – before, only Home Assistant was shown.

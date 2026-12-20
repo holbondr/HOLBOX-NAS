@@ -36,7 +36,8 @@ function pcState(v) {
   if (!v.installed && inst.error) return ["bad", tr("CHYBA", "ERROR")];
   if (v.disk_missing && st !== "active") return ["bad", tr("CHYBÍ DISK", "DISK MISSING")];
   if (recent && a.action === "stop" && st === "active" && !(v.since && v.since > a.t + 2)) return ["info", tr("VYPÍNÁ SE", "SHUTTING DOWN")];
-  if (recent && a.action === "rollback" && !["done", "failed"].includes(a.phase)) return ["info", tr("VRACÍ SE", "REVERTING")];
+  const rbStarted = a && a.phase === "start" && st === "active" && v.since && v.since >= (a.pt || a.t) - 2;   // po návratu už zase běží
+  if (recent && a.action === "rollback" && !["done", "failed"].includes(a.phase) && !rbStarted) return ["info", tr("VRACÍ SE", "REVERTING")];
   if (st === "active") return ["ok", tr("BĚŽÍ", "RUNNING")];
   if (st === "activating" || (recent && (a.action === "start" || a.action === "restart") && st !== "failed")) return ["info", tr("STARTUJE", "STARTING")];
   if (st === "deactivating") return ["info", tr("VYPÍNÁ SE", "SHUTTING DOWN")];

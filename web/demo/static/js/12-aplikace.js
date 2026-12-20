@@ -65,7 +65,7 @@ function appsOverview(a, pc) {
     const url = s.inst && !s.busy && x.url && (k === "ha" ? x.state === "active" && x.ha_ready !== false : x.running && x.ready !== false) ? x.url : "";
     const acts = s.inst && !s.busy;                  // nainstalovaná: Otevřít (když běží) + Nastavení (= správa aplikace)
     return `<div class="app-cell${acts ? " with-acts" : ""}">${acts ? `<div class="app-acts">${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">${tr("Otevřít", "Open")} ↗</a>` : ""}<button type="button" class="btn sm" data-app-set="${k}">${ic("sliders", "sm")}${tr("Nastavení", "Settings")}</button></div>` : ""}<button class="app-tile ${s.inst ? "on" : ""}${acts ? " has-open" : ""}" data-app-tile="${k}"><span class="app-logo">${APP_LOGO[k]}</span>
-      <span class="app-tt"><b>${esc(i.title)}</b>${s.inst ? `<span class="badge ${s.cls || ""}">${esc(s.txt)}</span>${s.update ? ` <span class="badge warn">${tr("nová verze", "new version")}</span>` : ""}${s.ram ? `<small>${tr("paměť", "memory")} ${ram(s.ram * 1048576)}</small>` : ""}`
+      <span class="app-tt"><b>${esc(i.title)}</b>${s.inst ? `<span class="badge ${s.cls || ""}">${esc(s.txt.toLocaleUpperCase(LANG === "en" ? "en" : "cs"))}</span>${s.update ? ` <span class="badge warn">${tr("NOVÁ VERZE", "NEW VERSION")}</span>` : ""}${s.ram ? `<small>${tr("paměť", "memory")} ${ram(s.ram * 1048576)}</small>` : ""}`
         : `<small class="app-desc">${esc(LANG === "en" ? i.en : i.cs)}</small>`}</span></button></div>`;
   };
   const on = keys.filter(k => appState(a, k).inst), off = keys.filter(k => !appState(a, k).inst);

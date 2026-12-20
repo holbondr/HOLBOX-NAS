@@ -2,6 +2,11 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.7 (20.12.2026)
+
+- Virtuální počítač: po návratu ke snapshotu se hned ukáže „Běží“ – dřív zůstával ještě pár minut nápis „Vrací se“, i když počítač už běžel.
+- Aplikace: stav na dlaždicích Home Assistanta a aplikací je psaný stejně jako u virtuálních počítačů (BĚŽÍ, ZASTAVENÁ…).
+
 ## 1.71.6 (19.12.2026)
 
 - Přehled: když běží víc virtuálních strojů (Home Assistant, Docker aplikace, vlastní počítače), ukáže je dlaždice Aplikace s počtem a názvy – dřív byl vidět jen Home Assistant.

@@ -338,5 +338,14 @@
   "write_test": true,
   "ui_pages": 44,
   "ok": true
+ },
+ {
+  "ver": "1.71.7",
+  "date": "2026-12-20",
+  "platform": "proxmox",
+  "api_pages": 73,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
  }
 ]
