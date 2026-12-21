@@ -935,10 +935,56 @@ def restore(n):
     return 0
 
 
+POWER_PROGRESS = "/run/archa-nas-power.json"      # průběh vypínání VM před vypnutím / restartem NASu (čte web)
+
+
+def host_power(act):
+    """Vypnutí / restart NASu (z pomocníka, op_power): nejdřív řádně vypne běžící VM – souběžně, každou přes její
+    ExecStop (agent / ACPI, po limitu natvrdo) – a průběh zapisuje pro vypínací stránku; pak teprve systemctl poweroff/reboot."""
+    import threading
+    units = []
+    for l in subprocess.run(["systemctl", "list-units", "archa-vm@*", "--no-legend", "--plain"],
+                            capture_output=True, text=True).stdout.splitlines():
+        f = l.split()
+        if len(f) >= 3 and f[0].startswith("archa-vm@") and f[2] in ("active", "activating"):
+            units.append(f[0])
+    t0 = time.time()
+    st = {"act": act, "t0": int(t0), "phase": "vms" if units else "system",
+          "vms": [{"name": u[len("archa-vm@"):].removesuffix(".service"), "state": "stopping", "secs": None} for u in units]}
+    lock = threading.Lock()
+
+    def write():
+        tmp = POWER_PROGRESS + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump(st, f)
+        os.chmod(tmp, 0o644)
+        os.replace(tmp, POWER_PROGRESS)
+
+    def one(i, u):
+        r = subprocess.run(["systemctl", "stop", u], capture_output=True, text=True)
+        with lock:
+            st["vms"][i]["state"] = "off" if r.returncode == 0 else "error"
+            st["vms"][i]["secs"] = int(time.time() - t0)
+            write()
+
+    write()
+    th = [threading.Thread(target=one, args=(i, u), daemon=True) for i, u in enumerate(units)]
+    for t in th:
+        t.start()
+    for t in th:
+        t.join(stop_limit() + 60)                   # pojistka: systemd sám ukončí VM po TimeoutStopSec
+    st["phase"] = "system"
+    write()
+    time.sleep(2)                                   # stránka stihne ukázat poslední stav
+    os.execv("/usr/bin/systemctl", ["systemctl", act])
+
+
 def main(a):
     cmd, n = a[0], (a[1] if len(a) > 1 else "")
     if cmd == "snap-all":
         return snap_all()
+    if cmd == "host-power" and n in ("poweroff", "reboot"):
+        return host_power(n)
     if not re.match(r"^[a-z][a-z0-9-]{1,30}$", n):
         print("neplatný název", file=sys.stderr)
         return 2

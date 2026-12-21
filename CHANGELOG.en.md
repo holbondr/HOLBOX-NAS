@@ -2,6 +2,11 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.0 (21.12.2026)
+
+- Shutdown and restart: if virtual machines are running (Home Assistant, apps, your own computers), Holbox first shuts them down cleanly and shows the progress for each one on the shutdown page ("stopping… → off · 11 s"). Only then does it power off or restart.
+- Apps: a stopped Home Assistant and stopped apps now show the same "OFF" state as virtual computers.
+
 ## 1.71.9 (21.12.2026)
 
 - Disks: Holbox remembers the drawer order only for disks that are connected, belong to a pool or were connected in the last 90 days – old entries (e.g. from disks that were tried out) are cleaned up automatically. A removed pool disk keeps its position.

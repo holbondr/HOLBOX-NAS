@@ -2,6 +2,11 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.0 (21.12.2026)
+
+- Vypnutí a restart: když běží virtuální stroje (Home Assistant, aplikace, vlastní počítače), Holbox je nejdřív sám řádně vypne a na vypínací stránce ukazuje průběh u každého z nich („vypíná se… → vypnuto · 11 s“). Teprve potom se vypne nebo restartuje.
+- Aplikace: vypnutý Home Assistant i aplikace mají jednotný stav „VYPNUTO“, stejně jako virtuální počítače.
+
 ## 1.71.9 (21.12.2026)
 
 - Disky: Holbox si pamatuje pořadí šuplíků jen u disků, které jsou připojené, patří do některého poolu nebo byly připojené v posledních 90 dnech – staré záznamy (např. z vyzkoušených disků) se samy uklidí. Vyjmutý disk poolu si svou pozici ponechá.

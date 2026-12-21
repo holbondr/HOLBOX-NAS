@@ -282,6 +282,22 @@ def api_power():
     return jsonify({"ok": True})
 
 
+@app.get("/api/power/progress")
+@login_required
+def api_power_progress():
+    """Průběh vypínání virtuálních strojů před vypnutím / restartem NASu (zapisuje vm.py host-power)."""
+    from archaweb.monitor import pc_titles
+    st = load_json("/run/archa-nas-power.json", None) or {}
+    if time.time() - (st.get("t0") or 0) > 900:
+        return jsonify({"phase": None, "vms": []})
+    titles = pc_titles()
+    for v in st.get("vms", []):
+        v["title"] = "Home Assistant" if v["name"] == "homeassistant" else "Docker aplikace" if v["name"] == "aplikace" \
+            else titles.get(v["name"]) or v["name"]
+    st["now"] = int(time.time())
+    return jsonify(st)
+
+
 KERNEL_BOOT = "/var/lib/archa-nas/kernel-boot.json"
 MAINT_CONF = "/var/lib/archa-nas/maint.json"
 POWER_CONF = "/var/lib/archa-nas/power.json"           # plán zapnutí a vypnutí (zapisuje power.py jako root)

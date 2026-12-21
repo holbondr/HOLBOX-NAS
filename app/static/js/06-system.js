@@ -149,16 +149,56 @@ function powerWait(act) {
     <h1>${act === "reboot" ? "NAS se restartuje…" : act === "test" ? "Zkouška zapnutí…" : "NAS se vypíná…"}</h1>
     <p class="muted">${act === "reboot" ? "Stránka se sama načte, až bude NAS zase připravený (obvykle 1–2 minuty)."
       : act === "test" ? "NAS se vypíná a asi za 3 minuty by se měl sám zapnout. Stránka se načte, až bude zpátky. Na NAS mezitím nesahej."
-      : "Za chvíli můžeš NAS odpojit ze zásuvky. Zapneš ho tlačítkem na skříni."}</p></div>`;
+      : "Za chvíli můžeš NAS odpojit ze zásuvky. Zapneš ho tlačítkem na skříni."}</p><div id="pwVms"></div></div>`;
+  if (act === "reboot" || act === "poweroff") powerVms(act);
   if (act !== "reboot" && act !== "test") return;
   let down = false;
   const t0 = Date.now();
   const poll = setInterval(async () => {
     try {
       const r = await fetch("/api/me", { cache: "no-store" });
-      if (r.ok && (down || (act === "reboot" && Date.now() - t0 > 60000))) { clearInterval(poll); location.reload(); }
+      if (r.ok && (down || (act === "reboot" && !window.pwVmsBusy && Date.now() - t0 > 60000))) { clearInterval(poll); location.reload(); }
     } catch { down = true; }
   }, 3000);
+}
+// průběh vypínání virtuálních strojů (Home Assistant, Docker aplikace, vlastní počítače) před vypnutím / restartem NASu
+function powerVms(act) {
+  const L = (cs, en) => LANG === "en" ? en : cs;
+  let gone = 0;
+  const t0 = Date.now();
+  const draw = st => {
+    const box = $("#pwVms");
+    if (!box) return false;
+    if (!st || !st.vms || !st.vms.length) return true;
+    const sys = st.phase === "system", el = Math.max(0, (st.now || 0) - st.t0);
+    window.pwVmsBusy = !sys;                        // VM se ještě vypínají – stránka se nesmí předčasně znovu načíst
+    // průběh: vypnutý stroj 100 %, vypínající se podle času (běžně do ~30 s, strop 95 % – limit je 2 minuty)
+    const part = v => v.state !== "stopping" ? 100 : Math.min(95, el < 30 ? el / 30 * 80 : 80 + (el - 30) / 90 * 15);
+    const total = sys ? 100 : st.vms.reduce((a, v) => a + part(v), 0) / st.vms.length;
+    box.innerHTML = `<div class="pw-vms"><div class="pw-vms-h">${L("Virtuální stroje", "Virtual machines")}<span>${Math.round(total)} %</span></div>
+      <div class="bar${sys ? " ok" : ""}"><span style="width:${Math.max(3, total)}%"></span></div>` +
+      st.vms.map(v => {
+        const s = v.state === "off" ? `<span class="badge ok">${L("vypnuto", "off")} · ${v.secs} s</span>`
+          : v.state === "error" ? `<span class="badge bad">${L("chyba", "error")}</span>`
+          : `<span class="badge info">${L("vypíná se…", "stopping…")} · ${el} s</span>`;
+        return `<div class="pw-vm"><span data-noi18n>${esc(v.name === "aplikace" ? L("Docker aplikace", "Docker apps") : v.title || v.name)}</span>${s}</div>
+          <div class="bar pw-vm-bar${v.state === "off" ? " ok" : v.state === "error" ? " bad" : ""}"><span style="width:${Math.max(3, part(v))}%"></span></div>`;
+      }).join("") +
+      `<div class="pw-vms-f muted">${sys ? (act === "reboot" ? L("Virtuální stroje jsou vypnuté – restartuji NAS…", "Virtual machines are off – restarting the NAS…")
+        : L("Virtuální stroje jsou vypnuté – vypínám NAS…", "Virtual machines are off – shutting down the NAS…"))
+        : L("Čekám, až se virtuální stroje samy řádně vypnou (nejvýš 2 minuty, pak natvrdo).", "Waiting for the virtual machines to shut down cleanly (at most 2 minutes, then forced).")}</div></div>`;
+    return sys;
+  };
+  const poll = setInterval(async () => {
+    if (!$("#pwVms")) return clearInterval(poll);
+    try {
+      const st = await api("/api/power/progress");
+      gone = 0;
+      draw(st);
+      // žádné běžící VM – stránka zůstane jako dřív (vypínání startuje se zpožděním 3 s, proto chvíli počkat)
+      if (!(st.vms || []).length && (st.phase === "system" || Date.now() - t0 > 10000)) clearInterval(poll);
+    } catch { if (++gone > 2) clearInterval(poll); }   // NAS už vypíná systém – web neodpovídá
+  }, 1000);
 }
 $("#powerBtn").onclick = powerDialog;
 

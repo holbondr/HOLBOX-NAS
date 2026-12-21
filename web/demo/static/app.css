@@ -1742,3 +1742,11 @@ td.sn-when .muted { font-size: 12px; }
 .pc-adv summary { cursor: pointer; color: var(--muted); font-size: 13px; }
 .pc-usb { display: grid; gap: 4px; margin-top: 10px; }
 .ha-run-head .pc-logo { width: 52px; height: 52px; }
+
+/* průběh vypínání virtuálních strojů na stránce vypnutí / restartu NASu */
+.pw-vms { margin: 18px auto 0; max-width: 420px; text-align: left; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+.pw-vms-h { font-weight: 600; margin-bottom: 6px; display: flex; justify-content: space-between; }
+.pw-vms > .bar { margin-bottom: 10px; }
+.pw-vm-bar { height: 5px; margin-bottom: 4px; }
+.pw-vm { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 5px 0; }
+.pw-vms-f { font-size: 12.5px; margin-top: 8px; }

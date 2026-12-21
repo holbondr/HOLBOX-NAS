@@ -47,14 +47,14 @@ const appOpenRestore = () => $$("#apPage details").forEach(d => { if (APP_OPEN.g
 function appState(a, k) {
   if (k === "ha") {
     const h = a.ha || {}, inst = h.install || {};
-    if (h.installed) return { inst: true, txt: h.state === "active" ? (h.ha_ready ? tr("běží", "running") : tr("startuje", "starting")) : tr("vypnutý", "off"), cls: h.state === "active" ? (h.ha_ready ? "ok" : "info") : "", ram: (h.conf || {}).ram_mb };
+    if (h.installed) return { inst: true, txt: h.state === "active" ? (h.ha_ready ? tr("běží", "running") : tr("startuje", "starting")) : tr("vypnuto", "off"), cls: h.state === "active" ? (h.ha_ready ? "ok" : "info") : "", ram: (h.conf || {}).ram_mb };
     if (h.installing || (inst.step && !inst.finished)) return { inst: true, busy: true, txt: tr("instaluje se…", "installing…"), cls: "info" };
     return { inst: false };
   }
   const x = ((a.catalog || {}).apps || {})[k] || {}, p = x.progress || {};
   if (x.busy || (p.step && !p.finished && srvNow() - (p.t || 0) < 7200))
     return { inst: !!x.installed || p.mode !== "update", busy: true, txt: p.mode === "update" ? tr("aktualizuje se…", "updating…") : tr("instaluje se…", "installing…"), cls: "info", ram: APP_INFO[k].ram };
-  if (x.installed) return { inst: true, txt: x.running ? (x.ready ? tr("běží", "running") : tr("startuje", "starting")) : tr("zastavená", "stopped"), cls: x.running ? (x.ready ? "ok" : "info") : "warn", ram: APP_INFO[k].ram, update: x.update };
+  if (x.installed) return { inst: true, txt: x.running ? (x.ready ? tr("běží", "running") : tr("startuje", "starting")) : tr("vypnuto", "off"), cls: x.running ? (x.ready ? "ok" : "info") : "warn", ram: APP_INFO[k].ram, update: x.update };
   return { inst: false };
 }
 function appsOverview(a, pc) {
@@ -140,7 +140,7 @@ function appProgress(k, p) {
       <div class="bar ha-bar"><span style="width:${Math.max(2, p.pct != null ? ((step - 1) + p.pct / 100) / steps.length * 100 : (step - 1) / steps.length * 100 + 2)}%"></span></div></div></div>`;
 }
 function appRunning(a, k, x, env) {
-  const badge = x.running ? (x.ready ? ["ok", tr("BĚŽÍ", "RUNNING")] : ["info", tr("STARTUJE", "STARTING")]) : ["warn", tr("ZASTAVENÁ", "STOPPED")];
+  const badge = x.running ? (x.ready ? ["ok", tr("BĚŽÍ", "RUNNING")] : ["info", tr("STARTUJE", "STARTING")]) : ["warn", tr("VYPNUTO", "OFF")];
   const envOn = env && env.state === "active";
   const fl = (x.folders || []).map(f => `<li><b>${esc(DL(f.dataset))}</b> <span class="muted">${f.role === "upload" ? tr("– sem se ukládají fotky z mobilů", "– photos from phones are stored here") : f.role === "library" ? tr("– jen pro čtení (knihovna)", "– read-only (library)") : tr("– synchronizuje se", "– synced")}</span>
       <div class="muted" style="font-size:12px">${tr("v aplikaci", "in the app")}: <code>${esc(k === "immich" ? (f.role === "upload" ? "/data" : "/mnt/nas/" + appLabel(f.dataset)) : "/var/syncthing/" + appLabel(f.dataset))}</code></div></li>`).join("");

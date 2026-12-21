@@ -2311,12 +2311,14 @@ def op_power(q):
     need(not kernel_blocked(), "žádné jádro nemá sestavený modul ZFS – po startu by se nepřipojily pooly. Nejdřív sestav modul (Aktualizace).")
     need(not unit_busy(UPDATE_UNIT), "právě běží aktualizace – počkej na její dokončení")
     need(not unit_busy(ZFSBUILD_UNIT) and not unit_busy("archa-nas-zfsretry"), "právě se sestavuje modul ZFS – počkej na dokončení")
-    need(not unit_busy(POWER_UNIT + ".timer"), "restart nebo vypnutí už je naplánované")
+    need(not unit_busy(POWER_UNIT + ".timer") and not unit_busy(POWER_UNIT + ".service"), "restart nebo vypnutí už je naplánované")
     need(not unit_busy(VOLR_UNIT), "právě se obnovuje disk ze zálohy – počkej na dokončení")
     need(not unit_busy("archa-nas-hlidac-obnova"), "právě se obnovují soubory po poplachu – počkej na dokončení")
     # nové jádro jen na zkoušku (jeden start); výchozí zůstává ověřené jádro se ZFS
     sh(["/usr/bin/python3", f"{APP}/kernelcheck.py", "prepare-reboot"], timeout=600)
-    return sh(["systemd-run", f"--unit={POWER_UNIT}", "--collect", "--quiet", "--on-active=3", "/usr/bin/systemctl", act])
+    # nejdřív řádně vypnout běžící virtuální stroje (průběh ukazuje vypínací stránka), pak systemctl poweroff/reboot
+    return sh(["systemd-run", f"--unit={POWER_UNIT}", "--collect", "--quiet", "--on-active=3",
+               "/usr/bin/python3", f"{APP}/vm.py", "host-power", act])
 
 
 def op_zfs_rebuild(q):
