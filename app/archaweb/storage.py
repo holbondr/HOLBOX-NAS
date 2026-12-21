@@ -251,7 +251,41 @@ def disk_info():
         if not d["system"]:
             n += 1
             d["slot"] = n
+    prune_disk_slots(disks)
     return disks
+
+
+SLOTS_KEEP = 90 * 86400                          # nepřipojený disk mimo pool si pozici pamatuje 90 dní (např. záložní USB disk)
+_slots_checked = [0.0]
+
+
+def prune_disk_slots(disks):
+    """Úklid pořadí šuplíků (disk_order) a popisů pozic (disk_pos): zůstanou disky připojené, disky některého poolu
+    (i vyjmutý disk poolu – kvůli výměně ve stejné šachtě) a disky viděné za posledních 90 dní. Nejvýš 1× za hodinu."""
+    now = time.time()
+    if now - _slots_checked[0] < 3600:
+        return
+    _slots_checked[0] = now
+    try:
+        c = config()
+        order, pos, seen = c.get("disk_order") or [], c.get("disk_pos") or {}, dict(c.get("disk_seen") or {})
+        here = {d["key"] for d in disks if d.get("key")}
+        day = int(now // 86400 * 86400)                  # „viděno“ se ukládá po dnech – config se nepřepisuje při každém načtení
+        changed = False
+        for k in here:
+            if seen.get(k) != day:
+                seen[k], changed = day, True
+        zst = run("zpool", "status", "-P", check=False)
+        def keep(k):
+            return k in here or (len(k) >= 6 and k in zst) or now - seen.get(k, 0) < SLOTS_KEEP
+        new_order = [k for k in order if keep(k)]
+        new_pos = {k: v for k, v in pos.items() if keep(k)}
+        new_seen = {k: t for k, t in seen.items() if keep(k)}
+        if new_order != order or new_pos != pos or new_seen != (c.get("disk_seen") or {}) or changed:
+            c["disk_order"], c["disk_pos"], c["disk_seen"] = new_order, new_pos, new_seen
+            save_json(CONF, c)
+    except Exception:
+        pass                                             # úklid je jen kosmetika – nikdy nesmí rozbít seznam disků
 
 
 def disk_key(d):

@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.9 (21.12.2026)
+
+- Disky: Holbox si pamatuje pořadí šuplíků jen u disků, které jsou připojené, patří do některého poolu nebo byly připojené v posledních 90 dnech – staré záznamy (např. z vyzkoušených disků) se samy uklidí. Vyjmutý disk poolu si svou pozici ponechá.
+
 ## 1.71.8 (21.12.2026)
 
 - UPS přes síť: po zapnutí NASu už nechodí zbytečné upozornění „Ztraceno spojení s UPS“ (a hned po něm „obnoveno“), když se spojení naváže během prvních minut, než naběhne síť. Skutečná ztráta spojení se hlásí dál, nově po 5 minutách bez spojení.

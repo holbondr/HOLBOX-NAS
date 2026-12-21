@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.9 (21.12.2026)
+
+- Disks: Holbox remembers the drawer order only for disks that are connected, belong to a pool or were connected in the last 90 days – old entries (e.g. from disks that were tried out) are cleaned up automatically. A removed pool disk keeps its position.
+
 ## 1.71.8 (21.12.2026)
 
 - Network UPS: after the NAS is switched on, there is no more needless “Lost connection to the UPS” alert (followed right away by “restored”) when the connection comes up within the first minutes, before the network is ready. A real loss of connection is still reported, now after 5 minutes without connection.
