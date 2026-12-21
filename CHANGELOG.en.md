@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.71.8 (21.12.2026)
+
+- Network UPS: after the NAS is switched on, there is no more needless “Lost connection to the UPS” alert (followed right away by “restored”) when the connection comes up within the first minutes, before the network is ready. A real loss of connection is still reported, now after 5 minutes without connection.
+
 ## 1.71.7 (20.12.2026)
 
 - Virtual computer: after reverting to a snapshot it shows “Running” right away – it used to say “Reverting” for a few more minutes although the computer was already running.

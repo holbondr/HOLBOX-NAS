@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.71.8 (21.12.2026)
+
+- UPS přes síť: po zapnutí NASu už nechodí zbytečné upozornění „Ztraceno spojení s UPS“ (a hned po něm „obnoveno“), když se spojení naváže během prvních minut, než naběhne síť. Skutečná ztráta spojení se hlásí dál, nově po 5 minutách bez spojení.
+
 ## 1.71.7 (20.12.2026)
 
 - Virtuální počítač: po návratu ke snapshotu se hned ukáže „Běží“ – dřív zůstával ještě pár minut nápis „Vrací se“, i když počítač už běžel.

@@ -374,6 +374,17 @@ def driver_hint(m, log):
 
 # ---------------------------------------------------------------- události (upsmon NOTIFYCMD)
 
+COMM_GRACE = 240                                   # s bez spojení, než se varuje (a NOCOMM po startu se nehlásí)
+
+
+def boot_time():
+    try:
+        with open("/proc/uptime") as f:
+            return int(time.time() - float(f.read().split()[0]))
+    except (OSError, ValueError, IndexError):
+        return 0
+
+
 def notify(msg):
     typ, c, st = os.environ.get("NOTIFYTYPE", ""), conf(), load(STATE, {})
     v = status(c)
@@ -412,6 +423,15 @@ def notify(msg):
             st["commlost"] = now
             save(STATE, st)
     elif typ == "NOCOMM":                           # spojení nejde obnovit NOCOMMWARNTIME (5 min) – teprve teď upozornit
+        # Po startu NUT hlásí „UPS nedostupná“ hned, dřív než naběhne síť / ovladač → bez varování, dokud
+        # spojení nechybí aspoň COMM_GRACE s (počítáno nejdřív od startu systému). Trvá-li výpadek dál,
+        # upsmon NOCOMM opakuje každých NOCOMMWARNTIME a varování pak odejde.
+        lost = max(int(st.get("commlost") or now), boot_time())
+        if not st.get("commlost"):
+            st["commlost"] = now
+            save(STATE, st)
+        if now - lost < COMM_GRACE:
+            return
         if not st.get("commbad"):
             st["commbad"] = now
             save(STATE, st)
