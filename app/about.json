@@ -1,6 +1,6 @@
 {
   "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), cs i en. Oddíl „Co ještě není hotové“ je na přání zrušený – nevracet.",
-  "updated": "2026-12-21",
+  "updated": "2026-12-23",
   "built_with": {
     "cs": [
       "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -53,8 +53,8 @@
       "en": "Apps as tiles + Immich (photos from phones) and Syncthing (folder sync) in a separate Docker environment, always the latest version, snapshot before updates; none of it is installed beforehand"
     },
     {
-      "cs": "Diagnostika ke zprávě autorovi: zaškrtnutím se přiloží stav disků, záloh a chyby z logů, citlivé údaje se nahradí už v NASu, náhled před odesláním, na serveru se maže po 30 dnech",
-      "en": "Diagnostics with a message to the author: tick to attach disk and backup status and log errors, sensitive data replaced on the NAS, preview before sending, deleted on the server after 30 days"
+      "cs": "Diagnostika ke zprávě autorovi: zaškrtnutím se přiloží stav disků, záloh a chyby z logů, nastavení sdílených složek s upozorněním na vnořené složky, citlivé údaje se nahradí už v NASu, náhled před odesláním, na serveru se maže po 30 dnech",
+      "en": "Diagnostics with a message to the author: tick to attach disk and backup status, log errors and shared folder settings with a warning about nested folders, sensitive data replaced on the NAS, preview before sending, deleted on the server after 30 days"
     },
     {
       "cs": "Vyhledávání v horní liště (Ctrl+K, na telefonu v menu): funkce a nastavení podle běžných slov, složky, sdílení, uživatelé, disky, zálohy – klik otevře správné místo; hledání souboru předá do Obnovit…",

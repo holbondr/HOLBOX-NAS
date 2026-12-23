@@ -2,6 +2,11 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.1 (23.12.2026)
+
+- Diagnostika ke zprávě autorovi: nová část „Sdílené složky“ – u každé složky cesta, přístup, kvóty a příznaky, upozornění na složku sdílenou uvnitř jiné sdílené složky (kdo vidí nadřazenou, vidí i vnořenou) a přehled, které složky každý uživatel opravdu vidí ve Windows a přes FTP/SFTP. Jména uživatelů a skupin se i tady nahradí (uživatel-1, skupina-1…).
+- Vypnutí: text na vypínací stránce zní „Za chvíli můžeš NAS odpojit. Zapneš ho opět tlačítkem.“
+
 ## 1.72.0 (21.12.2026)
 
 - Vypnutí a restart: když běží virtuální stroje (Home Assistant, aplikace, vlastní počítače), Holbox je nejdřív sám řádně vypne a na vypínací stránce ukazuje průběh u každého z nich („vypíná se… → vypnuto · 11 s“). Teprve potom se vypne nebo restartuje.

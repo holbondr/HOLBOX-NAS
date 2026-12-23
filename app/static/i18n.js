@@ -990,7 +990,7 @@ const I18N_EN = {
   "NAS se vypne.": "The NAS will shut down.", "Zapneš ho jen tlačítkem na skříni": "You can only turn it on with its power button", "– vzdáleně to nejde.": "– it cannot be done remotely.",
   "NAS se restartuje…": "The NAS is restarting…", "NAS se vypíná…": "The NAS is shutting down…",
   "Stránka se sama načte, až bude NAS zase připravený (obvykle 1–2 minuty).": "The page will reload by itself once the NAS is ready again (usually 1–2 minutes).",
-  "Za chvíli můžeš NAS odpojit ze zásuvky. Zapneš ho tlačítkem na skříni.": "In a moment you can unplug the NAS. Turn it on with its power button.",
+  "Za chvíli můžeš NAS odpojit. Zapneš ho opět tlačítkem.": "In a moment you can unplug the NAS. Turn it back on with its power button.",
   "Sestavuji modul ZFS – výsledek uvidíš ve zvonečku a v Aktualizace": "Building the ZFS module – see the result in the bell and on the Updates page",
   "Sestavuji modul ZFS – výsledek uvidíš ve zvonečku": "Building the ZFS module – see the result in the bell",
   "Restartovat NAS…": "Restart the NAS…", "Modul se právě sestavuje…": "The module is being built…",

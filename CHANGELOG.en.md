@@ -2,6 +2,11 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.1 (23.12.2026)
+
+- Diagnostics attached to a message to the author: new "Shared folders" section – path, access, quotas and options of each folder, a warning when a shared folder lies inside another shared folder (whoever sees the outer one also sees the inner one) and an overview of which folders each user really sees in Windows and over FTP/SFTP. User and group names are replaced here too (user-1, group-1…).
+- Shutdown: the shutdown page now says "In a moment you can unplug the NAS. Turn it back on with its power button."
+
 ## 1.72.0 (21.12.2026)
 
 - Shutdown and restart: if virtual machines are running (Home Assistant, apps, your own computers), Holbox first shuts them down cleanly and shows the progress for each one on the shutdown page ("stopping… → off · 11 s"). Only then does it power off or restart.

@@ -149,7 +149,7 @@ function powerWait(act) {
     <h1>${act === "reboot" ? "NAS se restartuje…" : act === "test" ? "Zkouška zapnutí…" : "NAS se vypíná…"}</h1>
     <p class="muted">${act === "reboot" ? "Stránka se sama načte, až bude NAS zase připravený (obvykle 1–2 minuty)."
       : act === "test" ? "NAS se vypíná a asi za 3 minuty by se měl sám zapnout. Stránka se načte, až bude zpátky. Na NAS mezitím nesahej."
-      : "Za chvíli můžeš NAS odpojit ze zásuvky. Zapneš ho tlačítkem na skříni."}</p><div id="pwVms"></div></div>`;
+      : "Za chvíli můžeš NAS odpojit. Zapneš ho opět tlačítkem."}</p><div id="pwVms"></div></div>`;
   if (act === "reboot" || act === "poweroff") powerVms(act);
   if (act !== "reboot" && act !== "test") return;
   let down = false;

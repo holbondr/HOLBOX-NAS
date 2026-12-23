@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Ondrej Holba
 """Holbox NAS – diagnostika pro autora (příloha ke zprávě 💬, jen když ji uživatel zaškrtne).
 
-Textový přehled: verze, hardware, pooly, disky se SMART, služby, zálohy, aktualizace, upozornění a chyby z logů.
+Textový přehled: verze, hardware, pooly, disky se SMART, služby, sdílené složky (přístupy, vnoření, FTP), zálohy, aktualizace, upozornění a chyby z logů.
 Nic se neposílá samo – uživatel v okně zprávy vidí přesně ten text, který odejde.
 Citlivé údaje se před zobrazením nahradí: IP a MAC adresy, e-maily, název NASu, jména uživatelů, sériová čísla
 (zůstanou poslední 4 znaky), tokeny, klíče a hesla. Neposílá se protokol změn ve sdílení (identifikátor smbd_audit),
@@ -126,6 +126,86 @@ def _sec_services():
     return out
 
 
+def _sec_shares():
+    """Sdílené složky: cesta, vnoření, protokoly, přístupy (uživatelé a skupiny skryje redact / <skupina-N>), kvóty
+    a co který uživatel opravdu vidí přes Windows (SMB) a FTP/SFTP. Jména souborů ne."""
+    from archaweb.core import SHARES, GROUPS, UQUOTA
+    from archaweb.shares import datasets, effective_access, groups, share_access, users
+    shares = [x for x in load_json(SHARES, []) if isinstance(x, dict)]
+    ds = {d["name"]: d for d in datasets()}
+    gmap = {g["name"]: f"<skupina-{i}>" for i, g in enumerate(groups(), 1)}
+    uq = load_json(UQUOTA, {})
+    uq = uq if isinstance(uq, dict) else {}
+
+    def gb(b):
+        return f"{b / 1e9:.1f} GB" if b else "bez limitu"
+
+    out = []
+    for x in sorted(shares, key=lambda x: str(x.get("dataset", ""))):
+        d = str(x.get("dataset", ""))
+        info = ds.get(d, {})
+        prot = [n for n, k in (("SMB", "smb"), ("NFS", "nfs")) if x.get(k)]
+        flags = [f for f, k in (("jen pro čtení", "readonly"), ("veřejná (host)", "guest"), ("Time Machine", "timemachine"),
+                                ("koš", "trash"), ("protokol změn", "audit"), ("DLNA", "dlna")) if x.get(k)]
+        a = share_access(x)
+        if x.get("guest"):
+            who = "kdokoli (veřejná)"
+        elif a["mode"] == "all":
+            who = "všichni uživatelé NASu"
+        else:
+            who = "vybraní: " + ", ".join([f"{u} {v}" for u, v in sorted(a["users"].items())]
+                                          + [f"{gmap.get(g, '<skupina>')} {v}" for g, v in sorted(a["groups"].items())]
+                                          + ([f"doména {len(a['ad'])}×"] if a.get("ad") else [])) if (a["users"] or a["groups"] or a.get("ad")) else "vybraní: nikdo"
+        out.append(f"„{x.get('name')}“ → dataset {d} · cesta {info.get('mountpoint', '?')}"
+                   + ("" if info.get("mounted", True) else " · NEPŘIPOJENO") + (" · ZAMČENO (šifrování)" if info.get("locked") else ""))
+        out.append(f"    {' + '.join(prot) or 'bez protokolu'}{' · ' + ', '.join(flags) if flags else ''} · přístup: {who}"
+                   f" · kvóta složky {gb(info.get('quota', 0))}"
+                   + (" · kvóty uživatelů: " + ", ".join(f"{u} {gb(v)}" for u, v in sorted(uq[d].items()) if v)
+                      if isinstance(uq.get(d), dict) and any(uq[d].values()) else ""))
+    if not out:
+        return ["žádné sdílené složky"]
+    # vnoření: sdílená složka uvnitř jiné sdílené – kdo vidí nadřazenou, vidí přes ni i vnořenou
+    warn = []
+    for x in shares:
+        for y in shares:
+            dx, dy = str(x.get("dataset", "")), str(y.get("dataset", ""))
+            if dx and dy and dy.startswith(dx + "/"):
+                warn.append(f"POZOR: „{y.get('name')}“ leží uvnitř „{x.get('name')}“ – kdo má přístup k „{x.get('name')}“,"
+                            f" vidí přes ni i obsah „{y.get('name')}“ (Windows i FTP), bez ohledu na přístup nastavený u „{y.get('name')}“")
+    shared = {str(x.get("dataset", "")) for x in shares}
+    for n in sorted(ds):
+        if n not in shared and "/" in n and any(n.startswith(sd + "/") for sd in shared):
+            parent = max((sd for sd in shared if n.startswith(sd + "/")), key=len)
+            warn.append(f"pozn.: složka {n} není sdílená sama, je vidět jen přes nadřazenou {parent}")
+    out += [""] + (warn or ["vnořené sdílené složky: žádné"])
+    gl = groups()
+    if gl:
+        out += ["", "Skupiny:"] + [f"    {gmap[g['name']]}: {', '.join(g['members']) or '(prázdná)'}" for g in gl]
+    # co kdo opravdu vidí
+    out += ["", "Přístup uživatelů (Windows / SMB):"]
+    for u in users():
+        acc = []
+        for x in shares:
+            v, via = effective_access(x, u["name"])
+            if v:
+                acc.append(f"{x.get('name')} {v}" + (f" (přes {gmap.get(via, '<skupina>')})" if via else ""))
+        out.append(f"    {u['name']}: {', '.join(acc) or '(nic)'}")
+    try:
+        st = priv("ftp", cmd="status")["status"]
+        out += ["", f"FTP: {'zapnuté' if st.get('ftp') else 'vypnuté'}{' (i nešifrované)' if st.get('plain') else ''}"
+                    f" · SFTP: {'zapnuté, port ' + str(st.get('sftp_port')) if st.get('sftp') else 'vypnuté'}"
+                    f" · server {'běží' if st.get('active') else 'neběží'} · připojení {st.get('sessions', 0)}"
+                    + (f" · chyba: {st['error']}" if st.get("error") else "")]
+        if st.get("ftp") or st.get("sftp"):
+            out.append("Přístup uživatelů (FTP/SFTP – složky, které server opravdu nabízí):")
+            out += [f"    {u}: {', '.join(f) or '(nic)'}" for u, f in sorted((st.get("users") or {}).items())]
+            if st.get("nopw"):
+                out.append(f"    bez otisku hesla (FTP jim nepůjde, než si heslo nastaví znovu): {', '.join(st['nopw'])}")
+    except Exception as e:  # noqa
+        out += ["", f"FTP: stav nezjištěn ({e})"]
+    return out
+
+
 def _sec_backups():
     from archaweb.backups import BACKUP_JOBS, bk
     st = load_json(bk().STATE, {})
@@ -209,7 +289,7 @@ def _sec_logs():
     return out
 
 
-SECTIONS = [("Systém", _sec_system), ("Pooly", _sec_pools), ("Disky a SMART", _sec_disks), ("Služby", _sec_services),
+SECTIONS = [("Systém", _sec_system), ("Pooly", _sec_pools), ("Disky a SMART", _sec_disks), ("Služby", _sec_services), ("Sdílené složky", _sec_shares),
             ("Zálohy", _sec_backups), ("Aktualizace", _sec_updates), ("Upozornění (7 dní)", _sec_events), ("Logy", _sec_logs)]
 
 
