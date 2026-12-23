@@ -2,6 +2,11 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.3 (23.12.2026)
+
+- Fix – a change of permissions on a shared folder now also applies immediately to computers that are currently connected (Windows and FTP/SFTP). When you remove a user's access, limit it to read-only or point the share to another folder, the old connection is closed. Until now it could keep using the original permissions and the original folder until it disconnected. Windows reconnects by itself, an FTP program may need to be reconnected manually. Other shares in Windows are not affected.
+- Shared folders: the warning about two shares of the same folder now also says that you can move the existing files in the File browser.
+
 ## 1.72.2 (23.12.2026)
 
 - Shared folders: when you pick a folder that another share already uses, Holbox warns you – both shares show the same files and different permissions do not keep them apart. It also tells you how to separate the files. Existing shares keep working unchanged.

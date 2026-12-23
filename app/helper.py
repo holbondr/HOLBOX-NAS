@@ -851,6 +851,19 @@ def op_snap_unmount(q):
     return {"rc": 0, "out": str(done), "err": ""}
 
 
+SMB_ACC = f"{ROOT_STATE}/smb-acc.json"           # co platilo naposled: {sdílení: {path, read, write}}
+
+
+def smb_lost(old, new):
+    """Sdílení, kde někomu něco ubylo (zrušené, vede na jinou složku, méně lidí smí číst nebo zapisovat). Samba nové
+    nastavení použije jen pro nová připojení – otevřená by dál viděla starou složku a zapisovala se starými právy."""
+    def covers(n, o):
+        return "*" in n or ("@" in n and "*" not in o) or set(o) <= set(n)
+    return [k for k, o in old.items() if isinstance(o, dict) and (
+        k not in new or new[k]["path"] != o.get("path") or not covers(new[k]["read"], o.get("read") or [])
+        or not covers(new[k]["write"], o.get("write") or []))]
+
+
 def op_apply_shares(q):
     shares = load_json(SHARES, [])
     ds = datasets()
@@ -862,6 +875,7 @@ def op_apply_shares(q):
     uid = pwd.getpwnam(SMB_USER).pw_uid
     ugid = grp.getgrnam(SMB_GROUP).gr_gid
     smb = ["# Generuje Holbox NAS – neupravovat ručně", ""]
+    smb_acc = {}
     nfs = ["# Generuje Holbox NAS – neupravovat ručně"]
     nfs_fix = []                                    # složky s kvótou exportované přes NFS (archa-nas-nfsprava)
     shares = shares if isinstance(shares, list) else []
@@ -890,8 +904,10 @@ def op_apply_shares(q):
             acc = s.get("access") or {}
             if s.get("guest"):
                 lines = ["   read only = " + ("yes" if ro else "no"), "   guest ok = yes"]
+                may, wr = ["*"], ["*"]
             elif acc.get("mode") != "custom":
                 lines = ["   read only = " + ("yes" if ro else "no"), "   guest ok = no", f"   valid users = @{SMB_GROUP} {SMB_USER}"]
+                may, wr = ["@"], ["@"]
             else:
                 sel = {u: v for u, v in (acc.get("users") or {}).items() if u in users and v in ("rw", "ro")}
                 for g, v in (acc.get("groups") or {}).items():      # skupina = všichni její členové; platí vyšší oprávnění
@@ -909,6 +925,8 @@ def op_apply_shares(q):
                                 rw.append(ent)
                 lines = ["   read only = yes", "   guest ok = no", "   valid users = " + (" ".join(sorted(sel)) or "nikdo-archa"),
                          "   write list = " + " ".join(sorted(rw))]
+                may, wr = sorted(sel), sorted(rw)
+            smb_acc[name] = {"path": path, "read": may, "write": [] if ro else wr}
             # složka s kvótou na uživatele: soubor patří přihlášenému uživateli (kvóta ZFS počítá podle vlastníka),
             # ostatní k němu mají přístup přes společnou skupinu; jinak (a u veřejné) vše pod účtem nas
             who = [] if d in owner and not s.get("guest") else [f"   force user = {SMB_USER}"]
@@ -961,6 +979,16 @@ def op_apply_shares(q):
             pass
     else:
         sh(["smbcontrol", "smbd", "reload-config"])
+        old = load_json(SMB_ACC, {})
+        for n in smb_lost(old if isinstance(old, dict) else {}, smb_acc):
+            if NAME_RE.match(n):                    # Windows se samy připojí znovu, už s novými právy
+                sh(["smbcontrol", "smbd", "close-share", n])
+    try:
+        with open(SMB_ACC + ".tmp", "w") as f:
+            json.dump(smb_acc, f)
+        os.replace(SMB_ACC + ".tmp", SMB_ACC)
+    except OSError as e:
+        print("smb-acc:", e, file=sys.stderr, flush=True)
     if q.get("skip_pool"):          # akce s poolem: počítače s otevřenou složkou z poolu odpojit, jinak ho Samba drží
         for s in shares:
             if isinstance(s, dict) and s.get("smb") and NAME_RE.match(str(s.get("name", ""))) \

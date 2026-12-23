@@ -338,6 +338,16 @@ def gen():
 PENDING = "/var/lib/archa-nas/ftp.pending"          # změna během běhu – zapíše pomocník
 
 
+def lost_access(old, new):
+    """Ubylo někomu něco (sdílení zrušené, vede na jinou složku, zápis → jen čtení)? Otevřená spojení drží stará práva."""
+    for u, sh_ in old.items() if isinstance(old, dict) else ():
+        for name, pm in sh_.items() if isinstance(sh_, dict) else ():
+            n = (new.get(u) or {}).get(name)
+            if not n or n[0] != pm[0] or (pm[1] == "rw" and n[1] != "rw"):
+                return True
+    return False
+
+
 def apply(restart=False):
     st = settings()
     want = st["ftp"] or st["sftp"]
@@ -353,6 +363,7 @@ def apply(restart=False):
         old = load_json(STATE, {})
         old_acc, old_deny = old.get("users") or {}, old.get("deny") or []
         changed, users, nopw, own = gen()
+        acc = {u: {n: list(pm) for n, pm in sh_.items()} for u, sh_ in access().items() if u in users}
         r = subprocess.run(["proftpd", "-t", "-c", CONF], capture_output=True, text=True, env=ENV)
         if r.returncode:
             raise RuntimeError("chyba v nastavení FTP: " + (r.stderr or r.stdout).strip()[-200:])
@@ -361,6 +372,7 @@ def apply(restart=False):
         # nebo hlídač zablokoval další počítač → restart (odpojí i jeho otevřená spojení)
         deny = blocked_ips()
         lost = any(set(v) - set(users.get(u, [])) for u, v in old_acc.items() if isinstance(v, list)) or bool(set(deny) - set(old_deny))
+        lost = lost or lost_access(old.get("acc"), acc)
         lost = lost or own != (old.get("own") or [])      # přibyla / zrušila se kvóta: spojení pod starým účtem odpojit
         active = sh("systemctl", "is-active", UNIT, check=False).strip() == "active"
         if not active or lost or restart:
@@ -369,7 +381,7 @@ def apply(restart=False):
             sh("systemctl", "reload", UNIT)
         tls_ok = tls_lines() is not None
         save_state(enabled=True, busy=False, error="" if tls_ok or not st["ftp"] else "chybí certifikát HTTPS – FTP neběží",
-                   users=users, nopw=nopw, deny=deny, own=own)
+                   users=users, acc=acc, nopw=nopw, deny=deny, own=own)
         return 0
     except Exception as e:
         save_state(enabled=True, busy=False, error=str(e)[:300])

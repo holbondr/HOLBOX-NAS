@@ -424,7 +424,7 @@ function shareDialog(ds, x, users, groups, shares, adDom) {
     e.style.display = o.length ? "" : "none";
     e.innerHTML = o.length ? `<span>${tr(`Tuto složku už sdílí ${o.join(", ")}. Budou v ní stejné soubory – kdo má přístup k jednomu sdílení, uvidí všechno.`,
       `This folder is already shared as ${o.join(", ")}. It will show the same files – anyone with access to one share sees everything.`)} ${orig
-      ? tr("Chceš-li soubory oddělit, vytvoř na stránce Složky novou složku a vyber ji tady.", "To keep files separate, create a new folder on the Folders page and pick it here.")
+      ? tr("Chceš-li soubory oddělit, vytvoř na stránce Složky novou složku a vyber ji tady. Dosavadní soubory do ní přesuneš v Prohlížeči souborů.", "To keep files separate, create a new folder on the Folders page and pick it here. Move the existing files there in the File browser.")
       : tr("Chceš-li soubory oddělit, vyber nahoře novou složku.", "To keep files separate, pick a new folder above.")}</span>` : "";
   };
   $("#sDs").addEventListener("change", same); same();
