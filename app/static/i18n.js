@@ -2153,6 +2153,7 @@ const I18N_EN = {
 const I18N_RE = [
   [/^Teď: /, "Now: "], [/^ na (.+) \(Home Assistant needs 32 GB\)$/, " on $1 (Home Assistant needs 32 GB)"], [/^ na (.+) a účet $/, " on $1 and the account "],
   [/^(\d+) sdílen(?:á složka|é složky|ých složek)$/, "$1 shares"],
+  [/^uvnitř už je adresář nebo soubor „(.+)“ – zvol jiný název$/, "there is already a directory or file named “$1” inside – choose another name"],
   [/^na poolu (\S+) běží virtuální stroj (.+) – nejdřív ho vypni \(Aplikace\), pak jde pool odpojit$/, "virtual machine $2 is running on pool $1 – shut it down first (Apps), then the pool can be exported"],
   [/^na poolu (\S+) běží virtuální stroj (.+) – nejdřív ho vypni \(Aplikace\), pak jde pool smazat$/, "virtual machine $2 is running on pool $1 – shut it down first (Apps), then the pool can be deleted"],
   [/^(\d+) d (\d+) h (\d+) min$/, "$1 d $2 h $3 min"],

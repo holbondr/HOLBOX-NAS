@@ -164,8 +164,16 @@ def _sec_shares():
                       if isinstance(uq.get(d), dict) and any(uq[d].values()) else ""))
     if not out:
         return ["žádné sdílené složky"]
-    # vnoření: sdílená složka uvnitř jiné sdílené – kdo vidí nadřazenou, vidí přes ni i vnořenou
+    # stejná složka pod více názvy – různé přístupy soubory neoddělí
     warn = []
+    byds = {}
+    for x in shares:
+        byds.setdefault(str(x.get("dataset", "")), []).append(f"„{x.get('name')}“")
+    for d, names in sorted(byds.items()):
+        if d and len(names) > 1:
+            warn.append(f"POZOR: {', '.join(names)} sdílejí stejnou složku {d} – je v nich totéž, kdo má přístup k jednomu"
+                        " sdílení, vidí všechno (Windows i FTP)")
+    # vnoření: sdílená složka uvnitř jiné sdílené – kdo vidí nadřazenou, vidí přes ni i vnořenou
     for x in shares:
         for y in shares:
             dx, dy = str(x.get("dataset", "")), str(y.get("dataset", ""))
@@ -177,7 +185,7 @@ def _sec_shares():
         if n not in shared and "/" in n and any(n.startswith(sd + "/") for sd in shared):
             parent = max((sd for sd in shared if n.startswith(sd + "/")), key=len)
             warn.append(f"pozn.: složka {n} není sdílená sama, je vidět jen přes nadřazenou {parent}")
-    out += [""] + (warn or ["vnořené sdílené složky: žádné"])
+    out += [""] + (warn or ["vnořené ani dvakrát sdílené složky: žádné"])
     gl = groups()
     if gl:
         out += ["", "Skupiny:"] + [f"    {gmap[g['name']]}: {', '.join(g['members']) or '(prázdná)'}" for g in gl]

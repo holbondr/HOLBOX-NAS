@@ -2,6 +2,12 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.2 (23.12.2026)
+
+- Sdílené složky: když vybereš složku, kterou už sdílí jiné sdílení, Holbox na to upozorní – obě sdílení ukazují stejné soubory a různé přístupy je neoddělí. Poradí i, jak soubory oddělit. Stávající sdílení fungují beze změny.
+- Diagnostika ke zprávě autorovi upozorní i na víc sdílení se stejnou složkou.
+- Nová složka: Holbox odmítne název, pod kterým už uvnitř je adresář se soubory nebo soubor – nová složka by ho překryla a soubory by nebyly vidět.
+
 ## 1.72.1 (23.12.2026)
 
 - Diagnostika ke zprávě autorovi: nová část „Sdílené složky“ – u každé složky cesta, přístup, kvóty a příznaky, upozornění na složku sdílenou uvnitř jiné sdílené složky (kdo vidí nadřazenou, vidí i vnořenou) a přehled, které složky každý uživatel opravdu vidí ve Windows a přes FTP/SFTP. Jména uživatelů a skupin se i tady nahradí (uživatel-1, skupina-1…).

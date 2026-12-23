@@ -2,6 +2,16 @@
 
 Nové položky přidávat sem, vydat až na „vydej“.
 
+# Vydáno v 1.72.2 (23. 12. 2026)
+
+## 1. Dvě sdílení na stejnou složku – upozornit (23. 12., dotaz zákazníka) – HOTOVO
+- **Hotovo:** upozornění v okně sdílení (nové i Upravit, cs+en), POZOR v diagnostice, `api_dataset_create` odmítne název existujícího neprázdného adresáře/souboru (ověřeno na VM 107, že jinak soubory zakryje). FTP se dvěma sdíleními na jednu cestu i po oddělení funguje správně (přihlášení přes FTPS).
+- Zákazník založil 4 sdílení s různými přístupy, všechna na `pool1/FTP`, a čekal oddělené složky. Holbox to dovolí bez upozornění.
+- UI (`04-slozky.js` shareDialog): když už je vybraná složka sdílená, upozornit „Tuto složku už sdílí X – obě sdílení ukážou stejné soubory“ a nabídnout novou složku.
+- Diagnostika (`diag.py` _sec_shares): hlásí jen vnoření; doplnit POZOR i pro více sdílení se stejným datasetem.
+- Prověřit: `api_dataset_create` nekontroluje, zda v nadřazené složce už není obyčejný adresář stejného jména – ZFS by se mohl připojit přes něj a soubory skrýt.
+- Prověřit: `ftp.py` generuje pro stejnou cestu víc bloků <Directory> s různým AllowUser.
+
 # Vydáno v 1.72.1 (23. 12. 2026) – položky 0, 0b, 0c níže (názvy složek v diagnostice zatím ponechány)
 
 ## 0. ⓘ about.json – doplněno po vydání 1.72.0 (21. 12.)

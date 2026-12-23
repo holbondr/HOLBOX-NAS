@@ -297,7 +297,7 @@ pages.shares = async () => {
     };
   };
   $("#smbPw")?.addEventListener("click", pw); $("#smbPw2")?.addEventListener("click", pw);
-  $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares.map(x => x.dataset), s.ad_domain);
+  $("#newShare").onclick = () => shareDialog(ds, null, s.users, s.groups, s.shares, s.ad_domain);
   $$("[data-shcopy]").forEach(b => b.onclick = () => {
     const v = b.dataset.shcopy, ok = () => toast(tr("Zkopírováno", "Copied") + ": " + v);
     const old = () => { const t = document.createElement("textarea"); t.value = v; document.body.appendChild(t); t.select();
@@ -306,7 +306,7 @@ pages.shares = async () => {
   });
   if ($("#dlnaCard")) dlnaCard();
   ftpCard(ip);
-  $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups, null, s.ad_domain));
+  $$("[data-edit]").forEach(b => b.onclick = () => shareDialog(ds, s.shares.find(x => x.name === b.dataset.edit), s.users, s.groups, s.shares, s.ad_domain));
   $$("[data-audit-link][href='#logs']").forEach(a => a.onclick = () => { LOGF.source = "smbaudit"; LOGF.q = ""; });
   $$("[data-del]").forEach(b => b.onclick = () => confirmBox("Zrušit sdílení " + b.dataset.del, "Složka přestane být dostupná ze sítě. <b>Data zůstanou</b> na disku.", "Zrušit sdílení",
     () => api("/api/shares", { method: "DELETE", body: { name: b.dataset.del } })));
@@ -380,16 +380,18 @@ function nfsWho(c) {
   const pc = (t, x) => `<span class="acc-c pc" title="${en ? "NFS – access by computer address" : "NFS – přístup podle adresy počítače"}">${ic("pc", "sm")}${t}${x ? ` <span data-noi18n>${esc(x)}</span>` : ""}</span>`;
   return parts.map(x => x === "*" ? pc(en ? "all computers" : "všechny počítače") : one(x) ? pc("", x) : pc(en ? "network" : "síť", x)).join("");
 }
-function shareDialog(ds, x, users, groups, shared, adDom) {
-  const free = ds.find(d => !d.root && !(shared || []).includes(d.name));
+function shareDialog(ds, x, users, groups, shares, adDom) {
+  const free = x ? null : ds.find(d => !d.root && !(shares || []).some(y => y.dataset === d.name));
   x = x || { name: "", dataset: (free || ds.find(d => !d.root) || ds[0]).name, comment: "", smb: true, nfs: false, readonly: false, guest: false, trash: true, nfs_clients: NFS_DEFAULT };
   users = users || []; groups = groups || [];
   const acc = x.access && x.access.mode === "custom" ? Object.assign({ groups: {}, ad: {} }, x.access) : { mode: "all", users: {}, groups: {}, ad: {} };
   const accSel = (attr, key, cur) => `<select ${attr}="${esc(key)}"><option value="">bez přístupu</option><option value="ro" ${cur === "ro" ? "selected" : ""}>jen čtení</option><option value="rw" ${cur === "rw" ? "selected" : ""}>čtení i zápis</option></select>`;
   const adRow = (k, v) => `<tr><td>${ic(k.startsWith("@") ? "users" : "user", "sm")}<b data-noi18n>${esc(k.replace(/^@/, ""))}</b> <span class="muted">${k.startsWith("@") ? tr("skupina z domény", "domain group") : tr("z domény", "domain user")}</span></td><td>${accSel("data-adacc", k, v || "rw")}</td></tr>`;
+  const orig = x.name;
   const box = modal(`<h2>${x.name ? "Upravit sdílení" : "Nové sdílení"}</h2><div class="form-grid">
     <label>Název sdílení<input id="sName" value="${esc(x.name)}" placeholder="např. Dokumenty"></label>
     <label>Složka<select id="sDs">${x.name ? "" : ds.filter(d => d.root && !d.locked).map(d => `<option value="new:${esc(d.name)}" ${!free && d === ds.find(y => y.root) ? "selected" : ""}>➕ ${LANG === "en" ? "New folder in" : "Nová složka v"} ${esc(DL(d.name))}</option>`).join("")}${ds.map(d => `<option value="${esc(d.name)}" ${(free || x.name) && d.name === x.dataset ? "selected" : ""}>${esc(DL(d.name))}</option>`).join("")}</select></label>
+    <div class="notice warn full" id="sSame" data-noi18n style="display:none;margin:0"></div>
     ${x.name ? "" : `<label class="check full s-newsnap"><input type="checkbox" id="sSnap" checked> <span class="ck"><span>Automatické snapshoty</span><small class="hint">Každou hodinu (24 posledních) a denně (30 dní) – smazané nebo přepsané soubory půjde vrátit.</small></span></label>`}
     <label class="full">Popis<input id="sComment" value="${esc(x.comment)}"></label>
     <label class="check"><input type="checkbox" id="sSmb" ${x.smb ? "checked" : ""}> SMB (Windows / Mac / Linux)</label>
@@ -416,6 +418,16 @@ function shareDialog(ds, x, users, groups, shared, adDom) {
       <p class="muted" style="margin:6px 0 0">Uživatele a skupiny přidáš na stránce <b>Uživatelé</b>. Má-li uživatel přístup sám i přes skupinu, platí vyšší oprávnění. NFS přístup se řídí jen adresou počítače.</p></div></div>
     <div class="err" id="sErr"></div><div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="sOk">Uložit</button></div>`);
   box.querySelector("[data-x]").onclick = closeModal;
+  // stejná složka pod dvěma názvy = stejné soubory; různé přístupy je neoddělí (uživatelé to čekali jako dvě složky)
+  const same = () => {
+    const o = (shares || []).filter(y => y.dataset === $("#sDs").value && y.name !== orig).map(y => `<b>${esc(y.name)}</b>`), e = $("#sSame");
+    e.style.display = o.length ? "" : "none";
+    e.innerHTML = o.length ? `<span>${tr(`Tuto složku už sdílí ${o.join(", ")}. Budou v ní stejné soubory – kdo má přístup k jednomu sdílení, uvidí všechno.`,
+      `This folder is already shared as ${o.join(", ")}. It will show the same files – anyone with access to one share sees everything.`)} ${orig
+      ? tr("Chceš-li soubory oddělit, vytvoř na stránce Složky novou složku a vyber ji tady.", "To keep files separate, create a new folder on the Folders page and pick it here.")
+      : tr("Chceš-li soubory oddělit, vyber nahoře novou složku.", "To keep files separate, pick a new folder above.")}</span>` : "";
+  };
+  $("#sDs").addEventListener("change", same); same();
   if (!x.name) {                                    // nové sdílení: název podle složky, dokud ho uživatel nepřepíše
     const auto = () => { if (!$("#sName").dataset.typed) $("#sName").value = $("#sDs").value.startsWith("new:") ? "" : $("#sDs").value.split("/").length > 1 ? $("#sDs").value.split("/").pop() : "";
       $(".s-newsnap", box).style.display = $("#sDs").value.startsWith("new:") ? "" : "none";   // jen u nové složky

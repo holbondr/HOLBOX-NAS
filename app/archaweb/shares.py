@@ -159,6 +159,15 @@ def api_dataset_create():
     need(NAME_RE.match(name), "název: písmena, čísla, _ . -")
     comp = d.get("compression", "lz4")
     need(comp in ("lz4", "zstd", "gzip", "off"), "neznámá komprese")
+    # nový dataset se připojí přes adresář stejného jména – soubory v něm by zmizely z očí (zůstaly by pod ním)
+    pd = next((x for x in datasets() if x["name"] == parent), {})
+    path = os.path.join(pd.get("mountpoint") or "", name)
+    if pd.get("mounted") and os.path.lexists(path) and not os.path.ismount(path):
+        try:
+            busy = not os.path.isdir(path) or os.path.islink(path) or bool(os.listdir(path))
+        except OSError:
+            busy = True                                 # nejde přečíst → raději odmítnout
+        need(not busy, f"uvnitř už je adresář nebo soubor „{name}“ – zvol jiný název")
     if d.get("encrypt"):
         pw = str(d.get("password") or "")
         need(len(pw) >= 8, "heslo k šifrované složce: aspoň 8 znaků")

@@ -2,6 +2,12 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.2 (23.12.2026)
+
+- Shared folders: when you pick a folder that another share already uses, Holbox warns you – both shares show the same files and different permissions do not keep them apart. It also tells you how to separate the files. Existing shares keep working unchanged.
+- Diagnostics attached to a message to the author also warn about several shares using the same folder.
+- New folder: Holbox refuses a name already used inside by a directory with files or by a file – the new folder would cover it and the files would not be visible.
+
 ## 1.72.1 (23.12.2026)
 
 - Diagnostics attached to a message to the author: new "Shared folders" section – path, access, quotas and options of each folder, a warning when a shared folder lies inside another shared folder (whoever sees the outer one also sees the inner one) and an overview of which folders each user really sees in Windows and over FTP/SFTP. User and group names are replaced here too (user-1, group-1…).
