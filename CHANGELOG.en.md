@@ -2,6 +2,18 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.4 (24.12.2026)
+
+- Shared folders: when a new share is rejected (name already exists, nobody has access, wrong NFS address), no empty folder is left on the disk.
+- NFS: Holbox refuses an invalid computer or network address. Until now it said "Share saved" but the share did not work.
+- Shared folders: a share nobody can access after a user or group was deleted is marked "nobody has access".
+- New folder: you can write to it from the File manager right away, even when it is not shared.
+- Double-clicking Save for a share or a group, or "Snapshot now", no longer ends with an error.
+- Overview: a locked copy of an encrypted folder in a local backup no longer asks to be unlocked – it is meant to stay locked.
+- Action history: shares limited to selected people now list groups too.
+- English: with a large number of snapshots, opening the Snapshots page no longer stops the translation of other pages.
+- Phone: buttons above lists no longer touch the card below them.
+
 ## 1.72.3 (23.12.2026)
 
 - Fix – a change of permissions on a shared folder now also applies immediately to computers that are currently connected (Windows and FTP/SFTP). When you remove a user's access, limit it to read-only or point the share to another folder, the old connection is closed. Until now it could keep using the original permissions and the original folder until it disconnected. Windows reconnects by itself, an FTP program may need to be reconnected manually. Other shares in Windows are not affected.

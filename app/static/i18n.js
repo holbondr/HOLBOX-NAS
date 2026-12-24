@@ -969,7 +969,7 @@ const I18N_EN = {
   "kořenový dataset poolu se maže smazáním poolu": "the pool root dataset is deleted by deleting the pool",
   "pro smazání napiš název složky": "type the folder name to delete it", "složka je sdílená – nejdřív zruš sdílení": "the folder is shared – remove the share first",
   "název sdílení: písmena, čísla, _ . -": "share name: letters, digits, _ . -", "zapni aspoň SMB nebo NFS": "enable at least SMB or NFS",
-  "NFS klienti např. 192.168.1.0/24": "NFS clients e.g. 192.168.1.0/24", "sdílení s tímto názvem už existuje": "a share with this name already exists",
+  "NFS klienti např. 192.168.1.0/24": "NFS clients e.g. 192.168.1.0/24", "sdílení s tímto názvem už existuje": "a share with this name already exists", "sdílení s tímto názvem už existuje (na velikosti písmen nezáleží)": "a share with this name already exists (letter case does not matter)",
   "heslo aspoň 6 znaků": "password must have at least 6 characters", "neznámý snapshot": "unknown snapshot",
   "počet ponechaných: hodinové 0–168, denní 0–365": "number to keep: hourly 0–168, daily 0–365", "neplatná cesta": "invalid path",
   "složka neexistuje": "folder does not exist", "Každá složka má vlastní místo, snapshoty a sdílení v síti": "Each folder has its own space, snapshots and network sharing", "nesdílená": "not shared", "vypnuté": "off", "Bez snapshotů nejde vrátit smazané nebo přepsané soubory": "Without snapshots deleted or overwritten files cannot be brought back", "Žádné složky – nejdřív vytvoř pool v Úložišti.": "No folders – create a pool in Storage first.", "Obnovit…": "Restore…", "Najít soubor ve snapshotech": "Find a file in snapshots", "Hlídač ransomwaru": "Ransomware guard", "hlídač – poplach": "guard – alarm", "Sdílet v síti": "Share on the network", "Složku uvidíš ve Windows, na Macu i v telefonu – přístup mají všichni uživatelé NASu (změníš v Sdílené složky nebo u uživatele).": "You will see the folder in Windows, on a Mac and on your phone – all NAS users have access (change it in Shared folders or at the user).", "Každou hodinu (24 posledních) a denně (30 dní) – smazané nebo přepsané soubory půjde vrátit.": "Every hour (last 24) and daily (30 days) – deleted or overwritten files can be brought back.", "nepoužívá se": "not used", "Výchozí účet bez hesla – připojuj se účty ostatních uživatelů": "Default account without a password – sign in with the other users' accounts", "Ke složkám se přihlašuješ jménem a heslem uživatele ze stránky ": "You sign in to the folders with the name and password of a user from the page ", "Pokračovat bez poolu": "Continue without a pool", "Bez nové složky": "No new folder", "Data zatím nemají zálohu mimo tento NAS – nastav zálohu na USB disk nebo jiný Holbox": "Your data has no backup outside this NAS yet – set up a backup to a USB disk or another Holbox", "např. Petr – počítač v pracovně": "e.g. Peter – study computer", "Do kterých složek uživatel smí, nastavíš přímo u něj (Upravit → Přístup ke sdíleným složkám), nebo u každé sdílené složky (Sdílené složky → Upravit) zvolíš ": "Which folders a user may open is set right at the user (Edit → Access to shared folders), or for each shared folder (Shared folders → Edit) choose ", "Cílový pool (disk se zálohou)": "Target pool (backup disk)", "Disk pro zálohy zatím není připravený. Zapoj USB disk a připrav ho tady – jednou, pak už jen zálohuje.": "No backup disk is prepared yet. Plug in a USB disk and prepare it here – once, then it just backs up.", "Má na sobě pool – připojit v Úložišti": "Has a pool on it – connect it in Storage", "Připravit pro zálohy…": "Prepare for backups…", "Žádný volný disk – zapoj USB disk a klikni": "No free disk – plug in a USB disk and click", "Znovu hledat": "Search again", "žádný jiný pool": "no other pool", "Připravit disk pro zálohy": "Prepare the disk for backups", "Na disku se vytvoří úložiště pro zálohy Holboxu (pool ": "A storage for Holbox backups is created on the disk (pool ", "). ": "). ", " Ve Windows ho pak neotevřeš – na to je záloha typu „Disk pro Windows“.": " You will not open it in Windows – for that use the “Disk for Windows” backup.", "Připravit disk": "Prepare the disk", "připravuji…": "preparing…", "Disk připraven pro zálohy": "Disk prepared for backups", "externí disk jen pro zálohy Holboxu": "an external disk just for Holbox backups", "Co dělat, když se něco pokazí ↗": "What to do when something goes wrong ↗", "Obnovit ze zálohy…": "Restore from backup…", "obnoveno ze zálohy": "restored from backup", "neznámý disk": "unknown disk", "tato verze v zálohách není (připojený disk se zálohou?)": "this version is not in the backups (is the backup disk connected?)", "obnova už běží": "a restore is already running", "v poolu není dost místa pro obnovenou kopii – původní disk zůstává do potvrzení, uvolni místo": "there is not enough space in the pool for the restored copy – free some space", "neznámý původní disk": "unknown original disk", "smazat jde jen odložené starší verze (…-pred-navratem-…)": "only set-aside older versions (…-pred-navratem-…) can be deleted", "Smazat tyto starší verze…": "Delete these older versions…", "heslo nesmí obsahovat konec řádku": "the password must not contain a line break", "tento snapshot je základ zálohy (navazuje na něj další záloha) – smaže ho zálohování samo": "this snapshot is the base of a backup (the next backup continues from it) – the backup removes it by itself", "Oznámení od autora Holboxu": "Message from the Holbox author", "Přečteno oznámení od autora Holboxu": "Message from the Holbox author read", "správa NASu k tomuto souboru nebo složce nemá přístup (omezená oprávnění)": "the NAS management has no access to this file or folder (restricted permissions)", "do této složky nemá správa NASu přístup (omezená oprávnění)": "the NAS management has no access to this folder (restricted permissions)", "soubor ve snapshotu neexistuje": "file does not exist in the snapshot",
@@ -2526,17 +2526,17 @@ function _guard(what) {                     // pojistka: zacyklení překladu �
 }
 const _done = new WeakMap();               // uzel → text, který jsme tam sami zapsali (bez smyček)
 function _apply(n) {
-  if (_guard(n.nodeValue) || _done.get(n) === n.nodeValue) return;
+  if (_done.get(n) === n.nodeValue) return;
   const v = tr(n.nodeValue);
-  if (v !== n.nodeValue) n.nodeValue = v;
+  if (v !== n.nodeValue) { if (_guard(n.nodeValue)) return; n.nodeValue = v; }   // pojistka počítá jen skutečné přepisy, ne velikost stránky
   _done.set(n, n.nodeValue);
 }
 const _doneAttr = new WeakMap();
 function _applyAttr(e, a) {
   const cur = e.getAttribute(a), d = _doneAttr.get(e) || {};
-  if (_guard(a + ": " + cur) || d[a] === cur) return;
+  if (d[a] === cur) return;
   const v = tr(cur);
-  if (v !== cur) e.setAttribute(a, v);
+  if (v !== cur) { if (_guard(a + ": " + cur)) return; e.setAttribute(a, v); }
   d[a] = e.getAttribute(a); _doneAttr.set(e, d);
 }
 function trNode(root) {
@@ -2558,7 +2558,7 @@ function trNode(root) {
 const _i18nObs = new MutationObserver(ms => {
   if (LANG !== "en") return;
   for (const m of ms) {
-    if (m.type === "childList") m.addedNodes.forEach(n => trNode(n.nodeType === 3 ? n.parentElement || n : n));
+    if (m.type === "childList") m.addedNodes.forEach(trNode);
     else if (m.type === "characterData") { const p = m.target.parentElement; if (p && !p.closest(NO_I18N)) _apply(m.target); }
     else if (m.type === "attributes" && (m.attributeName === "title" || m.attributeName === "placeholder")) {
       if (!m.target.closest(NO_I18N)) _applyAttr(m.target, m.attributeName);

@@ -73,6 +73,7 @@ h2 { font-size: 16px; margin: 0 0 12px; }
 .big-num { font-size: 30px; font-weight: 700; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .spacer { flex: 1; }
+@media (max-width: 860px) { main > .row:has(h1) { margin-bottom: 14px; } }
 
 /* buttons & forms */
 .btn { border: 1px solid var(--line); background: var(--panel2); color: var(--text); padding: 8px 14px; border-radius: 10px; cursor: pointer; font: inherit; }

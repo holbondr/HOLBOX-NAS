@@ -2,6 +2,10 @@
 
 Nové položky přidávat sem, vydat až na „vydej“.
 
+# Vydáno v 1.72.4 (24. 12. 2026) – nálezy z uživatelského testu
+- Podrobnosti ZAZNAM_2026-12-24_uzivatelsky_test_1.72.3.md, text v CHANGELOG. ESXi vynecháno (změny se netýkají HW, disků ani startu).
+- Nevyřešeno (jen pomalost): stránka Aplikace se s běžícím Immichem načítá asi 3 s (dotaz na Docker uvnitř VM).
+
 # Vydáno v 1.72.2 (23. 12. 2026)
 
 ## 1. Dvě sdílení na stejnou složku – upozornit (23. 12., dotaz zákazníka) – HOTOVO

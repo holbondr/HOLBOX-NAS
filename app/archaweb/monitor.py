@@ -337,6 +337,7 @@ def overview_summary():
         inst = cand = None
     k = load_json(KERNEL_STATE, None) or {}
     tg = tg_conf()
+    broots = backup_roots()
     return {
         "backup": {"jobs": len(runs), "running": sum(bool(r.get("running")) for r in runs),
                    "failed": [r["name"] for r in done if r.get("result") == "fail"],
@@ -356,7 +357,8 @@ def overview_summary():
         "enc_locked": [l.split("\t")[0] for l in run("zfs", "list", "-H", "-o", "name,encryptionroot,keystatus", "-t", "filesystem",
                                                       check=False).splitlines()
                        if l.count("\t") == 2 and l.split("\t")[0] == l.split("\t")[1] and l.split("\t")[2] == "unavailable"
-                       and not re.search(r"/(?:archa|holbox)-zalohy/", l.split("\t")[0] + "/")],
+                       and not re.search(r"/(?:archa|holbox)-zalohy/", l.split("\t")[0] + "/")
+                       and not backup_of(l.split("\t")[0], broots)],        # kopie v místní záloze je zamčená záměrně
     }
 
 

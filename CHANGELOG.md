@@ -2,6 +2,18 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.4 (24.12.2026)
+
+- Sdílené složky: když nové sdílení neprojde (název už existuje, nikdo nemá přístup, špatná adresa NFS), nezůstane po něm na disku prázdná složka.
+- NFS: neplatnou adresu počítače nebo sítě Holbox odmítne. Dosud napsal „Sdílení uloženo“, ale sdílení nefungovalo.
+- Sdílené složky: sdílení, ke kterému po smazání uživatele nebo skupiny nikdo nemá přístup, má štítek „nikdo nemá přístup“.
+- Nová složka: jde do ní hned zapisovat ze Správce souborů, i když není sdílená.
+- Dvojklik na Uložit u sdílení a skupiny nebo na „Snapshot teď“ už neskončí chybou.
+- Přehled: zamčená kopie šifrované složky v místní záloze už nevyvolá výzvu k odemčení – zamčená má být.
+- Historie akcí: u sdílení jen pro vybrané se zapíšou i skupiny.
+- Angličtina: při velkém počtu snapshotů už po otevření stránky Snapshoty nepřestane fungovat překlad ostatních stránek.
+- Telefon: tlačítka nad seznamy se už nedotýkají karty pod nimi.
+
 ## 1.72.3 (23.12.2026)
 
 - Oprava – změna práv ke sdílené složce platí hned i pro počítače, které jsou zrovna připojené (Windows i FTP/SFTP). Když uživateli přístup odebereš, omezíš na čtení nebo sdílení nasměruješ na jinou složku, staré spojení se ukončí. Dosud mohlo až do odpojení používat původní práva a původní složku. Windows se připojí znovu samy, program pro FTP může být potřeba připojit ručně. Ostatních sdílení ve Windows se to netýká.

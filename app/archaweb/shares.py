@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Ondrej Holba
 """Holbox NAS – web: složky, sdílení, koš, snapshoty, prohlížeč souborů."""
+import ipaddress
 import json
 import os
 import re
@@ -177,6 +178,10 @@ def api_dataset_create():
         run("zfs", "create", "-o", f"compression={comp}", "-o", f"quota={quota_arg(d.get('quota'))}",
             "-o", "snapdir=visible", f"{parent}/{name}")
     new = f"{parent}/{name}"
+    try:                                            # ať do nové složky jde zapisovat ze Správce souborů i bez sdílení
+        priv("share_perms", dataset=new)
+    except CmdError:
+        pass                                        # nepřipojená složka – práva nastaví sdílení
     if any(new.startswith(sh_["dataset"] + "/") for sh_ in load_json(SHARES, []) if isinstance(sh_, dict) and sh_.get("dataset")):
         apply_shares()                              # podsložka sdílení: práva pro zápis přes síť + koš (odkazy)
     return jsonify({"ok": True})
@@ -369,6 +374,17 @@ def tm_gb(v):
     return n
 
 
+def check_nfs_clients(c):
+    """Adresa, síť, * nebo název počítače. Neplatnou adresu exportfs přeskočí a sdílení by tiše nefungovalo."""
+    msg = "NFS klienti např. 192.168.1.0/24"
+    need(re.fullmatch(r"[0-9./*a-zA-Z-]+", c), msg)
+    if c != "*" and ("/" in c or re.fullmatch(r"[0-9.*]+", c)):
+        try:
+            ipaddress.IPv4Network(c, strict=False)
+        except ValueError:
+            need(False, msg)
+
+
 @app.post("/api/shares")
 @login_required
 def api_share_save():
@@ -379,7 +395,10 @@ def api_share_save():
     check_dataset(d.get("dataset", ""))
     need(d.get("smb") or d.get("nfs"), "zapni aspoň SMB nebo NFS")
     clients = (d.get("nfs_clients") or lan_subnet()).strip()
-    need(re.match(r"^[0-9./*a-zA-Z-]+$", clients), "NFS klienti např. 192.168.1.0/24")
+    if d.get("nfs"):
+        check_nfs_clients(clients)
+    elif not re.fullmatch(r"[0-9./*a-zA-Z-]+", clients):
+        clients = lan_subnet()
     comment = re.sub(r"[\r\n\[\]]", "", d.get("comment", ""))[:80]
     shares = [s for s in load_json(SHARES, []) if s["name"] != d.get("orig", name)]
     # Samba nerozlišuje velikost písmen – „Data“ a „data“ by se slily do jednoho sdílení
@@ -408,6 +427,14 @@ def api_share_save():
     priv("share_perms", dataset=d["dataset"])
     save_json(SHARES, sorted(shares, key=lambda s: s["name"].lower()))
     apply_shares()
+    return jsonify({"ok": True})
+
+
+@app.post("/api/shares/check-nfs")
+@login_required
+def api_share_check_nfs():
+    """Ověření adresy dřív, než okno sdílení založí novou složku."""
+    check_nfs_clients(str((request.get_json() or {}).get("nfs_clients") or lan_subnet()).strip())
     return jsonify({"ok": True})
 
 
@@ -465,7 +492,12 @@ def api_snapshot_create():
     _TTL.pop("protection", None)
     ds = (request.get_json() or {}).get("dataset", "")
     check_dataset(ds)
-    run("zfs", "snapshot", f"{ds}@rucni_{datetime.now().strftime(SNAP_FMT)}")
+    name = f"{ds}@rucni_{datetime.now().strftime(SNAP_FMT)}"
+    try:
+        run("zfs", "snapshot", name)
+    except CmdError as e:
+        if "already exists" not in str(e):          # dvojklik: snapshot z téže vteřiny už je
+            raise
     return jsonify({"ok": True})
 
 

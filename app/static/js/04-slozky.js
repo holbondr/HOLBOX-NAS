@@ -269,6 +269,7 @@ pages.shares = async () => {
       <td><span class="shf" title="${esc(x.path)}">${ic("folder", "sm")}<span data-noi18n>${(r => r.length ? esc(r.join(" › ")) : `<i>${tr("celý pool", "whole pool")}</i>`)(String(x.dataset || x.path.replace(/^\//, "")).split("/").slice(1))}</span></span></td>
       <td>${x.locked ? `<span class="badge warn" title="Šifrovaná složka je zamčená – sdílení funguje až po odemčení na stránce Složky">${ic("lock","sm")}<span>zamčeno</span></span> ` : ""}${x.smb ? "<span class='badge info'>SMB</span> " : ""}${x.nfs ? "<span class='badge info'>NFS</span>" : ""}${x.smb && x.timemachine ? ` <span class="badge info" title="Mac sem zálohuje přes Time Machine">Time Machine</span>` : ""}${x.dlna ? ` <span class="badge info" data-noi18n title="${tr("Televize a přehrávače v síti vidí tuto složku (DLNA)", "TVs and players in the network see this folder (DLNA)")}">${tr("TV (DLNA)", "TV (DLNA)")}</span>` : ""}${x.smb && x.trash ? ` <a class="badge" href="#trash" data-audit-link title="Koš je zapnutý – smazané soubory jdou obnovit">${ic("trash","sm")}<span>koš</span></a>` : ""}${x.smb && x.audit ? ` <a class="badge" href="#logs" data-audit-link title="Protokol změn je zapnutý – zobrazit v Logách systému">${ic("log","sm")}<span>protokol</span></a>` : ""}</td>
       <td>${x.readonly ? "<span class='badge'>jen čtení</span> " : "<span class='badge ok'>čtení i zápis</span> "}${!x.smb ? "" : x.guest ? "<span class='badge warn'>veřejné</span>"
+        : x.access && x.access.mode === "custom" && ![x.access.users, x.access.groups, x.access.ad].some(a => Object.keys(a || {}).length) ? `<span class="badge warn" data-noi18n title="${tr("Uživatel nebo skupina s přístupem už neexistuje – vyber nové přes Upravit", "The user or group with access no longer exists – choose new ones in Edit")}">${tr("nikdo nemá přístup", "nobody has access")}</span>`
         : x.access && x.access.mode === "custom" ? `<div class="acc-who">${[...Object.entries(x.access.groups || {}).map(([g, a]) => `<span class="acc-c grp" title="${LANG === "en" ? "group" : "skupina"}">${ic("users","sm")}<span data-noi18n>${esc(g)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.ad || {}).map(([k, a]) => `<span class="acc-c ${k.startsWith("@") ? "grp" : "usr"} dom" title="${k.startsWith("@") ? tr("skupina z domény", "domain group") : tr("uživatel z domény", "domain user")}">${ic(k.startsWith("@") ? "users" : "user", "sm")}<span data-noi18n>${esc(k.replace(/^@/, ""))}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`),
             ...Object.entries(x.access.users).sort((a, b) => (b[0] === s.smb_user) - (a[0] === s.smb_user)).map(([u, a]) => `<span class="acc-c ${u === s.smb_user ? "main" : "usr"}" title="${u === s.smb_user ? (LANG === "en" ? "main NAS account" : "hlavní účet NASu") : (LANG === "en" ? "user" : "uživatel")}">${ic("user","sm")}<span data-noi18n>${esc(u)}</span> <i>${a === "rw" && !x.readonly ? "zápis" : "čtení"}</i></span>`)].join("")}</div>`
@@ -464,6 +465,7 @@ function shareDialog(ds, x, users, groups, shares, adDom) {
         } catch (e) { sug.innerHTML = `<div class="err">${esc(e.message)}</div>`; } }, 250); };
   }
   $("#sOk").onclick = async () => {
+    const okB = $("#sOk"); okB.disabled = true;       // dvojklik by složku zakládal podruhé
     const access = { mode: $("input[name=sAcc]:checked", box).value, users: {}, groups: {}, ad: {} };
     $$("[data-adacc]", box).forEach(sel => { if (sel.value) access.ad[sel.dataset.adacc] = sel.value; });
     $$("[data-acc]", box).forEach(sel => { if (sel.value) access.users[sel.dataset.acc] = sel.value; });
@@ -476,6 +478,9 @@ function shareDialog(ds, x, users, groups, shares, adDom) {
         // zjevné chyby sdílení ohlásit dřív, než složka vznikne (jinak by další Uložit hlásilo „složka už existuje“)
         if (["homes", "global", "printers", "print$", "ipc$"].includes(nm.toLowerCase())) throw new Error(LANG === "en" ? "This name is reserved – choose another one" : "Tento název je vyhrazený – zvol jiný");
         if (!$("#sSmb").checked && !$("#sNfs").checked) throw new Error(LANG === "en" ? "Turn on SMB or NFS" : "Zapni SMB nebo NFS");
+        if ((shares || []).some(y => y.name.toLowerCase() === nm.toLowerCase())) throw new Error("sdílení s tímto názvem už existuje (na velikosti písmen nezáleží)");
+        if (access.mode === "custom" && !$("#sGuest").checked && ![access.users, access.groups, access.ad].some(a => Object.keys(a).length)) throw new Error("vyber aspoň jednoho uživatele nebo skupinu s přístupem");
+        if ($("#sNfs").checked) await api("/api/shares/check-nfs", { method: "POST", body: { nfs_clients: $("#sClients").value } });
         await api("/api/datasets", { method: "POST", body: { parent, name: nm } });
         dsv = parent + "/" + nm;
         if ($("#sSnap").checked) await api("/api/snapshots/policy", { method: "POST", body: { dataset: dsv, hourly: 24, daily: 30 } }).catch(() => { });
@@ -485,7 +490,7 @@ function shareDialog(ds, x, users, groups, shares, adDom) {
       }
       await api("/api/shares", { method: "POST", body: { orig: x.name || undefined, name: $("#sName").value.trim(), dataset: dsv, comment: $("#sComment").value, smb: $("#sSmb").checked, nfs: $("#sNfs").checked, readonly: $("#sRo").checked, guest: $("#sGuest").checked, audit: $("#sAudit").checked, trash: $("#sTrash").checked, timemachine: $("#sSmb").checked && $("#sTm").checked, tm_max: $("#sTmMax").value, dlna: $("#sDlna").checked, nfs_clients: $("#sClients").value, access } });
       closeModal(); toast("Sdílení uloženo"); render();
-    } catch (e) { $("#sErr").textContent = e.message; }
+    } catch (e) { $("#sErr").textContent = e.message; okB.disabled = false; }
   };
 }
 

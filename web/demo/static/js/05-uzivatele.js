@@ -115,9 +115,10 @@ function groupDialog(g, d) {
   $("#gName").focus();
   $("#gOk").onclick = async () => {
     const members = $$("[data-gm]", box).filter(c => c.checked).map(c => c.dataset.gm);
+    $("#gOk").disabled = true;
     try { await api("/api/groups", { method: "POST", body: { orig: g ? g.name : undefined, name: $("#gName").value, desc: $("#gDesc").value, members } });
       closeModal(); toast(g ? "Skupina uložena" : "Skupina vytvořena"); render(); }
-    catch (e) { $("#gErr").textContent = e.message; }
+    catch (e) { $("#gErr").textContent = e.message; $("#gOk").disabled = false; }
   };
 }
 

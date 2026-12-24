@@ -91,7 +91,7 @@ AUDIT_TEXT = {
     "api_dataset_edit": lambda d, kw: f"Upravena složka {d.get('name', '')}",
     "api_dataset_delete": lambda d, kw: f"SMAZÁNA složka {d.get('name', '')}",
     "api_share_save": lambda d, kw: f"Uloženo sdílení {d.get('name', '')} → {d.get('dataset', '')}" + (
-        " (veřejné)" if d.get("guest") else " (jen vybraní: " + ", ".join(f"{u} {a}" for u, a in ((d.get("access") or {}).get("users") or {}).items()) + ")"
+        " (veřejné)" if d.get("guest") else " (jen vybraní: " + ", ".join(f"{u} {a}" for k in ("groups", "ad", "users") for u, a in ((d.get("access") or {}).get(k) or {}).items()) + ")"
         if (d.get("access") or {}).get("mode") == "custom" else " (všichni uživatelé)") + (" jen čtení" if d.get("readonly") else "")
         + (" + Time Machine" if d.get("timemachine") and d.get("smb") else "")
         + (" + protokol změn" if d.get("audit") and d.get("smb") and not d.get("timemachine") else "")
