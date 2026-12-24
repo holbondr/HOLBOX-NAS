@@ -73,7 +73,7 @@ pages.backup = async quiet => {
   if (pr) pairWire(pr, b);
   $("#bkKeyGen")?.addEventListener("click", () => act(() => api("/api/backup/key", { method: "POST", body: {} }), "Klíč vytvořen"));
   $("#bkCopy")?.addEventListener("click", () => { $("#bkKey").select(); navigator.clipboard?.writeText($("#bkKey").value).catch(() => document.execCommand("copy")); toast("Klíč zkopírován"); });
-  $$("[data-bk-run]").forEach(x => x.onclick = () => act(() => api(`/api/backup/${x.dataset.bkRun}/run`, { method: "POST", body: {} }), "Záloha spuštěna"));
+  $$("[data-bk-run]").forEach(x => x.onclick = () => { x.disabled = true; act(() => api(`/api/backup/${x.dataset.bkRun}/run`, { method: "POST", body: {} }), "Záloha spuštěna").finally(() => x.disabled = false); });
   $$("[data-bk-edit]").forEach(x => x.onclick = () => { const j = b.jobs.find(j => j.id === x.dataset.bkEdit); j.type === "b2" ? cloudDialog(b, j) : backupDialog(b, j); });
   $$("[data-bk-browse]").forEach(x => x.onclick = () => pairBrowseDialog("", b.jobs.find(j => j.id === x.dataset.bkBrowse)));
   $$("[data-bk-del]").forEach(x => x.onclick = () => { const j = b.jobs.find(j => j.id === x.dataset.bkDel);
@@ -497,10 +497,12 @@ function backupDialog(b, j, pairHost, adv) {
     catch (e) { $("#bTestRes").textContent = "✖ " + e.message; }
   };
   $("#bOk").onclick = async () => {
+    const btn = $("#bOk"); if (btn.disabled) return;
+    btn.disabled = true; $("#bErr").textContent = "";                // jedno kliknutí = jedna záloha
     try { const r = await api("/api/backup", { method: "POST", body: body() });
       if (firstRun && r.id) { await api(`/api/backup/${r.id}/run`, { method: "POST", body: {} }).catch(() => { }); toast("Záloha uložena a spuštěna"); } else toast("Záloha uložena");
       closeModal(); render(); }
-    catch (e) { $("#bErr").textContent = e.message; }
+    catch (e) { $("#bErr").textContent = e.message; btn.disabled = false; }
   };
 }
 const HELP_BACKUP = `<details class="card block help"><summary><h2 style="display:inline">Jak na zálohy</h2></summary><div class="help-grid">
@@ -779,7 +781,7 @@ pages.obnova = async () => {
       $("#obRb").onclick = () => { const n = $("#obSn").value; confirmBox(tr("Vrátit složku do stavu snapshotu", "Roll the folder back to this snapshot"),
         tr(`Celá složka <b>${esc(DL(n.split("@")[0]))}</b> se vrátí do stavu <b>${esc($("#obSn").selectedOptions[0].textContent)}</b>. Všechny pozdější změny a <b>novější snapshoty se smažou</b>.`,
           `The whole folder <b>${esc(DL(n.split("@")[0]))}</b> goes back to <b>${esc($("#obSn").selectedOptions[0].textContent)}</b>. All later changes and <b>newer snapshots are deleted</b>.`),
-        tr("Vrátit", "Roll back"), () => api("/api/snapshots/rollback", { method: "POST", body: { name: n } })); };
+        tr("Vrátit", "Roll back"), async () => { await api("/api/snapshots/rollback", { method: "POST", body: { name: n } }); toast("Složka vrácena do stavu snapshotu"); }); };
     } else if (k === "disk") {
       body.innerHTML = `<h2>${tr("Obnovit disk ze zálohy", "Restore a disk from a backup")}</h2><p class="muted">⏳</p>`;
       const [a, i] = await Promise.all([api("/api/apps").catch(() => ({})), api("/api/iscsi").catch(() => ({}))]);

@@ -2,6 +2,17 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.5 (24.12.2026)
+
+- A disk that was pulled out and put back: there is a "Bring online" button right at the disk, and bringing it back no longer ends with an error about unreadable capacity.
+- Spare disk: when it takes over for a failed disk, Holbox says so. Once the original disk is back it offers "Return to standby", so the spare is ready for the next failure.
+- New pool: the layout follows the recommendation when you add another disk. Until now it could stay unprotected even though a protected layout was recommended.
+- New pool: names reserved by ZFS (mirror, raidz, spare, log…) are refused with a clear message.
+- Shared folders: a share on a disconnected pool is marked "unavailable – pool not connected".
+- Backups: when the target runs out of space, Holbox says so clearly. Double-clicking "Run now" or saving a backup no longer causes trouble.
+- Deleting and disconnecting a pool, wiping a disk and rolling a folder back to a snapshot are confirmed by a short message.
+- English: missing translations in Storage added.
+
 ## 1.72.4 (24.12.2026)
 
 - Shared folders: when a new share is rejected (name already exists, nobody has access, wrong NFS address), no empty folder is left on the disk.

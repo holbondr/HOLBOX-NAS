@@ -39,6 +39,12 @@ SYSTEM_POOL_NAMES = ("rpool", "bpool")
 # pool se připojuje do /<název> – nesmí překrýt systémovou složku (pool „etc“ → /etc patří uživateli nas)
 RESERVED_POOL_NAMES = ("bin", "boot", "dev", "etc", "home", "lib", "lib32", "lib64", "libx32", "lost+found", "media", "mnt",
                        "opt", "proc", "root", "run", "sbin", "srv", "sys", "tmp", "usr", "var", "snap", "archa-bpool", "archa-rpool")
+ZFS_NAMES_RE = re.compile(r"^(mirror|raidz|draid|spare|log\Z|c\d)")      # slova, která si ZFS nechává pro sebe
+
+
+def need_pool_name_free(name):
+    need(name.lower() not in RESERVED_POOL_NAMES, f"název {name} patří systémové složce /{name} – zvol jiný")
+    need(not ZFS_NAMES_RE.match(name), f"název {name} si ZFS nechává pro sebe – zvol jiný")
 
 
 def system_pools():
@@ -524,6 +530,8 @@ def parse_status(txt):
             node = {"name": cols[0], "state": cols[1] if len(cols) > 1 else "",
                     "read": cols[2] if len(cols) > 2 else "", "write": cols[3] if len(cols) > 3 else "",
                     "cksum": cols[4] if len(cols) > 4 else "", "note": " ".join(cols[5:]), "children": []}
+            if node["state"] == "INUSE":            # zapojený náhradní disk nemá počítadla chyb, jen poznámku „currently in use“
+                node.update(read="", write="", cksum="", note="")
             level = (indent - base_indent) // 2
             if cols[0] in ("spares", "logs", "cache", "special", "dedup"):
                 node["group"] = True
@@ -709,6 +717,17 @@ def PL_name(name):
     return pool_labels([name]).get(name, name)
 
 
+def spare_done(st, dev):
+    """Zapojený náhradní disk už není potřeba: disk, za který zaskočil, je zpět a v pořádku. ZFS ho sám neuvolní."""
+    if st.get("scan_kind") == "resilver":
+        return False
+    for v in st["vdevs"]:
+        for g in v["children"]:
+            if g["name"].startswith("spare-") and any(c.get("dev") == dev for c in g["children"]):
+                return any(c["state"] == "ONLINE" for c in g["children"] if c.get("dev") != dev)
+    return False
+
+
 def removable(st):
     """Které disky jde z poolu odebrat a jak: spare/aux (náhradní, log, cache) = remove; ze zrcadla = detach
     (zůstane aspoň jeden zdravý); samostatný disk ve stripe = remove s přesunem dat (ne při RAIDZ v poolu).
@@ -719,8 +738,10 @@ def removable(st):
     for v in st["vdevs"]:
         if v.get("group"):
             for c in v["children"]:
-                if c.get("dev"):
+                if c.get("dev") and c.get("state") != "INUSE":      # zapojený náhradní disk ZFS odebrat nedovolí
                     out[c["dev"]] = {"kind": "spare" if v["name"] == "spares" else "aux", "path": c["name"]}
+                elif c.get("dev") and spare_done(st, c["dev"]):
+                    out[c["dev"]] = {"kind": "release", "path": c["name"]}
         elif v.get("dev"):
             if len(tops) >= 2 and not has_raidz:
                 out[v["dev"]] = {"kind": "remove", "path": v["name"]}
@@ -767,7 +788,11 @@ def api_disk_action(name):
     if act == "offline":
         run("zpool", "offline", name, vdev_path)
     elif act == "online":
-        run("zpool", "online", name, vdev_path)
+        # s autoexpand=on ZFS odmítne cestu k oddílu („cannot relabel … unable to read disk capacity“) – chce celý disk;
+        # když je v poolu opravdu jen oddíl (cizí pool), celý disk nezná a použije se původní cesta
+        whole = re.sub(r"(/by-[^/]+/.+)-part\d+$", r"\1", vdev_path)
+        if whole == vdev_path or sh(["zpool", "online", name, whole])[0] != 0:
+            run("zpool", "online", name, vdev_path)
     elif act == "remove":
         st_rm = removable(st).get(dev)
         need(st_rm, "tento disk z poolu odebrat nejde (je v RAIDZ, nebo je to poslední disk poolu) – jde jen vyměnit")
@@ -780,6 +805,11 @@ def api_disk_action(name):
             free_rest = sum(sz - al for sz, al in others)
             need(me[1] <= free_rest * 0.9, f"data z disku ({me[1] / 1e9:.1f} GB) se na ostatní disky nevejdou – nejdřív uvolni místo")
             run("zpool", "remove", name, st_rm["path"])
+        elif st_rm["kind"] == "release":              # náhradní disk zpět do zálohy
+            run("zpool", "detach", name, st_rm["path"])
+            notify("info", f"{PL_name(name)}: náhradní disk {disk_tag(dev)} vrácen do zálohy")
+            trim_refresh()
+            return jsonify({"ok": True})
         elif st_rm["kind"] == "detach":
             run("zpool", "detach", name, st_rm["path"])
         else:
@@ -969,7 +999,7 @@ def api_pool_create():
     d = request.get_json() or {}
     name, layout, devs = d.get("name", ""), d.get("layout", ""), list(d.get("disks") or [])
     spare = bool(d.get("spare"))
-    need(name.lower() not in RESERVED_POOL_NAMES, f"název {name} patří systémové složce /{name} – zvol jiný")
+    need_pool_name_free(name)
     need(NAME_RE.match(name) and name not in [p["name"] for p in pools()] and name not in SYSTEM_POOL_NAMES,
          "neplatný nebo obsazený název poolu (rpool a bpool patří systému)")
     minimum = {"stripe": 1, "mirror": 2, "mirrors": 4, "raidz1": 3, "raidz2": 4, "raidz3": 5}

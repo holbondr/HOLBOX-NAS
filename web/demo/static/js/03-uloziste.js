@@ -83,16 +83,16 @@ pages.storage = async quiet => {
     const isDisk = !!n.dev;
     const disk = isDisk ? s.disks.find(d => d.path === n.dev) : null;
     const dpos = disk ? disk.pos : n.pos;
-    const label = isDisk ? `${esc(disk?.serial || n.dev)} <span class="muted">(${esc(n.dev.replace("/dev/", ""))})</span>${dpos ? ` <span class="badge" data-noi18n title="${LANG === "en" ? "Bay position" : "Pozice ve skříni"}">${esc(dpos)}</span>` : ""}` : `<b>${esc(n.name)}</b>`;
+    const label = isDisk ? `${esc(disk?.serial || n.serial || n.dev)} ${disk || !n.serial ? `<span class="muted">(${esc(n.dev.replace("/dev/", ""))})</span>` : ""}${dpos ? ` <span class="badge" data-noi18n title="${LANG === "en" ? "Bay position" : "Pozice ve skříni"}">${esc(dpos)}</span>` : ""}` : `<b>${esc(n.name)}</b>`;
     let actions = "";
     if (isDisk && !n.group && !inSpares) {
-      actions += n.state === "OFFLINE"
+      actions += n.state === "OFFLINE" || (disk && n.state === "REMOVED")       // vytažený a znovu zasunutý disk
         ? `<button class="btn sm" data-disk="online" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}">Zpět online</button>`
         : !TEST_TOOLS ? "" : `<button class="btn sm" data-disk="offline" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" title="Simulace poruchy – pool pojede degradovaně">Přepnout offline (simulace poruchy)</button>`;
       actions += `<button class="btn sm" data-disk="replace" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" data-pos="${esc(dpos || "")}" ${free.length ? "" : "disabled title='Žádný volný disk'"}>Vyměnit…</button>`;
     }
     const rm = isDisk && rmMap[n.dev];
-    if (rm) actions += `<button class="btn sm" data-disk="remove" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" data-kind="${rm.kind}" data-left="${rm.left || ""}">Odebrat…</button>`;
+    if (rm) actions += `<button class="btn sm" data-disk="remove" data-pool="${esc(pool)}" data-dev="${esc(n.dev)}" data-kind="${rm.kind}" data-left="${rm.left || ""}">${rm.kind === "release" ? "Vrátit do zálohy" : "Odebrat…"}</button>`;
     rows.push(`<tr><td><span class="tree-indent" style="width:${depth * 18}px"></span>${label}</td>
       <td>${n.state ? `<span class="badge ${healthClass(n.state)}">${esc(healthCz(n.state))}</span>` : ""}</td>
       <td class="num">${esc(n.read)}</td><td class="num">${esc(n.write)}</td><td class="num">${esc(n.cksum)}</td>
@@ -141,7 +141,7 @@ pages.storage = async quiet => {
       <span class="btemp" data-noi18n data-btemp="${esc(d.path)}" title="${tr("Teplota disku", "Disk temperature")}">${bayTemp(SMART[d.path])}</span>
       <span class="bwear" data-bwear="${esc(d.path)}">${bayWear(SMART[d.path])}</span>
       <span class="muted">${d.system ? `<span data-noi18n>${esc(HOST)}</span>` : d.pool ? (st === "AVAIL" ? "připraven" : st && st !== "ONLINE" ? `<b class="t-warn">${healthCz(st)}</b>` : "") : d.free ? "volný – rezerva" : impOf(d.path) ? "k importu" : "starý ZFS disk"}</span>
-      ${d.pool && devErr[d.path] && !["AVAIL", "INUSE"].includes(st) ? `<button class="btn sm primary bay-rep" data-disk="replace" data-pool="${esc(d.pool)}" data-dev="${esc(d.path)}" data-pos="${esc(d.pos || "")}" data-name="${esc([d.pos, d.serial].filter(Boolean).join(" · "))}">Vyměnit…</button>` : ""}
+      ${d.pool && st === "REMOVED" ? `<button class="btn sm primary bay-rep" data-disk="online" data-pool="${esc(d.pool)}" data-dev="${esc(d.path)}">Zpět online</button>` : d.pool && devErr[d.path] && !["AVAIL", "INUSE"].includes(st) ? `<button class="btn sm primary bay-rep" data-disk="replace" data-pool="${esc(d.pool)}" data-dev="${esc(d.path)}" data-pos="${esc(d.pos || "")}" data-name="${esc([d.pos, d.serial].filter(Boolean).join(" · "))}">Vyměnit…</button>` : ""}
       ${d.virtual ? "" : bayBtn(d.path)}</div>`;
   };
   // systémový disk: úzký pruh pod pooly (nepatří do žádného poolu) – malý šuplík + údaje v řadě, klik = zdraví disku (SMART)
@@ -181,6 +181,7 @@ pages.storage = async quiet => {
     const spareDevs = new Set(st.vdevs.filter(v => v.name === "spares").flatMap(v => v.children.map(c => c.dev).filter(Boolean)));
     // listy stromu; při probíhající výměně (replacing-N) se starý chybějící disk už nekreslí – jeho místo má nový
     const leafN = n => n.dev ? [n] : (n.children || []).flatMap(leafN).filter(x => !(/^replacing-/.test(n.name) && x.gone));
+    const rel = Object.keys(st.removable || {}).find(k => st.removable[k].kind === "release");      // náhradní disk, který už nemusí zaskakovat
     const ghosts = [];                                    // chybějící / vadné disky poolu → upozornění nahoře v rámečku
     const itemsOf = nodes => nodes.map(nd => { const d = s.disks.find(x => x.path === nd.dev);
       return d ? { d, o: oIdx(d.key, ord(d)) } : nd.gone ? { g: nd, o: oIdx(nd.key, 999) } : null; }).filter(Boolean).sort((a, b) => a.o - b.o);
@@ -190,13 +191,17 @@ pages.storage = async quiet => {
       const kids = itemsOf(nodes);
       const tol = tolOf(v), spare = v.name === "spares";
       return `<div class="vgroup ${spare ? "spare" : ""}"><div class="vg-title"><b>${esc(groupName(v.name))}</b>
-        <span class="muted">${spare ? "zapojí se při poruše" : tol != null ? `${kids.length} disky · přežije výpadek ${tol}` : esc(v.name)}</span>
+        <span class="muted">${spare ? (v.children.length && v.children.every(c => c.state === "INUSE") ? rel ? "zapojený" : "zastupuje chybějící disk" : "zapojí se při poruše") : tol != null ? `${kids.length} disky · přežije výpadek ${tol}` : esc(v.name)}</span>
         ${v.state && !spare ? `<span class="badge ${healthClass(v.state)}">${healthCz(v.state)}</span>` : ""}</div>
         <div class="bays">${kids.map(bayOf).join("")}</div></div>`;
     }).join("");
     const sHtml = singles.length ? `<div class="vgroup"><div class="vg-title"><b>Stripe</b><span class="muted">bez ochrany – výpadek disku = ztráta dat</span></div>
       <div class="bays">${itemsOf(singles).map(bayOf).join("")}</div></div>` : "";
     const D = pd[st.name] || {}, n = esc(st.name);
+    // všechny chybějící disky zastupuje náhradní disk, který už má dopočítaná data
+    const sg = st.vdevs.flatMap(v => (v.children || []).filter(c => /^spare-/.test(c.name)));
+    const spareOk = sg.length > 0 && st.scan_kind !== "resilver" && sg.every(g => g.children.some(c => c.state === "ONLINE"))
+      && st.vdevs.every(v => v.group || (v.dev ? v.state === "ONLINE" : (v.children || []).every(c => c.state === "ONLINE" || /^spare-/.test(c.name))));
     return `<div class="bgroup pbox${D.prob ? " prob" : ""}" style="--pc:${POOLC[pi % POOLC.length]}">
       <div class="bg-title"><span class="pc-dot"></span><b>${esc(PL(st.name))}</b><button class="btn sm ghost pren" data-label="${n}" title="Přejmenovat">✎</button>
         ${layoutBadge(p)}<span class="badge ${healthClass(st.state)}">${healthCz(st.state)}</span><span class="spacer"></span>
@@ -209,6 +214,7 @@ pages.storage = async quiet => {
           <button class="btn sm danger" data-pact="destroy" data-pool="${n}">Smazat pool</button></div></details></span></div>
       ${ghosts.length ? `<div class="notice bad pdisk">${ghosts.map(g => `⚠ ${g.state === "FAULTED" ? "Vadný disk" : "Chybí disk"} <b data-noi18n>${esc([g.pos, g.serial].filter(Boolean).join(" · ") || g.dev)}</b>`).join("<br>")}<br><span class="muted">Zapoj nový disk (stejně velký nebo větší) a v šuplíku chybějícího disku klikni na <b>Vyměnit…</b> – měň vždy jen jeden disk najednou.</span></div>` : ""}
       ${D.notice || ""}
+      ${rel ? `<div class="notice info"><span data-noi18n>${tr("Původní disk je zpět a v pořádku. Náhradní disk už není potřeba – vrať ho do zálohy, ať je připravený pro příští poruchu.", "The original disk is back and healthy. The spare is no longer needed – return it to standby so it is ready for the next failure.")}</span> <button class="btn sm primary" data-disk="remove" data-kind="release" data-pool="${n}" data-dev="${esc(rel)}">Vrátit do zálohy</button></div>` : spareOk ? `<div class="notice info" data-noi18n>${tr("Náhradní disk <b>už zaskočil</b> a data jsou znovu chráněná. Chybějící disk vyměň (Vyměnit…) – náhradní se pak sám vrátí do zálohy.", "The spare disk <b>has already taken over</b> and your data is protected again. Replace the missing disk (Replace…) – the spare then goes back to standby.")}</div>` : ""}
       ${p.expandsize > 0 ? `<div class="notice info" data-noi18n>${tr(`Disky mají <b>${bytes(p.expandsize)}</b> místa, které pool zatím nevyužívá (po výměně za větší disky).`, `The disks have <b>${bytes(p.expandsize)}</b> of space the pool does not use yet (after replacing them with larger ones).`)} <button class="btn sm primary" data-pact="growuse" data-pool="${n}">${tr("Využít teď", "Use it now")}</button></div>` : ""}
       <div class="bg-cap">${pctBar(cap(p).pct)}<span class="muted">${bytes(cap(p).used)} z ${bytes(cap(p).total)} využitelných (${cap(p).pct} %)</span></div>
       ${D.progress || ""}
@@ -333,13 +339,13 @@ pages.storage = async quiet => {
       async v => { for (const dev of devs) await api("/api/disk/wipe", { method: "POST", body: { dev, confirm: v } }); }, ip.name); });
   $$("[data-wipe]").forEach(b => b.onclick = () => { const ip = impOf(b.dataset.wipe);
     ip ? confirmBox("Vymazat disk " + b.dataset.wipe, `Disk patří k poolu <b>${esc(ip.name)}</b>, který jde <b>importovat i s daty</b>. Smazáním o data z tohoto disku přijdeš (a pool může přestat jít importovat). Opravdu?`, "Vymazat",
-        v => api("/api/disk/wipe", { method: "POST", body: { dev: b.dataset.wipe, confirm: v } }), ip.name)
+        async v => { await api("/api/disk/wipe", { method: "POST", body: { dev: b.dataset.wipe, confirm: v } }); toast("Disk vymazán – je volný"); }, ip.name)
       : confirmBox("Vymazat disk " + b.dataset.wipe,
     "Smaže z disku starý ZFS štítek (data ze starého poolu). Disk pak bude <b>volný</b> pro nový pool nebo jako náhrada.", "Vymazat",
-    () => api("/api/disk/wipe", { method: "POST", body: { dev: b.dataset.wipe } })); });
+    async () => { await api("/api/disk/wipe", { method: "POST", body: { dev: b.dataset.wipe } }); toast("Disk vymazán – je volný"); }); });
   $$("[data-wipe-any]").forEach(b => b.onclick = () => { const dev = b.dataset.wipeAny, d = s.disks.find(x => x.path === dev);
     confirmBox("Vymazat disk " + dev, `Na disku jsou oddíly (<b>${esc(d.fstypes.join(", "))}</b>) – např. z Windows nebo jiného systému. Smazáním <b>přijdeš o všechna data</b> na tomto disku (${esc(d.model || "")} ${esc(d.serial || "")}, ${bytes(d.size)}). Disk pak bude volný pro nový pool.`, "Vymazat",
-      v => api("/api/disk/wipe", { method: "POST", body: { dev, confirm: v } }), dev.replace("/dev/", "")); });
+      async v => { await api("/api/disk/wipe", { method: "POST", body: { dev, confirm: v } }); toast("Disk vymazán – je volný"); }, dev.replace("/dev/", "")); });
   $$("[data-pact]").forEach(b => b.onclick = () => {
     const pool = b.dataset.pool, a = b.dataset.pact;
     if (a === "scrub") act(() => api(`/api/pool/${pool}/scrub`, { method: "POST", body: { stop: /Zastavit|Stop/.test(b.textContent) } }), "Hotovo");
@@ -348,15 +354,18 @@ pages.storage = async quiet => {
     if (a === "growuse") act(() => api(`/api/pool/${pool}/grow`, { method: "POST", body: {} }), tr("Pool využívá celou velikost disků", "The pool now uses the full disk size"));
     if (a === "expand") expandDialog(s.status.find(x => x.name === pool), s.pools.find(x => x.name === pool) || {}, free);
     if (a === "export") confirmBox("Odpojit pool " + PL(pool) + " (" + pool + ")", "Pool se bezpečně odpojí – <b>data na discích zůstanou</b>. Sdílené složky na něm přestanou fungovat. Disky pak můžeš vyjmout a pool importovat v jiném NASu (nebo zase tady tlačítkem Importovat pool).", "Odpojit pool",
-      v => api(`/api/pool/${pool}/export`, { method: "POST", body: { confirm: v } }), pool);
+      async v => { await api(`/api/pool/${pool}/export`, { method: "POST", body: { confirm: v } }); toast("Pool odpojen – disky můžeš vyjmout"); }, pool);
     if (a === "destroy") confirmBox("Smazat " + PL(pool) + " (" + pool + ")", "Smaže pool i <b>všechna data</b> v něm, včetně snapshotů a sdílení. Nejde vrátit.", "Smazat pool",
-      v => api(`/api/pool/${pool}/destroy`, { method: "POST", body: { confirm: v } }), pool);
+      async v => { await api(`/api/pool/${pool}/destroy`, { method: "POST", body: { confirm: v } }); toast("Pool smazán"); }, pool);
   });
   $$("[data-disk]").forEach(b => b.onclick = () => {
     const { pool, dev } = b.dataset, a = b.dataset.disk;
     if (a === "offline") confirmBox("Odpojit disk", `Disk <b>${esc(dev)}</b> se odpojí z poolu <b>${esc(pool)}</b> – jako by vypadl. Pool pojede dál degradovaně (bez ochrany proti dalšímu výpadku). Pak ho můžeš připojit zpět nebo vyměnit za volný disk.`, "Odpojit",
       () => api(`/api/pool/${pool}/disk`, { method: "POST", body: { action: "offline", dev } }));
-    if (a === "remove") {
+    if (a === "remove" && b.dataset.kind === "release") {
+      b.disabled = true;
+      act(() => api(`/api/pool/${pool}/disk`, { method: "POST", body: { action: "remove", dev } }), "Náhradní disk je zpět v záloze").finally(() => b.disabled = false);
+    } else if (a === "remove") {
       const kind = b.dataset.kind, left = +b.dataset.left || 0;
       const txt = kind === "detach" ? `Disk <b>${esc(dev)}</b> se odpojí ze zrcadla. Data zůstanou na ${left === 1 ? "druhém disku" : "ostatních discích"} zrcadla.`
           + (left === 1 ? ` <b>Zrcadlo tím přijde o ochranu</b> – výpadek zbývajícího disku by znamenal ztrátu dat.` : "")
@@ -515,7 +524,7 @@ function expandDialog(st, p, free) {
   // výchozí volba: pool bez ochrany → zrcadlo (nejčastější přání), jinak první dostupná mimo zrcadlo
   let mode = (!prot && !mBlock) ? "mirror" : (modes.find(m => !m.off && m.k !== "mirror") || modes.find(m => !m.off) || { k: "add" }).k;
   const box = modal(`<h2>Rozšířit ${esc(PL(st.name))}</h2>
-    <p class="muted">Teď: ${p.layout ? esc(p.layout.label) + " · " : ""}${bytes(cap(p).total)} využitelných. Přidané disky už z poolu <b>nepůjde odebrat</b>.</p>
+    <p class="muted">Teď: ${p.layout ? esc(p.layout.label) + " · " : ""}${bytes(cap(p).total)} využitelných. Disky přidané kvůli místu už z poolu většinou <b>nepůjde odebrat</b>, zrcadlo a náhradní disk ano.</p>
     ${single ? RAIDZ_GUIDE() : ""}
     <div class="exp-modes">${modes.map(m => `<label class="exp-mode ${m.off ? "off" : ""}" title="${esc(m.off)}"><input type="radio" name="expMode" value="${m.k}" ${m.k === mode ? "checked" : ""} ${m.off ? "disabled" : ""}>
       <span class="exp-icon">${m.icon}</span><span><b>${m.name}</b><small>${m.off ? esc(m.off) : m.desc}</small></span></label>`).join("")}</div>
@@ -617,7 +626,7 @@ function raidOptions(sel) {
   add("stripe", "Stripe", "RAID 0", n >= 1, sum * .98, 0, 5, "Maximum místa i rychlosti, ale výpadek jakéhokoli disku = ztráta všech dat.");
   add("mirror", n > 2 ? `Mirror ${n}×` : "Mirror", "RAID 1", n >= 2, min * .98, n - 1, 3, "Všechny disky mají stejná data. Nejjednodušší a nejbezpečnější pro 2 disky.");
   const even = n % 2 === 0 ? n : n - 1;
-  add("mirrors", `${even / 2}× Mirror` + (n % 2 ? " + spare" : ""), "RAID 10", n >= 4, even / 2 * min * .98, "1 v každém páru", 4,
+  add("mirrors", `${Math.max(even / 2, 2)}× Mirror` + (n >= 4 && n % 2 ? " + spare" : ""), "RAID 10", n >= 4, even / 2 * min * .98, "1 v každém páru", 4,
     "Disky v párech – nejrychlejší s ochranou, rychlá obnova. Polovina kapacity padne na kopie.", { spare: n % 2 === 1 });
   add("raidz1", "RAIDZ1", "RAID 5", n >= 3, (n - 1) * min * .96, 1, 3, "Jeden disk kapacity na paritu. Dobrý poměr místa a ochrany, hlavně pro SSD a menší disky.");
   add("raidz1s", "RAIDZ1 + náhradní", "RAID 5 + hot spare", n >= 4, (n - 2) * min * .96, 1, 3,
@@ -659,13 +668,14 @@ async function poolDialog(free) {
   const big = Math.max(...inner.map(d => d.size), 0);
   const pre = inner.filter(d => d.size >= big * 0.75);
   const skipped = free.filter(d => !pre.includes(d));
-  let chosen = new Set(pre.map(d => d.path)), pick = null, name = (() => { let i = 1; while (LABELS["pool" + i]) i++; return "pool" + i; })();
+  let chosen = new Set(pre.map(d => d.path)), pick = null, picked = false, name = (() => { let i = 1; while (LABELS["pool" + i]) i++; return "pool" + i; })();
   const typeOf = d => kindLbl(d.kind) || (d.virtual ? "virtuální" : d.ssd ? "SSD" : "HDD");
   const smartOf = d => ({ ok: `<span class="badge ok">OK</span>`, fail: `<span class="badge bad">CHYBA</span>`, virtual: `<span class="badge">–</span>`, unknown: `<span class="badge">?</span>` }[health[d.path]] || `<span class="muted">…</span>`);
   function draw() {
     const sel = order.filter(p => chosen.has(p)).map(p => free.find(d => d.path === p));
     const opts = raidOptions(sel), rec = sel.length ? raidRecommend(sel) : null;
-    if (!pick || !opts.find(o => o.key === pick && o.ok)) pick = rec;
+    // rozložení, které si uživatel nevybral sám, se řídí doporučením pro aktuální disky (jinak po přidání disku zůstane bez ochrany)
+    if (!picked || !opts.find(o => o.key === pick && o.ok)) { pick = rec; picked = false; }
     const opt = opts.find(o => o.key === pick);
     const warns = raidWarnings(sel, opt, health);
     const left = skipped.filter(d => !chosen.has(d.path));
@@ -698,7 +708,7 @@ async function poolDialog(free) {
       <div class="err" id="pErr"></div>
       <div class="modal-actions"><button class="btn" data-x>Zrušit</button><button class="btn primary" id="pOk" ${opt && opt.ok && !warns.some(w => w[0] === "bad" && /NEPOUŽÍVAT/.test(w[1])) ? "" : "disabled"}>Vytvořit pool</button></div>`;
     $$("#wiz [data-d]").forEach(c => c.onchange = () => { c.checked ? (chosen.add(c.dataset.d), order.splice(order.indexOf(c.dataset.d), 1), order.push(c.dataset.d)) : chosen.delete(c.dataset.d); draw(); });
-    $$("#wiz tr[data-o]").forEach(r => r.onclick = () => { if (!r.classList.contains("dis")) { pick = r.dataset.o; draw(); } });
+    $$("#wiz tr[data-o]").forEach(r => r.onclick = () => { if (!r.classList.contains("dis")) { pick = r.dataset.o; picked = true; draw(); } });
     $("#wName")?.addEventListener("input", e => name = e.target.value);
     box.querySelector("[data-x]").onclick = closeModal;
     $("#pOk").onclick = async () => {

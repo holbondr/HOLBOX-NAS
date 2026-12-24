@@ -2,6 +2,9 @@
 
 Nové položky přidávat sem, vydat až na „vydej“.
 
+# Vydáno v 1.72.5 (24. 12. 2026) – nálezy z 2. kola uživatelského testu (disky, pooly, zálohy)
+- Podrobnosti ZAZNAM_2026-12-24_uzivatelsky_test_2_disky_zalohy.md, text v CHANGELOG. Kontrola prošla na VM 107 i na ESXi (tam aktualizace z 1.71.0).
+
 # Vydáno v 1.72.4 (24. 12. 2026) – nálezy z uživatelského testu
 - Podrobnosti ZAZNAM_2026-12-24_uzivatelsky_test_1.72.3.md, text v CHANGELOG. ESXi vynecháno (změny se netýkají HW, disků ani startu).
 - Nevyřešeno (jen pomalost): stránka Aplikace se s běžícím Immichem načítá asi 3 s (dotaz na Docker uvnitř VM).

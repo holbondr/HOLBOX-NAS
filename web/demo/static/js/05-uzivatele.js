@@ -171,7 +171,7 @@ pages.snapshots = async () => {
   $$("[data-del]").forEach(b => b.onclick = () => confirmBox("Smazat snapshot", esc(b.dataset.del), "Smazat", () => api("/api/snapshots", { method: "DELETE", body: { name: b.dataset.del } })));
   $$("[data-rb]").forEach(b => b.onclick = () => confirmBox("Vrátit složku do stavu snapshotu",
     `Celá složka <b>${esc(b.dataset.rb.split("@")[0])}</b> se vrátí do stavu <b>${esc(b.dataset.rb.split("@")[1])}</b>. Všechny pozdější změny a <b>novější snapshoty se smažou</b>.`, "Vrátit",
-    () => api("/api/snapshots/rollback", { method: "POST", body: { name: b.dataset.rb } })));
+    async () => { await api("/api/snapshots/rollback", { method: "POST", body: { name: b.dataset.rb } }); toast("Složka vrácena do stavu snapshotu"); }));
   $$("[data-browse]").forEach(b => b.onclick = () => browse(b.dataset.browse, ""));
 };
 async function browse(name, path) {

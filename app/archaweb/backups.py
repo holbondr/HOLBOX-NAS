@@ -279,6 +279,7 @@ def api_backup_run(jid):
     j = backup_job(jid)
     need(not bk().is_running(jid), "úloha už běží")
     r = priv("backup_run", id=j["id"])
+    need(r.get("rc") == 0 or "already loaded" not in (r.get("err") or ""), "úloha už běží")      # dvojklik
     need(r.get("rc") == 0, (r.get("err") or "spuštění selhalo").strip())
     return jsonify({"ok": True})
 

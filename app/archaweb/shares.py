@@ -350,6 +350,7 @@ def api_shares():
     for s in load_json(SHARES, []):
         s = dict(s)
         s["path"] = ds.get(s["dataset"], {}).get("mountpoint", "?")
+        s["missing"] = s["dataset"] not in ds                          # pool je odpojený (nebo složka smazaná mimo web)
         s["locked"] = bool(ds.get(s["dataset"], {}).get("locked"))    # zamčená šifrovaná složka = sdílení teď nefunguje
         out.append(s)
     smbstatus = run("smbstatus", "-b", "--json", check=False)

@@ -2,6 +2,17 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.5 (24.12.2026)
+
+- Vytažený a znovu zasunutý disk: přibylo tlačítko „Zpět online“ přímo u disku a vrácení už neskončí anglickou chybou o nečitelné kapacitě.
+- Náhradní disk: když zaskočí za vadný, Holbox to napíše. Po návratu původního disku nabídne „Vrátit do zálohy“, aby byl náhradní disk připravený pro další poruchu.
+- Nový pool: rozložení se po přidání dalšího disku řídí doporučením. Dosud mohlo zůstat bez ochrany, i když byla doporučená ochrana proti výpadku.
+- Nový pool: názvy, které si ZFS nechává pro sebe (mirror, raidz, spare, log…), odmítne srozumitelnou hláškou.
+- Sdílené složky: sdílení na odpojeném poolu má štítek „nedostupné – pool není připojený“.
+- Zálohy: když na cíli dojde místo, Holbox to napíše srozumitelně. Dvojklik na „Spustit teď“ a na uložení zálohy už nic nepokazí.
+- Smazání a odpojení poolu, vymazání disku a vrácení složky ze snapshotu potvrdí krátká zpráva.
+- Angličtina: doplněné chybějící překlady v Úložišti.
+
 ## 1.72.4 (24.12.2026)
 
 - Sdílené složky: když nové sdílení neprojde (název už existuje, nikdo nemá přístup, špatná adresa NFS), nezůstane po něm na disku prázdná složka.

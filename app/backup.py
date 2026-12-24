@@ -272,6 +272,8 @@ class Job:
                 if vol and "nesmí" in pr.stderr:
                     raise Fail(f"přenos disku {ds} selhal: druhý Holbox je starší verze a disky virtuálních strojů zatím "
                                "nepřijímá – aktualizuj ho (Aktualizace) a spusť zálohu znovu")
+                if re.search(r"out of space|no space left", pr.stderr, re.I):
+                    raise Fail(f"přenos {ds} selhal: na cíli došlo místo – uvolni ho, nebo zálohuj na větší disk")
                 raise Fail(f"přenos {ds} selhal: {(serr + ' ' + pr.stderr).strip()}")
             self.sent.append(ds)
         # verze na cíli: ponechat posledních N, starší smazat
