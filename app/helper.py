@@ -2840,6 +2840,13 @@ def pc_title(t):
 
 def op_pc(q):
     cmd = q.get("cmd")
+    if cmd == "titles":                          # jen názvy pro Přehled (z nastavení, bez dotazu na stav strojů)
+        out = {}
+        for f in os.listdir(VM_CONF) if os.path.isdir(VM_CONF) else []:
+            if PC_RE.match(f[:-5]) and f.endswith(".json"):
+                c = load_json(f"{VM_CONF}/{f}", {})
+                out[f[:-5]] = str((c.get("title") if isinstance(c, dict) else "") or f[:-5])
+        return {"rc": 0, "titles": out}
     if cmd == "list":
         out = []
         for f in sorted(os.listdir(VM_CONF)) if os.path.isdir(VM_CONF) else []:

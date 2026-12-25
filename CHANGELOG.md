@@ -2,6 +2,10 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.7 (25.12.2026)
+
+- Přehled se načítá rychleji: první načtení, když na NASu běží virtuální počítače, i chvíle, kdy se zrovna ukládá nastavení (sdílení, uživatelé, FTP). Dosud na to čekal i několik sekund.
+
 ## 1.72.6 (25.12.2026)
 
 - Oprava – dvoufázové ověření: zapnutí už neskončí hláškou „začni znovu – naskenuj QR kód“, i když jsi kód opsal správně.

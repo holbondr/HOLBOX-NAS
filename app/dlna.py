@@ -127,7 +127,9 @@ def apply(rescan=False):
             for f in ("files.db", "files.db-journal"):
                 if os.path.exists(os.path.join(DB_DIR, f)):
                     os.remove(os.path.join(DB_DIR, f))
-        sh("systemctl", "enable", "minidlna", check=False)
+        # zapínat jen vypnutou: „enable“ pokaždé znovu načte všechny služby (1–2 s) a Přehled na to čeká
+        if sh("systemctl", "is-enabled", "minidlna", check=False).strip() != "enabled":
+            sh("systemctl", "enable", "minidlna", check=False)
         sh("systemctl", "restart" if changed or rescan or dirs_changed else "start", "minidlna")
         save_state(enabled=True, busy=False, error="", dirs=[d["name"] for d in dirs])
         return 0

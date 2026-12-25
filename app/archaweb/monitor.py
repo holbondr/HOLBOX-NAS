@@ -148,8 +148,10 @@ def api_usage():
     return jsonify({"history": hist, "breakdown": breakdown, "pools": pools()})
 
 
-def service_state(name):
-    return run("systemctl", "is-active", name, check=False).strip()
+def service_states(*names):
+    """Stav služeb jedním dotazem – {jméno: "active"/…}."""
+    out = run("systemctl", "is-active", *names, check=False).split()
+    return dict(zip(names, out + ["unknown"] * (len(names) - len(out))))
 
 
 def secure_boot():
@@ -314,7 +316,7 @@ def api_overview():
         "cpus": psutil.cpu_count(),
         "load": os.getloadavg(),
         "mem": {"total": vm.total, "used": vm.total - vm.available, "arc": arc},
-        "services": {s: service_state(s) for s in ("smbd", "nfs-server", "zfs-zed", "mininas-autosnap.timer")},
+        "services": cached("services", 5, lambda: service_states("smbd", "nfs-server", "zfs-zed", "mininas-autosnap.timer")),
         "pools": ps,
         "history": list(HIST),
         "shares": len(load_json(SHARES, [])),
@@ -390,7 +392,7 @@ def pc_titles(fresh=False):
         _TTL.pop("pc_titles", None)
     def get():
         try:
-            return {v["name"]: (v.get("conf") or {}).get("title") or v["name"] for v in priv("pc", cmd="list").get("vms", [])}
+            return priv("pc", cmd="titles").get("titles") or {}
         except Exception:
             return {}
     return cached("pc_titles", 120, get)

@@ -367,7 +367,9 @@ def apply(restart=False):
         r = subprocess.run(["proftpd", "-t", "-c", CONF], capture_output=True, text=True, env=ENV)
         if r.returncode:
             raise RuntimeError("chyba v nastavení FTP: " + (r.stderr or r.stdout).strip()[-200:])
-        sh("systemctl", "enable", UNIT, check=False)
+        # zapínat jen vypnutou: „enable“ pokaždé znovu načte všechny služby (1–2 s) a Přehled na to čeká
+        if sh("systemctl", "is-enabled", UNIT, check=False).strip() != "enabled":
+            sh("systemctl", "enable", UNIT, check=False)
         # někomu ubyla složka → restart (odpojí i otevřená spojení se starými právy); jinak jen znovu načíst
         # nebo hlídač zablokoval další počítač → restart (odpojí i jeho otevřená spojení)
         deny = blocked_ips()

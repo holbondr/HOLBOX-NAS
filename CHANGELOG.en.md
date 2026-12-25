@@ -2,6 +2,10 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.7 (25.12.2026)
+
+- The Overview loads faster: on the first load when virtual computers are running on the NAS, and while settings (shares, users, FTP) are being saved. Until now it could wait several seconds.
+
 ## 1.72.6 (25.12.2026)
 
 - Fix – two-factor authentication: turning it on no longer ends with "start again – scan the QR code" even though you typed the code correctly.
