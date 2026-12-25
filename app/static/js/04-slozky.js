@@ -29,18 +29,19 @@ pages.files = async quiet => {
   const th = (k, l, cls = "") => `<th class="${cls} sortable" data-sort="${k}">${l}${FS.sort === k ? (FS.dir > 0 ? " ▲" : " ▼") : ""}</th>`;
   const bkBadge = i => i.backup ? ` <span class="badge info" title="Sem se ukládá záloha – jen pro čtení, soubory obnovíš stažením">záloha „${esc(i.backup)}“</span>` : "";
   const label = i => (i.kind === "pool" ? `${esc(i.label)} <span class="zname">${esc(i.name)}</span>` : esc(i.name)) + bkBadge(i);
+  const fsLocked = `${ic("lock", "sm")} ${tr("Šifrovaná složka je zamčená – soubory uvidíš po odemčení na stránce <a href=\"#datasets\">Složky</a>.", "The encrypted folder is locked – you will see the files after unlocking it on the <a href=\"#datasets\">Folders</a> page.")}`;
   const list = `<div class="table-wrap"><table class="fs-table"><thead><tr>${r.path ? `<th style="width:30px"><input type="checkbox" id="fsAll" title="Vybrat vše"></th>` : ""}<th style="width:34px"></th>${th("name", "Název")}${th("size", "Velikost", "num")}${th("mtime", "Změněno")}<th></th></tr></thead><tbody>
     ${r.path ? `<tr class="fs-row" data-open=".."><td></td><td>↩</td><td colspan="4" class="muted">o úroveň výš</td></tr>` : ""}
     ${items.map(i => `<tr class="fs-row ${FS.sel.has(i.name) ? "sel" : ""}" data-open="${esc(i.name)}" data-kind="${i.kind}">${r.path ? `<td data-stop><input type="checkbox" class="fs-cb" data-n="${esc(i.name)}" ${FS.sel.has(i.name) ? "checked" : ""}></td>` : ""}<td class="fs-ic">${KIND_ICON[i.kind] || "📄"}</td><td>${label(i)}</td>
       <td class="num muted">${i.dir && i.kind !== "pool" ? "" : bytes(i.size)}</td><td class="muted">${dt(i.mtime)}</td>
       <td class="actions">${i.dir ? `<a class="btn sm" href="${fsUrl("zip", join(r.path, i.name))}" data-stop title="Stáhnout celou složku jako ZIP">ZIP</a>` : `<a class="btn sm" href="${fsUrl("raw", join(r.path, i.name), "&download=1")}" data-stop>Stáhnout</a>`}</td></tr>`).join("")
-      || `<tr><td colspan="5" class="empty">${FS.filter ? "Nic neodpovídá filtru." : "Prázdná složka."}</td></tr>`}
+      || `<tr><td colspan="5" class="empty">${r.locked ? fsLocked : FS.filter ? "Nic neodpovídá filtru." : "Prázdná složka."}</td></tr>`}
     </tbody></table></div>`;
   const grid = `<div class="fs-grid">${r.path ? `<div class="fs-tile" data-open=".."><div class="fs-thumb">↩</div><div class="fs-name muted">o úroveň výš</div></div>` : ""}
     ${items.map(i => `<div class="fs-tile ${FS.sel.has(i.name) ? "sel" : ""}" data-open="${esc(i.name)}" data-kind="${i.kind}" title="${esc(i.name)}">${r.path ? `<input type="checkbox" class="fs-cb fs-tcb" data-stop data-n="${esc(i.name)}" ${FS.sel.has(i.name) ? "checked" : ""}>` : ""}
       <div class="fs-thumb">${i.kind === "image" || i.kind === "heic" || (i.kind === "video" && r.vthumbs) ? `<img loading="lazy" src="${fsUrl("thumb", join(r.path, i.name))}" alt="" data-fallback="${i.kind === "video" ? "🎬" : "📷"}">` : KIND_ICON[i.kind] || "📄"}</div>
       <div class="fs-name">${i.kind === "pool" ? esc(i.label) : esc(i.name)}${i.backup ? `<div>${bkBadge(i)}</div>` : ""}</div><div class="muted fs-meta">${i.dir && i.kind !== "pool" ? "složka" : bytes(i.size)}</div></div>`).join("")
-      || `<div class="empty">Prázdná složka.</div>`}</div>`;
+      || `<div class="empty">${r.locked ? fsLocked : "Prázdná složka."}</div>`}</div>`;
   main().innerHTML = `
     <div class="row"><div><h1>Prohlížeč souborů</h1><p class="sub">${tr("Procházení souborů v poolech – náhled a stažení. Kopírování a přesun najdeš ve Správci souborů.", "Browse files in pools – preview and download. Copying and moving is in the File manager.")}</p></div><span class="spacer"></span>${fsModeSeg()}</div>
     <div class="card">
@@ -207,11 +208,11 @@ function dsDialog(all, d) {
   };
 }
 // Po vytvoření šifrované složky: záchranný list s heslem (vytvoří se v prohlížeči, na NAS se neukládá)
-function encRecoveryDialog(name, pw) {
+function encRecoveryDialog(name, pw, changed) {
   const en = LANG === "en", txt = (en
-    ? `Holbox NAS – encrypted folder\n\nFolder:   ${name}\nNAS:      ${HOST}\nCreated:  ${new Date().toLocaleString("en-GB")}\nPassword: ${pw}\n\nWithout this password nobody (not even the NAS author) can read the data. Keep this sheet safe, e.g. printed and stored away from the NAS.\nUnlock: Holbox NAS → Folders → Unlock…\n`
-    : `Holbox NAS – šifrovaná složka\n\nSložka:   ${name}\nNAS:      ${HOST}\nVytvořeno: ${new Date().toLocaleString("cs-CZ")}\nHeslo:    ${pw}\n\nBez tohoto hesla data nikdo nepřečte (ani autor Holbox NAS). Ulož si list bezpečně, třeba vytištěný a mimo NAS.\nOdemčení: Holbox NAS → Složky → Odemknout…\n`);
-  const box = modal(`<h2>${ic("lock", "sm")} Šifrovaná složka vytvořena</h2>
+    ? `Holbox NAS – encrypted folder\n\nFolder:   ${name}\nNAS:      ${HOST}\n${changed ? "Changed: " : "Created: "} ${new Date().toLocaleString("en-GB")}\nPassword: ${pw}\n\nWithout this password nobody (not even the NAS author) can read the data. Keep this sheet safe, e.g. printed and stored away from the NAS.\nUnlock: Holbox NAS → Folders → Unlock…\n`
+    : `Holbox NAS – šifrovaná složka\n\nSložka:   ${name}\nNAS:      ${HOST}\n${changed ? "Změněno:  " : "Vytvořeno:"} ${new Date().toLocaleString("cs-CZ")}\nHeslo:    ${pw}\n\nBez tohoto hesla data nikdo nepřečte (ani autor Holbox NAS). Ulož si list bezpečně, třeba vytištěný a mimo NAS.\nOdemčení: Holbox NAS → Složky → Odemknout…\n`);
+  const box = modal(`<h2>${ic("lock", "sm")} ${changed ? tr("Heslo složky změněno", "Folder password changed") : "Šifrovaná složka vytvořena"}</h2>${changed ? `<p>${tr("Staré heslo už neplatí – starý záchranný list skartuj.", "The old password no longer works – shred the old rescue sheet.")}</p>` : ""}
     <p>Heslo si ulož – <b>bez něj se k datům nikdo nedostane</b> a obnovit ho nejde. Stáhni si záchranný list a ulož ho mimo NAS (třeba vytištěný).</p>
     <p class="muted" style="font-size:12.5px" data-noi18n>${tr("Souhrnný záchranný list se všemi hesly kdykoli vytiskneš v Nastavení → Zabezpečení → Záchranný list.", "You can print a combined rescue sheet with all passwords at any time in Settings → Security → Rescue sheet.")}</p>
     <div class="modal-actions"><button class="btn" id="erDl">Stáhnout záchranný list</button><button class="btn primary" data-x>Hotovo</button></div>`);
@@ -240,7 +241,7 @@ function encPasswordDialog(name) {
     if ($("#epNew").value !== $("#epNew2").value) return $("#epErr").textContent = LANG === "en" ? "Passwords do not match" : "Hesla se neshodují";
     const ok = $("#epOk"); ok.disabled = true;
     try { await api("/api/datasets/password", { method: "POST", body: { name, old: $("#epOld").value, new: $("#epNew").value } });
-      encRecoveryDialog(name, $("#epNew").value); render(); }
+      encRecoveryDialog(name, $("#epNew").value, true); render(); }
     catch (e) { $("#epErr").textContent = e.message; ok.disabled = false; }
   };
 }

@@ -6,7 +6,7 @@ Odkazy obsluhuje samostatný server odkazy.py (uživatel `nas`); web je jen zakl
 V síti je odkaz https://<adresa NASu>/s/<kód>, z internetu přes Tailscale Funnel https://<jméno>.ts.net:8443/s/<kód>.
 """
 from flask import jsonify, request, session
-from archaweb.core import app, login_required, need, priv
+from archaweb.core import app, fail, login_required, need, priv
 
 
 def link_urls(x, host, funnel):
@@ -38,9 +38,12 @@ def api_links_create():
     b = request.get_json() or {}
     kind = b.get("kind")
     need(kind in ("down", "up"), "neznámý druh odkazu")
+    try:
+        num = {k: int(b.get(k) or 0) for k in ("days", "max_dl", "max_total_gb", "max_file_gb")}
+    except (TypeError, ValueError):
+        return fail("neplatné číslo")
     r = priv("links", action="create", kind=kind, path=str(b.get("path") or ""), name=str(b.get("name") or ""),
-             days=int(b.get("days") or 0), pw=str(b.get("pw") or ""), max_dl=int(b.get("max_dl") or 0),
-             max_total_gb=int(b.get("max_total_gb") or 0), max_file_gb=int(b.get("max_file_gb") or 0),
+             pw=str(b.get("pw") or ""), **num,
              user=session.get("user") or "")
     what = "Schránka pro příjem souborů" if kind == "up" else "Odkaz ke sdílení"
     audit(f"{what}: {b.get('path')}" + (" (s heslem)" if b.get("pw") else ""))

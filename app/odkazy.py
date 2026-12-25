@@ -123,6 +123,11 @@ def cookie_val(link):
     return hmac.new(secret(), (link["id"] + "|" + link.get("pw", "")).encode(), "sha256").hexdigest()[:40]
 
 
+def paused(link):
+    """Složka odkazu teď není připojená (zamčená šifrovaná složka): prázdný přípojný bod se nesmí tvářit jako prázdná složka."""
+    return bool(link.get("mnt")) and os.path.isdir(link["mnt"]) and not os.path.ismount(link["mnt"])
+
+
 def valid(link):
     """Odkaz platí: zapnutý, nevypršel, nevyčerpaný počet stažení, cíl existuje."""
     if not link or not link.get("enabled", True):
@@ -131,7 +136,7 @@ def valid(link):
         return False
     if link["kind"] == "down" and link.get("max_dl") and counters(link["id"]).get("dl", 0) >= link["max_dl"]:
         return False
-    return os.path.lexists(link.get("abs", ""))
+    return paused(link) or os.path.lexists(link.get("abs", ""))
 
 
 def safe_name(n):
@@ -246,7 +251,8 @@ def plural(n):
 
 # ---------------------------------------------------------------- stránky
 T = {
-    "cs": {"bad": "Odkaz neplatí", "bad_t": "Odkaz neexistuje, vypršel, byl zrušený nebo už se vyčerpal počet stažení.",
+    "cs": {"paused": "Soubory teď nejsou dostupné", "paused_t": "Odkaz platí, ale majitel má složku právě zamčenou. Zkuste to později, nebo mu dejte vědět.",
+           "bad": "Odkaz neplatí", "bad_t": "Odkaz neexistuje, vypršel, byl zrušený nebo už se vyčerpal počet stažení.",
            "pw": "Odkaz je chráněný heslem", "pw_b": "Pokračovat", "pw_bad": "Špatné heslo.", "pw_lbl": "Heslo",
            "busy": "Příliš mnoho pokusů – zkuste to za chvíli.", "dl": "Stáhnout", "zip": "Stáhnout vše (ZIP)",
            "folder": "Složka", "empty": "Složka je prázdná.", "up_h": "Pošlete soubory", "up_t": "Přetáhněte soubory sem nebo je vyberte.",
@@ -259,7 +265,8 @@ T = {
            "by": "Sdíleno přes HOLBOX™ NAS", "about": "Domácí NAS, který se o sebe postará sám – sdílení souborů, zálohy a ochrana dat v přehledné správě.",
            "tm": "HOLBOX™ je ochranná známka Ondřeje Holby (přihláška ÚPV O-616129).",
            "more": "Více na www.holbox.cz", "web": "https://holbox.cz/", "up": "Nahoru", "valid": "Platí do"},
-    "en": {"bad": "Link not valid", "bad_t": "The link does not exist, has expired, was cancelled or its download limit was reached.",
+    "en": {"paused": "The files are not available right now", "paused_t": "The link is valid, but the owner currently has the folder locked. Try again later or let them know.",
+           "bad": "Link not valid", "bad_t": "The link does not exist, has expired, was cancelled or its download limit was reached.",
            "pw": "This link is password protected", "pw_b": "Continue", "pw_bad": "Wrong password.", "pw_lbl": "Password",
            "busy": "Too many attempts – try again later.", "dl": "Download", "zip": "Download all (ZIP)",
            "folder": "Folder", "empty": "The folder is empty.", "up_h": "Send files", "up_t": "Drag files here or choose them.",
@@ -328,6 +335,11 @@ def bad_page(h, L, status=404):
     page(h, L, f"<div class='c'><h1>{t['bad']}</h1><p class='m'>{t['bad_t']}</p></div>", status)
 
 
+def paused_page(h, L):
+    t = T[L]
+    page(h, L, f"<div class='c'><h1>{t['paused']}</h1><p class='m'>{t['paused_t']}</p></div>", 503)
+
+
 def exp_line(link, L):
     if not link.get("exp"):
         return ""
@@ -383,6 +395,8 @@ class H(BaseHTTPRequestHandler):
                 return bad_page(self, L, 410 if link else 404)
             if not self.authed(link):
                 return self.pw_form(link, L)
+            if paused(link):
+                return paused_page(self, L)
             sub = parts[1] if len(parts) > 1 else ""
             if link["kind"] == "up":
                 return self.up_page(link, L) if not sub else bad_page(self, L)
@@ -437,6 +451,8 @@ class H(BaseHTTPRequestHandler):
             return self.jerr(410, "odkaz neplatí")
         if not self.authed(link):
             return self.jerr(403, "heslo")
+        if paused(link):
+            return self.jerr(503, T[lang_of(self)]["nowrite"])
         if self.headers.get("X-Holbox") != "1":
             return self.jerr(400, "neplatný požadavek")
         name = (q.get("name") or [""])[0].strip().replace("\\", "/").split("/")[-1]

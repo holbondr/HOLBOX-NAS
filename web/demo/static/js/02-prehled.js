@@ -88,7 +88,7 @@ pages.overview = async quiet => {
     ...(trTile ? [tile("#trash", "trash", "Koš", `<span data-noi18n>${!sm.trash.count ? (LANG === "en" ? "empty" : "prázdný") : LANG === "en" ? `${sm.trash.count} file${sm.trash.count === 1 ? "" : "s"}`
         : `${sm.trash.count} ${sm.trash.count === 1 ? "soubor" : sm.trash.count <= 4 ? "soubory" : "souborů"}`}</span>`,
       `<span data-noi18n>${sm.trash.count ? bytes(sm.trash.bytes) + " · " : ""}${LANG === "en" ? `deleted after ${sm.trash.days} days` : `maže se po ${sm.trash.days} dnech`}</span>`)] : []),
-    tile("#update", "update", "Aktualizace", sm.update?.available ? "nová verze" : "aktuální", sm.update?.available ? `<span data-noi18n>${esc(sm.update.installed)} → ${esc(sm.update.candidate)}</span>` : `<span data-noi18n>v${esc(sm.update?.installed || "")}</span>`, sm.update?.available ? "info" : ""),
+    tile("#update", "update", "Aktualizace", sm.update?.available ? "nová verze" : tr("aktuální", "current"), sm.update?.available ? `<span data-noi18n>${esc(sm.update.installed)} → ${esc(sm.update.candidate)}</span>` : `<span data-noi18n>v${esc(sm.update?.installed || "")}</span>`, sm.update?.available ? "info" : ""),
     ...(vmTile ? [vmTile] : []),
     ...(haTile ? [tile("#apps", "home", "Home Assistant", sm.ha === "active" ? "běží" : sm.ha === "deactivating" ? "vypíná se" : "startuje", "chytrá domácnost · Aplikace →", sm.ha === "active" ? "ha" : "info")] : []),
     ...(ups ? [tile("#ups", "battery", "UPS", UPS_STATE[ups.state][1], upsBat(ups) || "–", { ob: "bad", lb: "bad", nocomm: "warn" }[ups.state] || (ups.replace ? "warn" : ""))] : []),

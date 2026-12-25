@@ -262,11 +262,15 @@ def api_settings_restore():
                           "trash": bool(s.get("trash")) and not s.get("timemachine"),
                           "timemachine": bool(s.get("timemachine")) and bool(s.get("smb")) and not s.get("readonly") and not s.get("guest"),
                           "tm_max": s.get("tm_max") if isinstance(s.get("tm_max"), int) and 0 <= s.get("tm_max") <= 1000000 else 0,
+                          "dlna": bool(s.get("dlna")),
                           "nfs_clients": clients if re.match(r"^[0-9./*a-zA-Z-]+$", clients) else lan_subnet(),
                           "access": {"mode": "custom", "users": {u: v for u, v in ((s.get("access") or {}).get("users") or {}).items()
                                                                  if UNAME_RE.match(str(u)) and v in ("rw", "ro")},
                                      "groups": {g_: v for g_, v in ((s.get("access") or {}).get("groups") or {}).items()
-                                                if GROUP_RE.match(str(g_)) and v in ("rw", "ro")}}
+                                                if GROUP_RE.match(str(g_)) and v in ("rw", "ro")},
+                                     # doména: platí jen, když v ní NAS je (jinak se při použití přeskočí) – po připojení zase naskočí
+                                     "ad": {a_: v for a_, v in ((s.get("access") or {}).get("ad") or {}).items()
+                                            if AD_NAME_RE.match(str(a_)) and v in ("rw", "ro")}}
                           if (s.get("access") or {}).get("mode") == "custom" else {"mode": "all"}})
         have = {d["name"] for d in datasets()}
         for s in clean:
@@ -460,7 +464,7 @@ from archaweb.backups import BACKUP_JOBS, bk as backup_mod
 from archaweb.cfgsync import after_restore, pool_backup
 from archaweb.hw import POWER_CONF, UPS_DEFAULT, UPS_TEST, maint_conf
 from archaweb.notify import MAIL_DEFAULT, MAIL_PROVIDERS, MAIL_RE, NOTIFY_LEVELS, TG_DEFAULT, TG_TOKEN_RE
-from archaweb.shares import GROUP_RE, apply_shares, datasets, users
+from archaweb.shares import AD_NAME_RE, GROUP_RE, apply_shares, datasets, users
 from archaweb.storage import pools
 from archaweb.system import lan_subnet, tz_current, tz_list
 from archaweb.users import RESERVED, UNAME_RE, ensure_group

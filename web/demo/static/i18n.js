@@ -139,7 +139,7 @@ const I18N_EN = {
   "Vypnout a vyzkoušet": "Switch off and test", "Zkouška zapnutí…": "Power-on test…",
   "NAS se vypíná a asi za 3 minuty by se měl sám zapnout. Stránka se načte, až bude zpátky. Na NAS mezitím nesahej.": "The NAS is switching off and should switch itself on in about 3 minutes. The page reloads when it is back. Don't touch the NAS meanwhile.",
   "Plán zapnutí a vypnutí": "Power on/off schedule",
-  "přidej aspoň jedno vypnutí": "add at least one power-off", "u každé položky vyber aspoň jeden den": "pick at least one day for each item",
+  "neplatné číslo": "invalid number", "složka s tímto názvem už existuje": "a folder with this name already exists", "přidej aspoň jedno vypnutí": "add at least one power-off", "mezi vypnutím a zapnutím nech aspoň 10 minut": "leave at least 10 minutes between power-off and power-on", "tuhle adresu NAS mít nemůže – použij adresu ze své domácí sítě, třeba 192.168.1.50/24": "the NAS cannot use this address – use one from your home network, e.g. 192.168.1.50/24", "u každé položky vyber aspoň jeden den": "pick at least one day for each item",
   "neznámá položka plánu": "unknown schedule item", "nejvýš 14 položek plánu": "at most 14 schedule items",
   "NAS běží ve virtuálním stroji – zapnutí řídí hypervizor": "the NAS runs in a virtual machine – powering on is up to the hypervisor",
   "tento počítač nemá budík pro zapnutí": "this computer has no wake-up alarm", "budík se nepodařilo nastavit": "the alarm could not be set",

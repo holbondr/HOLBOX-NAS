@@ -2,6 +2,19 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.72.6 (25.12.2026)
+
+- Fix – two-factor authentication: turning it on no longer ends with "start again – scan the QR code" even though you typed the code correctly.
+- Restoring settings from a backup: shared folders keep TV playback (DLNA) and the permissions of domain users and groups. Until now both were lost.
+- Share links: when an encrypted folder is locked, the recipient sees "The files are not available right now". Until now they saw an empty folder. In the administration such a link is marked "folder is locked".
+- File browser: a locked encrypted folder says it needs to be unlocked. Until now it looked empty.
+- Power schedule: there must be at least 10 minutes between power-off and power-on. Otherwise the NAS could stay off until the next day.
+- Network: Holbox refuses an address the NAS cannot use (such as 127.0.0.5).
+- Encrypted folder: after changing the password the window confirms the password change. Until now it said the folder had been created.
+- Settings → System: the Appearance card no longer touches the cards below it.
+- New folder: Holbox says clearly when the name already exists.
+- English: the Updates tile on the Overview no longer cuts off its text.
+
 ## 1.72.5 (24.12.2026)
 
 - A disk that was pulled out and put back: there is a "Bring online" button right at the disk, and bringing it back no longer ends with an error about unreadable capacity.

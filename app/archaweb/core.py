@@ -335,6 +335,8 @@ def _session_gen_check():
         if int(session.get("gen") or 0) != int(c.get("sess_gen") or 0) \
                 or (c.get("admin_user") and session["user"] != c["admin_user"]) or session.get("sid") in _logged_out:
             session.clear()                            # relace z doby před změnou hesla / 2FA / obnovou účtu, nebo odhlášená
+        elif time.time() - int(session.get("rt") or 0) > 900:
+            session["rt"] = int(time.time())           # prodloužení přihlášení nejvýš po 15 min (viz mininas.py)
 
 
 def login_required(f):
@@ -388,6 +390,7 @@ def login_ok(user):
     session["user"] = user
     session["gen"] = int(config().get("sess_gen") or 0)
     session["sid"] = secrets.token_hex(12)
+    session["rt"] = int(time.time())
     session.permanent = True
     return jsonify({"ok": True, "user": user})
 
@@ -539,6 +542,9 @@ def api_2fa():
                     "lock": {"fails": LOCK_FAILS, "window": LOCK_WINDOW // 60, "time": LOCK_TIME // 60}})
 
 
+_totp_new = {}                                     # nový klíč 2FA před ověřením: relace → (klíč, čas)
+
+
 @app.post("/api/2fa/setup")
 @login_required
 def api_2fa_setup():
@@ -546,7 +552,10 @@ def api_2fa_setup():
     import base64
     need(not config().get("totp"), "dvoufázové ověření už je zapnuté")
     sec = base64.b32encode(os.urandom(20)).decode()
-    session["totp_new"] = sec
+    now = time.time()                              # na serveru, ne v cookie – tu by mohl přepsat souběžný požadavek
+    for k in [k for k, v in _totp_new.items() if now - v[1] > 1800]:
+        _totp_new.pop(k, None)
+    _totp_new[session.get("sid") or session["user"]] = (sec, now)
     uri = otpauth_uri(sec)
     return jsonify({"secret": " ".join(sec[i:i + 4] for i in range(0, len(sec), 4)), "qr": qr_svg(uri)})
 
@@ -555,7 +564,9 @@ def api_2fa_setup():
 @login_required
 def api_2fa_enable():
     need_password(request.get_json() or {})
-    sec = session.get("totp_new")
+    sid = session.get("sid") or session["user"]
+    sec, t0 = _totp_new.get(sid, ("", 0))
+    sec = sec if time.time() - t0 < 1800 else ""
     need(sec, "začni znovu – naskenuj QR kód")
     st = totp_ok(sec, (request.get_json() or {}).get("code"))
     need(st, "kód nesouhlasí – zkontroluj čas v mobilu a zadej aktuální kód")
@@ -564,7 +575,7 @@ def api_2fa_enable():
     c["totp"] = {"secret": sec, "last": st, "recovery": hashes, "trust_gen": 0, "since": int(time.time())}
     new_session_gen(c)
     save_json(CONF, c)
-    session.pop("totp_new", None)
+    _totp_new.pop(sid, None)
     return jsonify({"ok": True, "recovery": codes})
 
 

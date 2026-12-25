@@ -2,6 +2,19 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.72.6 (25.12.2026)
+
+- Oprava – dvoufázové ověření: zapnutí už neskončí hláškou „začni znovu – naskenuj QR kód“, i když jsi kód opsal správně.
+- Obnova nastavení ze zálohy: u sdílených složek zůstane zapnuté přehrávání v TV (DLNA) a oprávnění uživatelů a skupin z domény. Dosud se obojí ztratilo.
+- Odkazy ke sdílení: když je šifrovaná složka zamčená, příjemce uvidí „Soubory teď nejsou dostupné“. Dosud viděl prázdnou složku. Ve správě má takový odkaz štítek „složka je zamčená“.
+- Prohlížeč souborů: u zamčené šifrované složky napíše, že je potřeba ji odemknout. Dosud vypadala jako prázdná.
+- Plán zapnutí a vypnutí: mezi vypnutím a zapnutím musí být aspoň 10 minut. Jinak by NAS mohl zůstat vypnutý až do dalšího dne.
+- Síť: adresu, kterou NAS mít nemůže (třeba 127.0.0.5), Holbox odmítne.
+- Šifrovaná složka: po změně hesla okno potvrdí změnu hesla. Dosud psalo, že byla složka vytvořena.
+- Nastavení → Systém: karta Vzhled se už nedotýká karet pod sebou.
+- Nová složka: když už stejný název existuje, Holbox to napíše srozumitelně.
+- Angličtina: dlaždice Aktualizace na Přehledu už neořezává text.
+
 ## 1.72.5 (24.12.2026)
 
 - Vytažený a znovu zasunutý disk: přibylo tlačítko „Zpět online“ přímo u disku a vrácení už neskončí anglickou chybou o nečitelné kapacitě.

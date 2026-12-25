@@ -2,6 +2,18 @@
 
 Nové položky přidávat sem, vydat až na „vydej“.
 
+# Vydáno v 1.72.6 (25. 12. 2026) – nálezy ze 3. kola uživatelského testu
+Podrobnosti ZAZNAM_2026-12-25_uzivatelsky_test_3_1.72.5.md. Kontrola prošla na VM 107, ESXi vynecháno (změny se netýkají HW, disků ani startu).
+1. Dvoufázové ověření nešlo vždy zapnout („začni znovu – naskenuj QR kód“): cookie z pomalejšího požadavku přepsala novější. Nový klíč je teď na serveru a cookie se neposílá s každou odpovědí.
+2. Odkaz ke sdílení na zamčenou šifrovanou složku: příjemce viděl „Složka je prázdná“ → „Soubory teď nejsou dostupné“; ve správě štítek „složka je zamčená“.
+3. Prohlížeč souborů: zamčená složka vypadala prázdná → vysvětlení s odkazem na Složky.
+4. Plán vypínání: mezi vypnutím a zapnutím aspoň 10 minut (jinak by NAS zůstal vypnutý do dalšího dne).
+5. Síť: odmítne se adresa, kterou NAS mít nemůže (127.x, multicast…).
+6. Po změně hesla šifrované složky hlásilo okno „Šifrovaná složka vytvořena“ → „Heslo složky změněno“.
+7. Obnova nastavení zahazovala u sdílení volbu DLNA a oprávnění z domény (našla nová sada `web-tools/uzivtest.py`).
+8. Existující název složky končil anglickou chybou ZFS.
+9. Drobnosti: mezera pod kartou Vzhled, uříznuté „up to date“ na dlaždici (EN), nesmyslné číslo u odkazu.
+
 # Vydáno v 1.72.5 (24. 12. 2026) – nálezy z 2. kola uživatelského testu (disky, pooly, zálohy)
 - Podrobnosti ZAZNAM_2026-12-24_uzivatelsky_test_2_disky_zalohy.md, text v CHANGELOG. Kontrola prošla na VM 107 i na ESXi (tam aktualizace z 1.71.0).
 

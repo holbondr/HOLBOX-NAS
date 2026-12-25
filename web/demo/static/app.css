@@ -754,7 +754,7 @@ a.badge[data-audit-link] { text-decoration: none; color: inherit; }
 .set-ico { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; font-size: 20px; background: var(--panel2); border: 1px solid var(--line); }
 .set-tab.sel .set-ico { border-color: var(--accent); }
 @media (max-width: 760px) { .set-tabs { grid-template-columns: 1fr; } }
-.set-pane > .grid + .card, .set-pane > .card + .card { margin-top: 16px; }
+.set-pane > .grid + .card, .set-pane > .card + .card, .set-pane > .card + .grid { margin-top: 16px; }
 
 /* pole kvóty: číslo + jednotka */
 .q-field { display: flex; gap: 6px; align-items: center; }

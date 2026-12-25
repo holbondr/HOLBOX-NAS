@@ -30,6 +30,7 @@ RETRY_UNIT = "archa-power-retry"
 APP = os.path.dirname(os.path.abspath(__file__))
 TEST_SECS = 180                                  # zkouška: budík za 3 minuty
 MAX_RULES = 14
+MIN_OFF = 10                                     # nejkratší vypnutí podle plánu (minuty)
 POSTPONE_MAX = 12                                # 12 × 10 min = nejvýš 2 h odkladu
 DAY_SD = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 DAYS_CS = ["po", "út", "st", "čt", "pá", "so", "ne"]
@@ -95,6 +96,10 @@ def validate(d):
     enabled = bool(d.get("enabled"))
     if enabled and not any(r["act"] == "off" for r in out):
         raise ValueError("přidej aspoň jedno vypnutí")
+    if enabled:                                   # budík moc brzy po vypnutí by NAS prospal (vypínání trvá) a zůstal vypnutý do dalšího dne
+        week = lambda act: [d * 1440 + int(r["time"][:2]) * 60 + int(r["time"][3:]) for r in out if r["act"] == act for d in r["days"]]
+        if any((on - off) % 10080 < MIN_OFF for off in week("off") for on in week("on")):
+            raise ValueError(f"mezi vypnutím a zapnutím nech aspoň {MIN_OFF} minut")
     out.sort(key=lambda r: (r["act"] != "off", r["time"]))
     return {"enabled": enabled, "rules": out}
 

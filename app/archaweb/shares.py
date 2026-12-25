@@ -161,7 +161,9 @@ def api_dataset_create():
     comp = d.get("compression", "lz4")
     need(comp in ("lz4", "zstd", "gzip", "off"), "neznámá komprese")
     # nový dataset se připojí přes adresář stejného jména – soubory v něm by zmizely z očí (zůstaly by pod ním)
-    pd = next((x for x in datasets() if x["name"] == parent), {})
+    have = datasets()
+    need(f"{parent}/{name}" not in {x["name"] for x in have}, "složka s tímto názvem už existuje")
+    pd = next((x for x in have if x["name"] == parent), {})
     path = os.path.join(pd.get("mountpoint") or "", name)
     if pd.get("mounted") and os.path.lexists(path) and not os.path.ismount(path):
         try:
@@ -712,7 +714,7 @@ def api_files():
     items.sort(key=lambda x: (not x["dir"], x["name"].lower()))
     return jsonify({"path": rel.strip("/"), "items": items[:5000], "truncated": len(items) > 5000, "backup": here,
                     "vthumbs": os.path.exists(VT_BIN), "free": free, "trash": in_trash,
-                    "dataset": own["name"] if own else ""})
+                    "dataset": own["name"] if own else "", "locked": bool(own and own.get("locked"))})
 
 
 

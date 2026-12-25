@@ -4958,6 +4958,18 @@ def links_target(path, kind):
         return root, p, path
 
 
+def links_mnt(p, ds):
+    """Přípojný bod složky (datasetu), ve které cíl odkazu leží – "" = neznámý."""
+    p = os.path.realpath(p) if p else ""
+    return max((os.path.realpath(mp) for mp in ds.values() if mp.startswith("/") and mp != "/"
+                and (p == os.path.realpath(mp) or p.startswith(os.path.realpath(mp) + "/"))), key=len, default="")
+
+
+def links_locked(x):
+    """Složka odkazu teď není připojená (zamčená šifrovaná složka) – odkaz platí, ale soubory nejsou dostupné."""
+    return bool(x.get("mnt")) and os.path.isdir(x["mnt"]) and not os.path.ismount(x["mnt"])
+
+
 def links_pw(pw):
     salt = secrets.token_bytes(16)
     return "pbkdf2$200000$" + salt.hex() + "$" + hashlib.pbkdf2_hmac("sha256", pw.encode(), salt, 200000).hex()
@@ -4985,13 +4997,19 @@ def op_links(q):
     a = q.get("action")
     if a == "list":
         d, st, now = links_load(), load_json(LINKS_STATE, {}), time.time()
-        out = []
+        out, ds = [], datasets()
+        old = [x for x in d["links"] if "mnt" not in x]           # odkazy z verzí do 1.72.5: doplnit přípojný bod jejich složky
+        for x in old:
+            x["mnt"] = links_mnt(x.get("abs", ""), ds)
+        if old:
+            links_save(d)
         for x in d["links"]:
             c = st.get(x["id"], {}) if isinstance(st, dict) else {}
-            y = {k: v for k, v in x.items() if k not in ("pw", "abs", "root")}
+            y = {k: v for k, v in x.items() if k not in ("pw", "abs", "root", "mnt")}
             y.update(has_pw=bool(x.get("pw")), dl=c.get("dl", 0), up_files=c.get("up_files", 0), up_bytes=c.get("up_bytes", 0),
                      av_hits=c.get("av_hits", 0), av_skip=c.get("av_skip", 0),
-                     last=c.get("last"), exists=os.path.lexists(x.get("abs", "")),
+                     last=c.get("last"), exists=os.path.lexists(x.get("abs", "")) or links_locked(x),
+                     locked=links_locked(x),
                      expired=bool(x.get("exp") and now > x["exp"]),
                      used_up=bool(x["kind"] == "down" and x.get("max_dl") and c.get("dl", 0) >= x["max_dl"]))
             out.append(y)
@@ -5014,7 +5032,7 @@ def op_links(q):
             return v
         d = links_load()
         need(len(d["links"]) < 300, "odkazů je moc – smaž nepotřebné")
-        x = {"id": secrets.token_urlsafe(18), "kind": kind, "name": name, "path": shown, "root": root, "abs": p,
+        x = {"id": secrets.token_urlsafe(18), "kind": kind, "name": name, "path": shown, "root": root, "abs": p, "mnt": links_mnt(p, datasets()),
              "dir": os.path.isdir(p), "created": int(time.time()), "by": str(q.get("user") or "")[:64],
              "exp": int(time.time()) + days * 86400 if days else 0, "pw": links_pw(pw) if pw else "", "enabled": True}
         if kind == "down":

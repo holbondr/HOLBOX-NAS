@@ -12,6 +12,7 @@
 ## Kontrola před vydáním (od 1.43.0)
 - `packaging/build_deb.sh` sám zkontroluje syntaxi všech částí webu a spustí `packaging/check_helper_cmds.py`
   (každé volání run()/sh() v app/archaweb/ musí projít pojistkou helper.py check_cmd – jinak se balík nesestaví).
+- `web-tools/uzivtest.py [--uklid] [část …]` – uživatelský test na testovacím NASu (účty, šifrování, odkazy, koš, snapshoty, FTP, iSCSI, zálohy, obnova nastavení, 2FA); po sobě uklidí. Spouští ho i predvydani.sh.
 - `web-tools/predvydani.sh [root@test-NAS] [deb]` – na testovacím NASu (VM 107, adresa ARCHA_TEST_HOST v ~/.config/archa-build.env)
   nainstaluje balíček, spustí `updguard.py check` a `sweep_api.py` (všechny GET stránky jako webový uživatel archa
   + zkušební zápis: složka, snapshot, uživatel – vytvoří a smaže). Až když projde, `packaging/publish.sh`.

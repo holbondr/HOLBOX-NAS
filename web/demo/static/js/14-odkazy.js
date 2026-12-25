@@ -85,6 +85,7 @@ function linkNetHint(f) {
 pages.links = async () => {
   const d = await api("/api/links"), f = d.funnel, av = d.av, en = LANG === "en";
   const state = x => !x.exists ? `<span class="badge bad">${tr("cíl neexistuje", "target missing")}</span>`
+    : x.locked ? `<span class="badge warn" title="${tr("Šifrovaná složka je zamčená – odkaz zase začne fungovat po odemčení", "The encrypted folder is locked – the link works again once unlocked")}">${tr("složka je zamčená", "folder is locked")}</span>`
     : x.expired ? `<span class="badge warn">${tr("vypršel", "expired")}</span>`
     : x.used_up ? `<span class="badge warn">${tr("vyčerpán", "used up")}</span>`
     : !x.enabled ? `<span class="badge">${tr("vypnutý", "off")}</span>` : `<span class="badge ok">${tr("platí", "active")}</span>`;

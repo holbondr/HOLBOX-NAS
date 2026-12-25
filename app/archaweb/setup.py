@@ -69,6 +69,7 @@ def api_setup_account():
     session["user"] = user
     session["gen"] = int(config().get("sess_gen") or 0)
     session["sid"] = secrets.token_hex(12)
+    session["rt"] = int(time.time())
     session.permanent = True
     return jsonify({"ok": True, "user": user})
 

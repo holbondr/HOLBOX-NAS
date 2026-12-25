@@ -245,6 +245,8 @@ def api_net_apply():
             raise CmdError("IP adresa ve tvaru 192.168.1.50/24")
         need(ifc.network.prefixlen < 31 and ifc.ip not in (ifc.network.network_address, ifc.network.broadcast_address),
              "adresa nesmí být adresou sítě ani broadcastem")
+        need(not (ifc.ip.is_loopback or ifc.ip.is_multicast or ifc.ip.is_link_local or ifc.ip.is_unspecified or ifc.ip.is_reserved),
+             "tuhle adresu NAS mít nemůže – použij adresu ze své domácí sítě, třeba 192.168.1.50/24")
         try:
             gw = ipaddress.IPv4Address((d.get("gateway") or "").strip())
         except ValueError:

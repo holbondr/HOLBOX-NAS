@@ -55,7 +55,9 @@ def main():
     c = config()
     app.secret_key = c["secret"]
     app.config.update(SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True,
-                      SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=8 * 3600)
+                      SESSION_COOKIE_SAMESITE="Strict", PERMANENT_SESSION_LIFETIME=8 * 3600,
+                      # cookie se neposílá s každou odpovědí: pomalejší požadavek na pozadí by přepsal novější přihlášení
+                      SESSION_REFRESH_EACH_REQUEST=False)
     threading.Thread(target=sampler, daemon=True).start()
     threading.Thread(target=usage_sampler, daemon=True).start()
     threading.Thread(target=disk_act_sampler, daemon=True).start()
