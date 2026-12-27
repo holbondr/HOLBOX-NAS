@@ -289,6 +289,7 @@ footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wr
 </div>
 <p class="small">Televize a přehrávače: u sdílené složky zaškrtni <b>Pro televize (DLNA)</b> – filmy a hudbu najde televize, Kodi nebo VLC sama.</p>
 <p class="small"><b>FTP a SFTP</b> (FileZilla, WinSCP, Total Commander): zapni je v <i>Sdílené složky → FTP a SFTP</i>. Karta ukáže adresu, port a otisk certifikátu. Ve FileZille zvol šifrování <b>Vyžadovat explicitní FTP přes TLS</b> (port 21), nebo SFTP (port 2222). Přihlašuje se stejný uživatel se stejným heslem; uživatelé založení před zapnutím FTP si heslo nastaví jednou znovu. Do internetu FTP nevystavuj – zvenku použij Tailscale.</p>
+<p class="small"><b>FTP bez hesla (anonymní přístup)</b>, třeba pro kameru, skener nebo starší zařízení: v <i>Sdílené složky → Upravit</i> nastav u složky <b>FTP bez hesla</b> a vyber, jestli jde jen stahovat, stahovat a nahrávat bez mazání a přepisování, nebo vše. V zařízení zadej adresu NASu, port 21 a jméno <b>anonymous</b>, heslo může být jakékoli. Zařízení, které neumí šifrování, potřebuje i volbu <b>povolit i nešifrované FTP</b> na kartě FTP a SFTP. Bez hesla se dá dostat jen k těmto složkám a jen z místní sítě. Místo, které můžou zabrat, omezíš kvótou složky.</p>
 
 <h2 id="uzivatele">Uživatelé a práva</h2>
 <ul>

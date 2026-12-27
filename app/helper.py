@@ -97,7 +97,7 @@ HOST_RE = re.compile(r"^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?\Z")
 IFACE_RE = re.compile(r"^[a-zA-Z0-9_.-]{1,15}\Z")
 TZ_RE = re.compile(r"^[A-Za-z][A-Za-z0-9_+-]{0,30}(/[A-Za-z0-9_+-]{1,30}){0,2}\Z")   # časové pásmo, např. America/New_York
 ADDR_RE = re.compile(r"^[A-Za-z0-9]([A-Za-z0-9.-]{0,252})\Z")
-RESERVED = {"root", "admin", "nobody", "daemon", "bin", "sys", "www-data", "sshd", "backup", "guest", "nogroup", "archa", "archa-vm"}
+RESERVED = {"root", "admin", "nobody", "daemon", "bin", "sys", "www-data", "sshd", "backup", "guest", "nogroup", "archa", "archa-vm", "anonymous"}
 
 
 class Deny(Exception):

@@ -282,6 +282,29 @@ def t_sit(w, P="FTP, iSCSI, síť, plán"):
     ok(P, "FTP bez šifrování odmítnuto", curl(f"ftp://{IP}/zktFtp/", "zktd")[0] != 0)
     ok(P, "FTPS: vypíše jen svá sdílení", (lambda x: x[0] == 0 and "zktFtp" in x[1] and "zktSoubory" not in x[1] and "zktUcty" not in x[1])(curl(f"ftp://{IP}/", "zktd", "--ssl-reqd", "-l")))
     n = {x["name"] for x in w.get("/api/files?path=" + quote(ds))[1]["items"]}
+    # souběžné testy mažou uživatele a sdílení → FTP se na vteřinu restartuje (odpojí ztracená práva): co má projít, zkusit znovu
+    again = lambda fn: bool(wait(fn, 20, 1))
+    no550 = lambda x: x[0] != 0 and "550" in x[1]           # odmítl to server (ne výpadek spojení)
+    # anonymní FTP: výchozí vypnuto, tři úrovně, jen povolená složka
+    A = f"ftp://{IP}/"
+    an = lambda *a: curl(A, "anonymous", "--ssl-reqd", *a) if not a or a[0].startswith("-") else curl(A + a[0], "anonymous", "--ssl-reqd", *a[1:])
+    ok(P, "anonymní FTP: výchozí vypnuto", an("-l")[0] != 0)
+    def level(m):
+        w.post("/api/shares", dict(share("zktFtp", ds, {"zktd": "rw"}), orig="zktFtp", ftp_anon=m))
+        return wait(lambda: (lambda x: (x[0] == 0 and x[1].split() == ["zktFtp"]) if m else x[0] != 0)(an("-l")), 15, 1)
+    ok(P, "anonymní FTP: po zapnutí jen povolená složka", level("ro"))
+    ok(P, "anonymní FTP: stažení", (lambda x: x[0] == 0 and "pres ftp" in x[1])(an("zktFtp/f.txt")))
+    ok(P, "anonymní FTP jen stahovat: nahrání odmítnuto", again(lambda: no550(an("zktFtp/a.txt", "-T", f))))
+    level("add")
+    ok(P, "anonymní FTP přidávat: nahrání", again(lambda: an("zktFtp/a%d.txt" % time.time(), "-T", f)[0] == 0))
+    ok(P, "anonymní FTP přidávat: přepsání, smazání a přejmenování odmítnuto", again(lambda: no550(an("zktFtp/f.txt", "-T", f))) and again(lambda: no550(an("-Q", "DELE /zktFtp/f.txt")))
+       and again(lambda: no550(an("-Q", "RNFR /zktFtp/f.txt", "-Q", "RNTO /zktFtp/g.txt"))))
+    level("rw")
+    ok(P, "anonymní FTP vše: přepsání", again(lambda: an("zktFtp/f.txt", "-T", f)[0] == 0))
+    ok(P, "anonymní FTP vše: smazání", again(lambda: an("zktFtp/b.txt", "-T", f)[0] == 0 and an("-l", "-Q", "DELE /zktFtp/b.txt")[0] == 0))
+    ok(P, "anonymní FTP: přes SFTP nejde", again(lambda: curl(f"sftp://{IP}:2299/", "anonymous")[0] == 67))
+    ok(P, "anonymní FTP: běžný uživatel beze změny", again(lambda: curl(f"ftp://{IP}/zktFtp/f.txt", "zktd", "--ssl-reqd")[0] == 0))
+    ok(P, "anonymní FTP: vypnutí", level(""))
     ok(P, "soubory z FTP a SFTP jsou ve složce", n >= {"s.txt", "f.txt"}, n)
     refused(P, "iSCSI: špatný název", w.post("/api/iscsi", {"name": "Žk t", "pool": POOL, "size_gb": 1}))
     refused(P, "iSCSI: nesmyslná velikost", w.post("/api/iscsi", {"name": "zkt", "pool": POOL, "size_gb": "abc", "pc": "zkt-pc"}))

@@ -2,6 +2,11 @@
 
 # Listopad – prosinec 2026 (21. 11. – 13. 12.) – cloudová záloha, aplikace Immich a Syncthing, DLNA, VMware ESXi, FTP/SFTP, doména Active Directory, odkazy ke sdílení, analyzátor místa a servisní protokol
 
+## 1.73.0 (27.12.2026)
+
+- FTP bez hesla (anonymní přístup): zapíná se zvlášť u každé sdílené složky, ve výchozím stavu je vypnutý. Vybereš, jestli jde jen stahovat, stahovat a nahrávat bez mazání a přepisování, nebo i mazat a přepisovat. Kdo se připojí bez hesla, vidí jen tyto složky, a to jen z místní sítě. Ostatní uživatelé se přihlašují jako dosud.
+- Angličtina: nová sdílená složka ISO dostane anglický popis.
+
 ## 1.72.7 (25.12.2026)
 
 - Přehled se načítá rychleji: první načtení, když na NASu běží virtuální počítače, i chvíle, kdy se zrovna ukládá nastavení (sdílení, uživatelé, FTP). Dosud na to čekal i několik sekund.

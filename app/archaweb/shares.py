@@ -388,6 +388,9 @@ def check_nfs_clients(c):
             need(False, msg)
 
 
+FTP_ANON = ("ro", "add", "rw")        # anonymní FTP: stahovat | + nahrávat bez mazání a přepsání | vše (ftp.py)
+
+
 @app.post("/api/shares")
 @login_required
 def api_share_save():
@@ -427,6 +430,11 @@ def api_share_save():
                    "trash": bool(d.get("trash")) and bool(d.get("smb")) and not tm,
                    "timemachine": tm, "tm_max": tm_max, "dlna": bool(d.get("dlna")),
                    "nfs_clients": clients, "access": acc})
+    anon = d.get("ftp_anon") or ""
+    need(anon in ("", *FTP_ANON), "anonymní FTP: neznámá volba")
+    if anon:                                                    # klíč jen u složek, kde je povolené (výchozí = vypnuto)
+        need("anonymous" not in {u["name"] for u in users()}, "uživatel „anonymous“ už na NASu existuje – anonymní FTP s ním nejde zapnout")
+        shares[-1]["ftp_anon"] = "ro" if d.get("readonly") else anon
     priv("share_perms", dataset=d["dataset"])
     save_json(SHARES, sorted(shares, key=lambda s: s["name"].lower()))
     apply_shares()

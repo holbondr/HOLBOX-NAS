@@ -94,6 +94,7 @@ AUDIT_TEXT = {
         " (veřejné)" if d.get("guest") else " (jen vybraní: " + ", ".join(f"{u} {a}" for k in ("groups", "ad", "users") for u, a in ((d.get("access") or {}).get(k) or {}).items()) + ")"
         if (d.get("access") or {}).get("mode") == "custom" else " (všichni uživatelé)") + (" jen čtení" if d.get("readonly") else "")
         + (" + Time Machine" if d.get("timemachine") and d.get("smb") else "")
+        + (" + anonymní FTP" if d.get("ftp_anon") else "")
         + (" + protokol změn" if d.get("audit") and d.get("smb") and not d.get("timemachine") else "")
         + (" + koš" if d.get("trash") and d.get("smb") and not d.get("timemachine") else ""),
     "api_share_delete": lambda d, kw: f"Zrušeno sdílení {d.get('name', '')}",

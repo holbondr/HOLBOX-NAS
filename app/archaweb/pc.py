@@ -103,13 +103,13 @@ def api_pc_iso():
         need(pool in [p["name"] for p in pools()], "neznámý pool")
         priv("iso", cmd="setup", pool=pool)
         if d.get("share"):
-            from archaweb.core import SHARES, _cfg_write_lock, load_json, save_json
+            from archaweb.core import SHARES, _cfg_write_lock, config, load_json, save_json
             from archaweb.system import lan_subnet
             with _cfg_write_lock:
                 sh_ = load_json(SHARES, [])
                 if not any(s.get("dataset") == f"{pool}/ISO" for s in sh_):
                     nm = "ISO" if not any(s.get("name", "").lower() == "iso" for s in sh_) else f"ISO-{pool}"
-                    sh_.append({"name": nm, "dataset": f"{pool}/ISO", "path": f"/{pool}/ISO", "comment": "Obrazy ISO pro virtuální počítače",
+                    sh_.append({"name": nm, "dataset": f"{pool}/ISO", "path": f"/{pool}/ISO", "comment": "ISO images for virtual computers" if config().get("lang", "en") == "en" else "Obrazy ISO pro virtuální počítače",
                                 "smb": True, "nfs": False, "readonly": False, "guest": False, "trash": False, "audit": False,
                                 "timemachine": False, "tm_max": 0, "dlna": False, "nfs_clients": lan_subnet(),
                                 "access": {"mode": "all"}})

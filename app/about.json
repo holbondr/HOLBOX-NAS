@@ -1,6 +1,6 @@
 {
   "_pozn": "Okno ⓘ O Holbox NAS v horní liště. PŘI KAŽDÉ NOVÉ FUNKCI DOPLNIT (done), cs i en. Oddíl „Co ještě není hotové“ je na přání zrušený – nevracet.",
-  "updated": "2026-12-23",
+  "updated": "2026-12-27",
   "built_with": {
     "cs": [
       "Webová správa: Python 3 + Flask (server), čisté HTML, CSS a JavaScript bez frameworků (prohlížeč)",
@@ -37,8 +37,8 @@
       "en": "Joining an Active Directory domain – sign in with the company account and folder permissions for domain users and groups; local users keep working"
     },
     {
-      "cs": "FTP a SFTP ke sdíleným složkám (FileZilla, WinSCP…) – šifrované FTPS i SFTP, stejní uživatelé, hesla, oprávnění a kvóty jako ve Windows; hlídač ransomwaru hlídá i FTP a SFTP",
-      "en": "FTP and SFTP to shared folders (FileZilla, WinSCP…) – encrypted FTPS and SFTP, the same users, passwords, permissions and quotas as in Windows; the ransomware guard watches FTP and SFTP too"
+      "cs": "FTP a SFTP ke sdíleným složkám (FileZilla, WinSCP…) – šifrované FTPS i SFTP, stejní uživatelé, hesla, oprávnění a kvóty jako ve Windows; u vybrané složky jde povolit i FTP bez hesla (jen z místní sítě); hlídač ransomwaru hlídá i FTP a SFTP",
+      "en": "FTP and SFTP to shared folders (FileZilla, WinSCP…) – encrypted FTPS and SFTP, the same users, passwords, permissions and quotas as in Windows; FTP without a password can be allowed for a chosen folder (local network only); the ransomware guard watches FTP and SFTP too"
     },
     {
       "cs": "Správce souborů – dva panely v Prohlížeči souborů: kopírování, přesun, přejmenování, nová složka a mazání do koše přímo na NASu, úlohy na pozadí s průběhem",

@@ -272,6 +272,8 @@ def api_settings_restore():
                                      "ad": {a_: v for a_, v in ((s.get("access") or {}).get("ad") or {}).items()
                                             if AD_NAME_RE.match(str(a_)) and v in ("rw", "ro")}}
                           if (s.get("access") or {}).get("mode") == "custom" else {"mode": "all"}})
+            if s.get("ftp_anon") in ("ro", "add", "rw"):
+                clean[-1]["ftp_anon"] = s["ftp_anon"]
         have = {d["name"] for d in datasets()}
         for s in clean:
             if s["dataset"] in have:

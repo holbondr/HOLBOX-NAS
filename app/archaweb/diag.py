@@ -147,6 +147,8 @@ def _sec_shares():
         prot = [n for n, k in (("SMB", "smb"), ("NFS", "nfs")) if x.get(k)]
         flags = [f for f, k in (("jen pro čtení", "readonly"), ("veřejná (host)", "guest"), ("Time Machine", "timemachine"),
                                 ("koš", "trash"), ("protokol změn", "audit"), ("DLNA", "dlna")) if x.get(k)]
+        if x.get("ftp_anon"):
+            flags.append(f"anonymní FTP ({x['ftp_anon']})")
         a = share_access(x)
         if x.get("guest"):
             who = "kdokoli (veřejná)"
@@ -207,6 +209,8 @@ def _sec_shares():
         if st.get("ftp") or st.get("sftp"):
             out.append("Přístup uživatelů (FTP/SFTP – složky, které server opravdu nabízí):")
             out += [f"    {u}: {', '.join(f) or '(nic)'}" for u, f in sorted((st.get("users") or {}).items())]
+            if st.get("anon"):
+                out.append("    anonymní (bez hesla, jen místní síť): " + ", ".join(f"{n} {m}" for n, m in sorted(st["anon"].items())))
             if st.get("nopw"):
                 out.append(f"    bez otisku hesla (FTP jim nepůjde, než si heslo nastaví znovu): {', '.join(st['nopw'])}")
     except Exception as e:  # noqa

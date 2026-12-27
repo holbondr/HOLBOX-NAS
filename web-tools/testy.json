@@ -440,7 +440,16 @@
  },
  {
   "ver": "1.72.7",
-  "date": "2026-12-25",
+  "date": "2026-12-27",
+  "platform": "proxmox",
+  "api_pages": 74,
+  "write_test": true,
+  "ui_pages": 44,
+  "ok": true
+ },
+ {
+  "ver": "1.73.0",
+  "date": "2026-12-27",
   "platform": "proxmox",
   "api_pages": 74,
   "write_test": true,

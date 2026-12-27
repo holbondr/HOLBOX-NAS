@@ -53,6 +53,7 @@
 </div>
 <p class="small">TVs and players: tick <b>For TVs (DLNA)</b> on the shared folder – the TV, Kodi or VLC finds films and music by itself.</p>
 <p class="small"><b>FTP and SFTP</b> (FileZilla, WinSCP, Total Commander): turn them on in <i>Shared folders → FTP and SFTP</i>. The card shows the address, port and certificate fingerprint. In FileZilla choose encryption <b>Require explicit FTP over TLS</b> (port 21), or SFTP (port 2222). Sign in with the same user and password; users created before FTP was turned on set their password once again. Do not expose FTP to the internet – use Tailscale from outside.</p>
+<p class="small"><b>FTP without a password (anonymous access)</b>, for example for a camera, a scanner or an older device: in <i>Shared folders → Edit</i> set <b>FTP without a password</b> for the folder and choose download only, download and upload without deleting or overwriting, or everything. In the device enter the NAS address, port 21 and the user name <b>anonymous</b>; any password works. A device that cannot use encryption also needs <b>also allow unencrypted FTP</b> on the FTP and SFTP card. Without a password only these folders can be reached, and only from the local network. Limit the space they can take with a folder quota.</p>
 
 <h2 id="users">Users and permissions</h2>
 <ul>

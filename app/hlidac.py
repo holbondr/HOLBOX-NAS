@@ -448,7 +448,7 @@ def _alarm(actor_key, a, why, test=False):
             print("hlídač:", what, e, flush=True)
     if not test:
         # 1) nejdřív zastavit škodu: zakázat účet a odpojit počítač (každá vteřina = další zašifrované soubory)
-        bu = user if user not in ("", "nobody", "guest", H.SMB_USER) and not app else ""
+        bu = user if user not in ("", "nobody", "guest", "anonymous", H.SMB_USER) and not app else ""
         if bu and "\\" not in bu and "D" in H.sh(["pdbedit", "-L", "-v", bu], timeout=30)["out"].split("Account Flags:")[-1].split("]")[0]:
             bu = ""                                 # už zakázaný správcem – odblokování ho nesmí povolit
         if bu and "\\" in bu:                      # doménový účet (FIRMA\\jnovak): Holbox ho nepustí na sdílení

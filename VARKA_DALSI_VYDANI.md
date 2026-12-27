@@ -2,6 +2,9 @@
 
 Nové položky přidávat sem, vydat až na „vydej“.
 
+# VYDÁNO 1.73.0 (27. 12. 2026)
+FTP bez hesla (anonymní) u jednotlivých sdílených složek, výchozí vypnuto; popis složky ISO v angličtině. ISO zůstává 1.72.7.
+
 # Vydáno v 1.72.7 (25. 12. 2026) – rychlejší Přehled
 Podrobnosti ZAZNAM_2026-12-25_cista_instalace_obnova_1.72.7.md. Kontrola prošla na VM 107 (126/126), čistá instalace a obnova na VM 110, ESXi vynecháno (změny se netýkají HW, disků ani startu).
 1. Názvy virtuálních počítačů pro Přehled se berou jen z nastavení (`pc titles`), ne z úplného stavu strojů: první načtení 5,4 → 1,2 s.

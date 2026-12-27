@@ -16,12 +16,15 @@ Pravidla jsou stejná jako u sdílení pro Windows (Samba):
   počítaly jemu (kvóta ZFS počítá podle vlastníka souboru),
 - zakázaný účet (i hlídačem ransomwaru) se nepřihlásí, počítač zablokovaný hlídačem se nepřipojí,
 - opakované špatné heslo → adresa na hodinu zablokovaná (mod_ban),
+- anonymní přístup (jméno anonymous, bez hesla) jen ke složkám, kde ho správce povolí (pole ftp_anon u sdílení), jen přes FTP
+  a jen z místní sítě; jiné složky anonym nevidí,
 - nešifrované FTP jen po výslovném povolení; SFTP na vlastním portu (22 patří správě systému přes SSH).
 Použití: ftp.py apply | gen | status"""
 import json
 import os
 import pwd
 import grp
+import ipaddress
 import re
 import subprocess
 import sys
@@ -47,6 +50,10 @@ PKGS = ["proftpd-core", "proftpd-mod-crypto", "proftpd-mod-vroot"]
 SMB_USER, SMB_GROUP = "nas", "archa-users"
 PASV = (50000, 50100)
 NAME_RE = re.compile(r"^[^\x00-\x1f\"<>\\/]{1,80}\Z")
+ANON = "anonymous"
+ANON_MODES = ("ro", "add", "rw")                      # stahovat | + nahrávat (bez mazání a přepsání) | vše
+# místní sítě (IPv4 soukromé rozsahy, IPv6 místní); veřejné předpony IPv6 vlastní sítě doplní anon_nets()
+LOCAL_NETS = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "169.254.0.0/16", "::1/128", "fe80::/10", "fc00::/7"]
 UNAME_RE = re.compile(r"^[a-z_][a-z0-9_-]{0,31}\Z")
 ENV = dict(os.environ, DEBIAN_FRONTEND="noninteractive", LC_ALL="C")
 
@@ -192,6 +199,47 @@ def access():
     return acc
 
 
+def anon_shares():
+    """Složky s anonymním přístupem: {název: (cesta, "ro"|"add"|"rw")}. Jen pro čtení sdílená složka zůstane jen pro čtení."""
+    try:                                                # účet stejného jména založený dřív než tato funkce → anonym se nezapne
+        pwd.getpwnam(ANON)
+        return {}
+    except KeyError:
+        pass
+    mnt, out = mounted(), {}
+    shares = load_json(SHARES, [])
+    for s in shares if isinstance(shares, list) else []:
+        if not isinstance(s, dict) or s.get("ftp_anon") not in ANON_MODES:
+            continue
+        name, d = str(s.get("name", "")), str(s.get("dataset", ""))
+        if NAME_RE.match(name) and not name.startswith(".") and d in mnt:
+            out[name] = (mnt[d], "ro" if s.get("readonly") else s["ftp_anon"])
+    return out
+
+
+def anon_nets(deny=()):
+    """Odkud smí anonym: místní rozsahy + veřejná předpona IPv6 vlastní sítě (počítače doma ji mají taky). Počítače
+    zablokované hlídačem se z rozsahů vyříznou (ProFTPD u „jen odsud“ vyhodnotí povolení dřív než zákaz)."""
+    out = list(LOCAL_NETS)
+    for l in sh("ip", "-6", "-o", "addr", "show", "scope", "global", check=False).splitlines():
+        m = re.search(r"^\d+:\s+(\S+)\s+inet6\s+(\S+)", l)
+        if m and not m.group(1).startswith(("tailscale", "wg", "tun")):
+            try:
+                n = ipaddress.IPv6Interface(m.group(2)).network
+            except ValueError:
+                continue
+            if n.prefixlen <= 64 and not n.is_private and str(n) not in out:
+                out.append(str(n))
+    nets = [ipaddress.ip_network(n) for n in out]
+    for ip in deny:
+        try:
+            h = ipaddress.ip_network(ip.removeprefix("::ffff:"))
+        except ValueError:
+            continue
+        nets = [x for n in nets for x in (n.address_exclude(h) if n.version == h.version and h.subnet_of(n) else [n])]
+    return [str(n) for n in nets]
+
+
 LOG_TAG = "HOLBOX-FTP"                  # začátek řádku záznamu změny v deníku (čte hlídač)
 HIDDEN_RE = r"^(\.recycle|\.zfs|_holbox_hlidac.*|\.holbox-.*)$"
 HIDDEN_DENY = r"(^|/)(\.recycle|\.zfs|_holbox_hlidac[^/]*|\.holbox-[^/]*)(/|$)"
@@ -237,6 +285,30 @@ def blocked_ips():
     return [ip for ip in (hst.get("blocked_ips") or [] if isinstance(hst, dict) else []) if re.match(r"^[0-9a-fA-F.:]{3,45}\Z", str(ip))]
 
 
+def anon_lines(anon, deny):
+    """Blok <Anonymous>. ProFTPD v něm nečte nastavení z <Global>, proto se tu zákazy (koš, snapshoty, odkazy) opakují."""
+    out = [f"<Anonymous {ROOTDIR}>", f"  User {ANON}", f"  Group {SMB_USER}", "  AnonRequirePassword off", "  RequireValidShell off",
+           "  MaxClients 20", "  MaxClientsPerHost 8", "  Umask 002", "  AllowOverwrite on", "  AllowStoreRestart on",
+           "  <Limit LOGIN>", "    Order allow,deny", *[f"    Allow from {n}" for n in anon_nets(deny)], "    DenyAll", "  </Limit>",
+           "  <Limit SYMLINK SITE_SYMLINK SITE_CHMOD SITE_CHGRP>", "    DenyAll", "  </Limit>",
+           f"  PathDenyFilter {q(HIDDEN_DENY)}",
+           '  <Directory "/*">', f"    HideFiles {q(HIDDEN_RE)}", "    <Limit ALL>", "      IgnoreHidden on", "    </Limit>", "  </Directory>"]
+    mps = sorted(mounted().values())
+    for name, (path, mode) in sorted(anon.items()):
+        subs = [""] + [m[len(path):] for m in mps if m.startswith(path + "/")]
+        for p in ("/" + name, path, ROOTDIR + "/" + name):
+            out.append(f"  <Directory {q(p)}>")
+            if mode == "ro":
+                out += ["    <Limit WRITE>", "      DenyAll", "    </Limit>"]
+            elif mode == "add":                         # jen přidávat: nic nesmazat, nepřejmenovat ani nepřepsat
+                out += ["    AllowOverwrite off", "    AllowStoreRestart off",
+                        "    <Limit DELE RMD XRMD RNFR RNTO APPE MFMT MFF>", "      DenyAll", "    </Limit>"]
+            out.append("  </Directory>")
+            for d in [p + "/.recycle"] + [p + sub + "/.zfs" for sub in subs]:
+                out += [f"  <Directory {q(d)}>", "    <Limit ALL>", "      DenyAll", "    </Limit>", "  </Directory>"]
+    return out + ["</Anonymous>"]
+
+
 def gen():
     """Vygeneruje konfiguraci, účty a skupiny. Vrací (změněno, {uživatel: [složky]}, [uživatelé bez hesla],
     [uživatelé přihlášení pod vlastním účtem])."""
@@ -255,6 +327,7 @@ def gen():
             nopw.append(u)
             continue
         ok[u] = h
+    anon = anon_shares() if st["ftp"] else {}
     os.makedirs(ROOTDIR, exist_ok=True)
     os.chown(ROOTDIR, 0, 0)
     os.chmod(ROOTDIR, 0o755)
@@ -265,7 +338,9 @@ def gen():
     # účet nas (soubory jako ze Samby), kdo má kvótu, pod vlastním účtem; všichni skupiny nas + archa-users
     own = {u: i for u, i in own_users(acc).items() if u in ok}
     pw_text = "".join(f"{u}:{h}:{own.get(u, nas.pw_uid)}:{ugid if u in own else nas.pw_gid}::{ROOTDIR}:/bin/false\n" for u, h in ok.items())
-    members = ",".join(ok)
+    if anon:                                            # otisk „!“ = heslem (ani přes SFTP) se nepřihlásí, jen blok <Anonymous>
+        pw_text += f"{ANON}:!:{nas.pw_uid}:{nas.pw_gid}::{ROOTDIR}:/bin/false\n"
+    members = ",".join([*ok, *([ANON] if anon else [])])
     gr_text = f"{SMB_USER}:x:{nas.pw_gid}:{members}\n{SMB_GROUP}:x:{ugid}:{members}\n"
     deny = blocked_ips()
     common = ["AuthOrder mod_auth_file.c", f"AuthUserFile {PASSWD}", f"AuthGroupFile {GROUPF}", "RequireValidShell off",
@@ -290,6 +365,8 @@ def gen():
         common.append(f"<IfUser {u}>")
         common += [f"  VRootAlias {q(path)} {q('/' + name)}" for name, (path, _) in sorted(sh_.items())]
         common.append("</IfUser>")
+    if anon:
+        common += [f"<IfUser {ANON}>", *[f"  VRootAlias {q(path)} {q('/' + name)}" for name, (path, _) in sorted(anon.items())], "</IfUser>"]
     # zápis: stejná pravidla pro všechny tři podoby cesty (virtuální /Složka, skutečná a uvnitř kořene)
     shares_rw = {}
     for u, sh_ in acc.items():
@@ -324,6 +401,8 @@ def gen():
              f'LogFormat holbox "{LOG_TAG}|%u|%a|%m|%{{protocol}}|%s|%w|%f"', "<Global>", *["  " + l for l in common], "</Global>"]
     if ftp_on:
         lines += [*tls, f"TLSRequired {'off' if st['plain'] else 'on'}"]
+        if anon:
+            lines += anon_lines(anon, deny)
     if st["sftp"]:
         lines += [f"<VirtualHost 0.0.0.0>", f"  Port {st['sftp_port']}", "  SFTPEngine on",
                   *[f"  SFTPHostKey {k}" for k in hostkeys()], "  SFTPAuthMethods password",
@@ -338,12 +417,15 @@ def gen():
 PENDING = "/var/lib/archa-nas/ftp.pending"          # změna během běhu – zapíše pomocník
 
 
+RANK = {"ro": 0, "add": 1, "rw": 2}
+
+
 def lost_access(old, new):
     """Ubylo někomu něco (sdílení zrušené, vede na jinou složku, zápis → jen čtení)? Otevřená spojení drží stará práva."""
     for u, sh_ in old.items() if isinstance(old, dict) else ():
         for name, pm in sh_.items() if isinstance(sh_, dict) else ():
             n = (new.get(u) or {}).get(name)
-            if not n or n[0] != pm[0] or (pm[1] == "rw" and n[1] != "rw"):
+            if not n or n[0] != pm[0] or RANK.get(n[1], 0) < RANK.get(pm[1], 0):
                 return True
     return False
 
@@ -364,6 +446,9 @@ def apply(restart=False):
         old_acc, old_deny = old.get("users") or {}, old.get("deny") or []
         changed, users, nopw, own = gen()
         acc = {u: {n: list(pm) for n, pm in sh_.items()} for u, sh_ in access().items() if u in users}
+        anon = anon_shares() if st["ftp"] else {}
+        if anon:
+            acc[ANON] = {n: list(pm) for n, pm in anon.items()}
         r = subprocess.run(["proftpd", "-t", "-c", CONF], capture_output=True, text=True, env=ENV)
         if r.returncode:
             raise RuntimeError("chyba v nastavení FTP: " + (r.stderr or r.stdout).strip()[-200:])
@@ -383,7 +468,7 @@ def apply(restart=False):
             sh("systemctl", "reload", UNIT)
         tls_ok = tls_lines() is not None
         save_state(enabled=True, busy=False, error="" if tls_ok or not st["ftp"] else "chybí certifikát HTTPS – FTP neběží",
-                   users=users, acc=acc, nopw=nopw, deny=deny, own=own)
+                   users=users, acc=acc, nopw=nopw, deny=deny, own=own, anon={n: pm[1] for n, pm in anon.items()})
         return 0
     except Exception as e:
         save_state(enabled=True, busy=False, error=str(e)[:300])
@@ -394,7 +479,7 @@ def status():
     s = load_json(STATE, {})
     st = settings()
     out = {**st, "enabled": bool(s.get("enabled")), "error": s.get("error", ""), "installed": installed(),
-           "users": s.get("users") or {}, "nopw": s.get("nopw") or [], "pasv": list(PASV)}
+           "users": s.get("users") or {}, "nopw": s.get("nopw") or [], "anon": s.get("anon") or {}, "pasv": list(PASV)}
     lu = sh("systemctl", "list-units", "--all", "--plain", "--no-legend", "--full", "archa-ftp.service", check=False).split()
     out["busy"] = len(lu) >= 3 and lu[2] in ("active", "activating")
     out["active"] = sh("systemctl", "is-active", UNIT, check=False).strip() == "active"

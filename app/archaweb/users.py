@@ -11,7 +11,7 @@ from archaweb.core import (CmdError, GROUPS, SHARES, SMB_GROUP, SMB_USER, UQUOTA
 # ---------------------------------------------------------------- uživatelé
 
 UNAME_RE = re.compile(r"^[a-z][a-z0-9_-]{1,31}$")
-RESERVED = {"root", "admin", "nobody", "daemon", "bin", "sys", "www-data", "sshd", "backup", "guest", "nogroup", "nikdo-archa"}
+RESERVED = {"root", "admin", "nobody", "daemon", "bin", "sys", "www-data", "sshd", "backup", "guest", "nogroup", "nikdo-archa", "anonymous"}
 
 
 def ensure_group():
