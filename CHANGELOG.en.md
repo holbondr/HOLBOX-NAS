@@ -2,6 +2,15 @@
 
 # November – December 2026 (21 Nov – 13 Dec) – cloud backup, Immich and Syncthing apps, DLNA, VMware ESXi, FTP/SFTP, Active Directory domain, share links, space analyzer and service report
 
+## 1.73.1 (30.12.2026)
+
+- Fix – downloading a folder as ZIP (file browser, share links, backups): no longer breaks off when the folder contains a file dated before 1980.
+- Fix – files with names in a different encoding (uploaded by an old FTP program or from old Windows): they can be downloaded, previewed, renamed, deleted and restored from a snapshot, and a folder containing them can be shared with a link.
+- Fix – link with a limited number of downloads: an interrupted download can be finished from the same address.
+- Fix – drop box for receiving files: the total limit also applies when several files are uploaded at once.
+- Share link security: the limit on password attempts from one address can no longer be bypassed, and the server safely discards any unread rest of a request.
+- Share links: a file the NAS may not read, or a malformed request, ends with a clear error instead of a dropped connection.
+
 ## 1.73.0 (27.12.2026)
 
 - FTP without a password (anonymous access): turned on separately for each shared folder, off by default. Choose download only, download and upload without deleting or overwriting, or full access including deleting. Anyone connecting without a password sees only these folders, and only from the local network. Other users sign in as before.

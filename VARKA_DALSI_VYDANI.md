@@ -2,6 +2,16 @@
 
 Nové položky přidávat sem, vydat až na „vydej“.
 
+# Vydáno v 1.73.1 (30. 12. 2026) – nálezy z důkladného testu 1.73.0
+Podrobnosti ZAZNAM_2026-12-30_test_1.73.0.md. Kontrola prošla na VM 107 (145/145), ESXi vynecháno (změny se netýkají HW, disků ani startu). ISO zůstává 1.72.7.
+1. ZIP složky (prohlížeč souborů, odkaz, záloha) se přerušil, když v ní byl soubor s datem před rokem 1980.
+2. Soubor s názvem v jiném kódování (starý FTP program, stará Windows): nešla otevřít stránka odkazu, ZIP, stažení, náhled, přejmenování, smazání, obnova ze snapshotu.
+3. Odkazy: nepřečtené tělo požadavku se vyložilo jako další požadavek (týká se hlavně odkazů přes internet).
+4. Odkazy: limit pokusů o heslo z jedné adresy šel obejít podvrženou hlavičkou X-Real-IP (celkový limit 50 na odkaz platil).
+5. Odkaz s omezeným počtem stažení: přerušené stahování už nešlo dokončit.
+6. Schránka: souběžným nahráváním šel překročit celkový limit.
+7. Drobnosti odkazů: nečitelný soubor a nesmyslná hlavička shodily spojení místo chybové stránky.
+
 # VYDÁNO 1.73.0 (27. 12. 2026)
 FTP bez hesla (anonymní) u jednotlivých sdílených složek, výchozí vypnuto; popis složky ISO v angličtině. ISO zůstává 1.72.7.
 

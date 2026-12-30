@@ -128,6 +128,7 @@ def main():
         for d in ("Runtime", "Log", "Network", "Page"):
             cmd(d + ".enable")
         cmd("Network.setCookie", name="session", value=cookie, url=f"https://{host}/", secure=True, httpOnly=True)
+        time.sleep(3)      # čerstvě spuštěný Chrome v první vteřině načte databázi certifikátů a rozdělané požadavky zruší (ERR_CERT_VERIFIER_CHANGED)
         for lang in ("cs", "en"):
             nas("/api/lang", {"lang": lang})
             cmd("Page.navigate", url=f"https://{host}/?uiscan={lang}#overview")   # jiná adresa = opravdu znovu načíst

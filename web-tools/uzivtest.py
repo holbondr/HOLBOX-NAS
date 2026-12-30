@@ -28,6 +28,7 @@ import tarfile
 import tempfile
 import threading
 import time
+import zipfile
 from urllib.parse import quote, urlencode
 
 ENV = os.path.expanduser("~/.config/archa-build.env")
@@ -264,6 +265,39 @@ def t_soubory(w, P="soubory, koš, snapshoty"):
     ok(P, "smazání natrvalo", op(op="delete", src=ds, items=["Cíl"], permanent=True) == "done" and "Cíl" not in ls())
     ok(P, "vrácení složky ze snapshotu", sn and w.post("/api/snapshots/rollback", {"name": sn[0]})[0] == 200
        and w.raw("GET", "/api/files/raw?path=" + quote(ds + "/dopis č. 1.txt"))[1] == b"verze1")
+    # soubor s datem před rokem 1980 a název v jiném kódování (starý FTP program): dřív shodily ZIP i stránku odkazu
+    ssh(f"python3 - <<'E'\nimport os, shutil\nd = b'/{ds}/divne'\nos.makedirs(d + b'/slo\\x9eka')\n"
+        "for n in (b'stary.txt', b'\\x9elu\\x9d.txt', b'slo\\x9eka/a.txt'):\n    open(d + b'/' + n, 'wb').write(b'0123456789')\n"
+        "os.utime(d + b'/stary.txt', (0, 0))\nfor r, _, f in os.walk(d):\n    [shutil.chown(x, 'nas', 'nas') for x in [r] + [os.path.join(r, y) for y in f]]\nE")
+    good = lambda d: sorted(zipfile.ZipFile(io.BytesIO(d)).namelist()) == ["divne/složka/a.txt", "divne/stary.txt", "divne/žluť.txt"]
+
+    def zok(c, d):
+        try:
+            return c == 200 and good(d)
+        except zipfile.BadZipFile:
+            return False
+    ok(P, "ZIP se starým datem a cizím kódováním názvu", zok(*w.raw("GET", "/api/files/zip?path=" + quote(ds + "/divne"))))
+    ok(P, "stažení souboru s cizím kódováním názvu", w.raw("GET", "/api/files/raw?download=1&path=" + quote(ds + "/divne/") + "%9Elu%9D.txt") == (200, b"0123456789")
+       and w.raw("GET", "/api/files/raw?path=" + quote(ds + "/divne/") + "%9Elu%9D.txt") == (200, b"0123456789"))
+    ok(P, "přejmenování souboru s cizím kódováním názvu", w.post("/api/files/rename", {"path": ds + "/divne/slo\udc9eka", "name": "a.txt", "new": "b.txt"})[0] == 200
+       and w.post("/api/files/rename", {"path": ds + "/divne/slo\udc9eka", "name": "b.txt", "new": "a.txt"})[0] == 200)
+    c, d = w.raw("GET", "/api/audit.csv")
+    ok(P, "export protokolu činnosti s cizím kódováním názvu", c == 200 and "složka" in d.decode(), c)
+    c, r = w.post("/api/links", {"kind": "down", "path": ds + "/divne", "name": "zkt divne", "days": 1, "max_dl": 1})
+    L = "/s/" + str(r.get("id"))
+    v = Web(login=False)
+    c, d = v.raw("GET", L)
+    ok(P, "odkaz: stránka složky s cizím kódováním názvu", c == 200 and "žluť.txt" in d.decode() and "%9Elu%9D.txt" in d.decode(), c)
+    ok(P, "odkaz: nesmyslná cookie nespadne", v.raw("GET", L, head={"Cookie": "x=\u00e9"})[0] == 200)
+    c, _ = v.raw("GET", L + "/dl?p=stary.txt")
+    ok(P, "odkaz na 1 stažení: přerušené jde dokončit, nové ne", c == 200 and v.raw("GET", L + "/dl?p=stary.txt", head={"Range": "bytes=4-"}) == (206, b"456789")
+       and v.raw("GET", L + "/dl?p=stary.txt")[0] == 410
+       and v.raw("GET", L + "/dl?p=stary.txt", head={"Range": "bytes=4-", "If-Range": '"jina"'})[0] == 410)
+    w.dele("/api/links/" + str(r.get("id")))
+    c, r = w.post("/api/links", {"kind": "down", "path": ds + "/divne", "name": "zkt divne", "days": 1})
+    L = "/s/" + str(r.get("id"))
+    ok(P, "odkaz: ZIP se starým datem a cizím kódováním názvu", zok(*v.raw("GET", L + "/zip")))
+    w.dele("/api/links/" + str(r.get("id")))
     refused(P, "smazání sdílené složky bez zrušení sdílení odmítnuto", w.dele("/api/datasets", {"name": ds, "confirm": "zktSoubory"}))
     refused(P, "smazání bez opsání názvu odmítnuto", w.dele("/api/datasets", {"name": ds, "confirm": "x", "drop_shares": True}))
 

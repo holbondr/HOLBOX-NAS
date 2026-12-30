@@ -1396,7 +1396,7 @@ def api_disk_locate():
 @login_required
 def api_space_view():
     """Co zabírá místo: jedna úroveň rozboru složky (podsložky, soubory přímo v ní, největší soubory)."""
-    return jsonify(priv("space_view", ds=request.args.get("ds", ""), path=request.args.get("path", "")))
+    return jsonify(priv("space_view", ds=qarg("ds"), path=qarg("path")))
 
 
 @app.post("/api/space/scan")
@@ -1524,4 +1524,4 @@ from archaweb.cfgsync import found_items, kick
 from archaweb.apps import ISCSI, iscsi_conf, need_no_iscsi
 from archaweb.hw import unit_state
 from archaweb.notify import notify, scrub_schedule
-from archaweb.shares import apply_shares
+from archaweb.shares import apply_shares, qarg

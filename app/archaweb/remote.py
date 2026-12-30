@@ -381,7 +381,7 @@ def view_path(vid, rel):
 @app.get("/api/pair/in/browse")
 @login_required
 def api_pair_in_browse():
-    root, p = view_path(request.args.get("id"), request.args.get("path", ""))
+    root, p = view_path(request.args.get("id"), qarg("path"))
     need(os.path.isdir(p), "složka neexistuje")
     items = []
     for e in sorted(scan_dir(p), key=lambda e: (not e.is_dir(follow_symlinks=False), e.name.lower())):
@@ -401,15 +401,16 @@ def api_pair_in_download():
     """Soubor ke stažení, složka jako ZIP (průběžně, nic se neukládá)."""
     from flask import Response, send_file
     from urllib.parse import quote
-    root, p = view_path(request.args.get("id"), request.args.get("path", ""))
+    root, p = view_path(request.args.get("id"), qarg("path"))
     if os.path.isfile(p):
-        r = send_file(p, as_attachment=True, download_name=os.path.basename(p), conditional=True, max_age=0)
+        st = os.stat(p)
+        r = send_file(p, as_attachment=True, download_name=zip_name(os.path.basename(p)), etag=f"{st.st_mtime_ns:x}-{st.st_size:x}", conditional=True, max_age=0)
         r.headers["Content-Security-Policy"] = "sandbox"
         return r
     need(os.path.isdir(p), "neexistuje")
     name = (os.path.basename(p) if p != root else request.args.get("label") or "zaloha") + ".zip"
     return Response(zip_stream(root, p, sorted(os.listdir(p)) if p == root else None), mimetype="application/zip", headers={
-        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}", "X-Accel-Buffering": "no", "Cache-Control": "no-store"})
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(zip_name(name))}", "X-Accel-Buffering": "no", "Cache-Control": "no-store"})
 
 
 # Odkazy na ostatní části webu (až na konci souboru – části se navzájem volají,
@@ -417,7 +418,7 @@ def api_pair_in_download():
 from archaweb.audit import audit  # noqa: E402
 from archaweb.notify import notify  # noqa: E402
 from archaweb.settings import qr_svg  # noqa: E402
-from archaweb.shares import scan_dir, zip_stream  # noqa: E402
+from archaweb.shares import qarg, scan_dir, zip_name, zip_stream  # noqa: E402
 from archaweb.backups import BACKUP_JOBS  # noqa: E402
 from archaweb.storage import pools, system_pools  # noqa: E402
 from archaweb.system import net_state  # noqa: E402

@@ -176,7 +176,7 @@ pages.snapshots = async () => {
 };
 async function browse(name, path) {
   let r;
-  try { r = await api(`/api/snapshots/browse?name=${encodeURIComponent(name)}&path=${encodeURIComponent(path)}`); }
+  try { r = await api(`/api/snapshots/browse?name=${encodeURIComponent(name)}&path=${uenc(path)}`); }
   catch (e) { return toast(e.message, true); }
   const parts = r.path ? r.path.split("/") : [];
   const crumbs = [`<a data-go="">${esc(name.split("@")[1])}</a>`].concat(parts.map((p, i) => `/ <a data-go="${esc(parts.slice(0, i + 1).join("/"))}">${esc(p)}</a>`)).join(" ");

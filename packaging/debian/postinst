@@ -66,6 +66,11 @@ if "    location / {" in s:
     open(p, "w").write(s.replace("    location / {", blk + "    location / {", 1))
 PYEOF
 fi
+# odkazy ke sdílení: v síti smazat X-Forwarded-For od klienta (server odkazů mu věří jen z Tailscale Funnel)
+if [ -f /etc/nginx/sites-available/mininas ] && grep -q 'location /s/' /etc/nginx/sites-available/mininas \
+        && ! grep -q 'X-Forwarded-For "";' /etc/nginx/sites-available/mininas; then
+    sed -i '/location \/s\//,/}/ s/^\( *\)proxy_set_header X-Real-IP $remote_addr;/&\n\1proxy_set_header X-Forwarded-For "";/' /etc/nginx/sites-available/mininas
+fi
 # konzole virtuálních počítačů (1.71.0): bloky /vnc/, /_konzole_auth a /novnc/ do stávajícího webu; když by nginx -t
 # neprošel, vrátí se původní soubor
 if [ -f /etc/nginx/sites-available/mininas ] && ! grep -q 'location ~ "^/vnc/' /etc/nginx/sites-available/mininas; then

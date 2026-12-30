@@ -114,7 +114,7 @@ class Job:
                 f"{j.get('user') or 'root'}@{j['host']}"]
 
     def local(self, *args, check=True):
-        p = subprocess.run(list(args), capture_output=True, text=True)
+        p = subprocess.run(list(args), capture_output=True, text=True, errors="replace")
         if check and p.returncode:
             raise Fail(f"{' '.join(args[:3])}: {(p.stderr or p.stdout).strip()}")
         return p.stdout
@@ -122,7 +122,7 @@ class Job:
     def remote(self, *args, check=True):
         if self.j["type"] == "local":
             return self.local(*args, check=check)
-        p = subprocess.run(self.ssh_base() + [" ".join(shlex.quote(a) for a in args)], capture_output=True, text=True)
+        p = subprocess.run(self.ssh_base() + [" ".join(shlex.quote(a) for a in args)], capture_output=True, text=True, errors="replace")
         if check and p.returncode:
             raise Fail(f"cíl {self.j['host']}: {(p.stderr or p.stdout).strip()}")
         return p.stdout
@@ -388,7 +388,7 @@ class Job:
                 cmd.append(f"--link-dest={prev + rel}/")
             cmd += [f"{mp}/.zfs/snapshot/{snap}/", f"{work + rel}/"]
             self.say(f"{ds} → disk NTFS {NTFS_ROOT}/{j['folder']}/{ts}{rel}" + (" (nezměněné soubory odkazem na minulou verzi)" if prev else ""))
-            p = subprocess.run(cmd, capture_output=True, text=True)
+            p = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
             for l in p.stdout.splitlines():
                 if l.startswith("Total transferred file size:"):
                     total += int("".join(ch for ch in l.split(":", 1)[1] if ch.isdigit()) or 0)
@@ -496,7 +496,7 @@ class Job:
             cmd += [f"--exclude=/{c}/" for c in children] + ["--exclude=/.zfs/"]
             cmd += [f"{mp}/.zfs/snapshot/{snap}/", f"{j.get('user') or 'root'}@{j['host']}:{dest + rel}/"]
             self.say(f"{ds} → {j['host']}:{dest + rel}")
-            p = subprocess.run(cmd, capture_output=True, text=True)
+            p = subprocess.run(cmd, capture_output=True, text=True, errors="replace")
             for l in p.stdout.splitlines():
                 if l.startswith("Total transferred file size:"):
                     total += int("".join(ch for ch in l.split(":", 1)[1] if ch.isdigit()) or 0)
@@ -546,7 +546,7 @@ class Job:
                 cmd += ["--limit-upload", str(int(j["limit_up"]))]
             self.say(f"{src} → cloud B2 {j['bucket']}/{j['prefix']} (jen změny od minulé zálohy)")
             summary, last, tail = {}, 0, []
-            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace", env=env)
             for line in p.stdout:
                 try:
                     m = json.loads(line)

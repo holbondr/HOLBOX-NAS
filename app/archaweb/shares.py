@@ -576,7 +576,7 @@ def scan_dir(p):
 @app.get("/api/snapshots/browse")
 @login_required
 def api_snapshot_browse():
-    n, rel = request.args.get("name", ""), request.args.get("path", "")
+    n, rel = qarg("name"), qarg("path")
     need(SNAP_RE.match(n) and n in [s["name"] for s in snapshots()], "neznámý snapshot")
     mp, root, p = snap_path(n, rel)
     need(os.path.isdir(p), "složka neexistuje")
@@ -618,6 +618,13 @@ def file_roots():
         if d["root"] and d["mountpoint"].startswith("/"):
             roots[d["name"]] = os.path.realpath(d["mountpoint"])
     return roots
+
+
+def qarg(name, default="", many=False):
+    """Cesta z adresy: název souboru v jiném kódování (nahraný starým programem) se zachová po bajtech."""
+    from urllib.parse import parse_qs
+    v = parse_qs(request.query_string.decode("latin-1"), keep_blank_values=True, errors="surrogateescape").get(name) or []
+    return v if many else (v[0] if v else default)
 
 
 def file_path(rel):
@@ -670,7 +677,7 @@ def mtime0(p):
 @app.get("/api/files")
 @login_required
 def api_files():
-    rel = request.args.get("path", "")
+    rel = qarg("path")
     if not rel.strip("/"):
         pools_ = {p["name"]: p for p in pools()}
         return jsonify({"path": "", "items": [
@@ -782,13 +789,15 @@ def api_files_mkdir():
 def api_files_raw():
     """Soubor k náhledu (inline) nebo ke stažení (?download=1)."""
     from flask import send_file
-    root, p = file_path(request.args.get("path", ""))
+    root, p = file_path(qarg("path"))
     need(os.path.isfile(p), "soubor neexistuje")
     dl = request.args.get("download") == "1"
     kind = kind_of(p, False)
+    st = os.stat(p)
+    tag = f"{st.st_mtime_ns:x}-{st.st_size:x}"           # vlastní značka: Flask ji počítá i z názvu a na jiném kódování by spadl
     if not dl and kind == "text":
-        return send_file(p, mimetype="text/plain; charset=utf-8", max_age=0)
-    r = send_file(p, as_attachment=dl, download_name=os.path.basename(p), conditional=True, max_age=0)
+        return send_file(p, mimetype="text/plain; charset=utf-8", max_age=0, etag=tag, download_name=zip_name(os.path.basename(p)))
+    r = send_file(p, as_attachment=dl, etag=tag, download_name=zip_name(os.path.basename(p)), conditional=True, max_age=0)
     if dl or kind not in ("image", "video", "audio", "pdf"):
         r.headers["Content-Security-Policy"] = "sandbox"     # HTML/SVG z disku se nespustí jako stránka
     return r
@@ -817,6 +826,11 @@ class _ZipPipe:
         return b
 
 
+def zip_name(name):
+    """Název do ZIPu; název v jiném kódování (soubor ze starého programu ve Windows) by jinak shodil celý ZIP."""
+    return re.sub("[\udc80-\udcff]", lambda m: bytes([ord(m[0]) - 0xdc00]).decode("cp1250", "replace"), name)
+
+
 def zip_stream(root, folder, names=None):
     """Generátor ZIPu (bez komprese, ZIP64, bez .zfs a odkazů mimo pool).
     names=None → celá složka `folder` (v ZIPu pod svým jménem); jinak jen vybrané položky ze `folder`."""
@@ -837,14 +851,14 @@ def zip_stream(root, folder, names=None):
             dirnames[:] = sorted(d for d in dirnames if d != ".zfs")
             rel_dir = os.path.relpath(dirpath, base)
             if not filenames and not dirnames:
-                zf.writestr(rel_dir + "/", b"")
+                zf.writestr(zip_name(rel_dir) + "/", b"")
             for fn in sorted(f for f in filenames if not f.startswith(CANARY)):
                 fp = os.path.join(dirpath, fn)
                 real = os.path.realpath(fp)
                 if not (real.startswith(root + "/") and os.path.isfile(real)):
                     continue
                 try:
-                    zinfo = zipfile.ZipInfo.from_file(real, os.path.join(rel_dir, fn))
+                    zinfo = zipfile.ZipInfo.from_file(real, zip_name(os.path.join(rel_dir, fn)), strict_timestamps=False)   # i s datem před rokem 1980
                     zinfo.compress_type = zipfile.ZIP_STORED
                     with open(real, "rb") as src, zf.open(zinfo, "w", force_zip64=True) as dst:
                         while True:
@@ -866,9 +880,9 @@ def api_files_zip():
     """Celá složka jako ZIP – posílá se průběžně, na disk NASu se nic neukládá."""
     from flask import Response
     from urllib.parse import quote
-    root, p = file_path(request.args.get("path", ""))
+    root, p = file_path(qarg("path"))
     need(os.path.isdir(p), "složka neexistuje")
-    names = request.args.getlist("item")
+    names = qarg("item", many=True)
     if names:
         for n in names:                             # jen přímé položky této složky
             need(n and "/" not in n and n not in (".", "..", ".zfs") and os.path.lexists(os.path.join(p, n)), f"neplatná položka {n}")
@@ -876,7 +890,7 @@ def api_files_zip():
     else:
         name = (os.path.basename(p) or "pool") + ".zip"
     return Response(zip_stream(root, p, names or None), mimetype="application/zip", headers={
-        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}",
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(zip_name(name))}",
         "X-Accel-Buffering": "no", "Cache-Control": "no-store"})
 
 
@@ -890,7 +904,7 @@ def video_thumb(p):
     need(os.path.exists(VT_BIN), "náhledy videí nejsou zapnuté")
     st = os.stat(p)
     os.makedirs(THUMB_DIR, exist_ok=True)
-    tp = os.path.join(THUMB_DIR, "v-" + hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest() + ".jpg")
+    tp = os.path.join(THUMB_DIR, "v-" + hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}".encode(errors="surrogateescape")).hexdigest() + ".jpg")
     if not os.path.exists(tp):
         try:
             r = subprocess.run([VT_BIN, "-i", p, "-o", tp + ".tmp.jpg", "-s", "240", "-t", "10%", "-q", "7", "-c", "jpeg"],
@@ -944,7 +958,7 @@ def api_files_thumb():
     """Miniatura obrázku 240 px (cache), bez Pillow vrátí originál. HEIC: ?big=1 = velký náhled 1920 px."""
     from flask import send_file
     import hashlib
-    root, p = file_path(request.args.get("path", ""))
+    root, p = file_path(qarg("path"))
     k = kind_of(p, False)
     need(os.path.isfile(p) and k in ("image", "heic", "video"), "není obrázek")
     if k == "video":
@@ -953,10 +967,10 @@ def api_files_thumb():
         from PIL import Image, ImageOps
     except ImportError:
         need(k == "image", "náhledy nejsou k dispozici")
-        return send_file(p, max_age=3600)
+        return send_file(p, max_age=3600, etag=False, download_name=zip_name(os.path.basename(p)))
     size = 1920 if k == "heic" and request.args.get("big") else 240
     st = os.stat(p)
-    key = hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}|{size}".encode()).hexdigest()
+    key = hashlib.sha1(f"{p}|{st.st_mtime_ns}|{st.st_size}|{size}".encode(errors="surrogateescape")).hexdigest()
     os.makedirs(THUMB_DIR, exist_ok=True)
     tp = os.path.join(THUMB_DIR, key + ".jpg")
     if not os.path.exists(tp):

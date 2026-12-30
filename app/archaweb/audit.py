@@ -175,8 +175,8 @@ def audit(text, ok=True, err="", user=None):
             with open(AUDIT + ".tmp", "w") as f:
                 f.writelines(lines[len(lines) // 2:])
             os.replace(AUDIT + ".tmp", AUDIT)
-        with open(AUDIT, "a") as f:
-            f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        with open(AUDIT, "a", errors="backslashreplace") as f:
+            f.write(zip_name(json.dumps(rec, ensure_ascii=False)) + "\n")
     except OSError as e:
         print("audit:", e, flush=True)
 
@@ -243,5 +243,8 @@ def api_audit_csv():
                         r.get("text"), "OK" if r.get("ok") else "odmítnuto", r.get("err", "")])
     except OSError:
         pass
-    return Response("\ufeff" + buf.getvalue(), mimetype="text/csv", headers={
+    return Response("\ufeff" + zip_name(buf.getvalue()), mimetype="text/csv", headers={
         "Content-Disposition": f'attachment; filename="holbox-nas-historie_{socket.gethostname()}.csv"'})
+
+
+from archaweb.shares import zip_name  # noqa: E402

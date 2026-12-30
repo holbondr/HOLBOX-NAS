@@ -49,6 +49,10 @@ _conf = {"mt": None, "links": {}, "av": False}
 _state_lock = threading.Lock()
 _fails = {}
 _fail_lock = threading.Lock()
+_started = {}                          # (odkaz, adresa, cesta) → čas započítaného stažení: přerušené jde dokončit i po vyčerpání počtu
+_inflight = {}                         # odkaz → bajty právě přijímaných souborů (souběžné nahrávání nepřekročí limit schránky)
+_flow_lock = threading.Lock()
+RESUME_WIN = 86400
 
 
 # ---------------------------------------------------------------- data
@@ -128,13 +132,23 @@ def paused(link):
     return bool(link.get("mnt")) and os.path.isdir(link["mnt"]) and not os.path.ismount(link["mnt"])
 
 
-def valid(link):
-    """Odkaz platí: zapnutý, nevypršel, nevyčerpaný počet stažení, cíl existuje."""
+def show(name):
+    """Název pro stránku a ZIP. Soubor nahraný starým programem může mít název v jiném kódování (Windows) – jinak by shodil
+    celou stránku i ZIP."""
+    return re.sub("[\udc80-\udcff]", lambda m: bytes([ord(m[0]) - 0xdc00]).decode("cp1250", "replace"), name)
+
+
+def url(path):
+    return quote(os.fsencode(path))
+
+
+def valid(link, resume=False):
+    """Odkaz platí: zapnutý, nevypršel, nevyčerpaný počet stažení (neplatí pro dokončení přerušeného), cíl existuje."""
     if not link or not link.get("enabled", True):
         return False
     if link.get("exp") and time.time() > link["exp"]:
         return False
-    if link["kind"] == "down" and link.get("max_dl") and counters(link["id"]).get("dl", 0) >= link["max_dl"]:
+    if not resume and link["kind"] == "down" and link.get("max_dl") and counters(link["id"]).get("dl", 0) >= link["max_dl"]:
         return False
     return paused(link) or os.path.lexists(link.get("abs", ""))
 
@@ -360,30 +374,66 @@ class H(BaseHTTPRequestHandler):
     def client_ip(self):
         ip = self.client_address[0]
         if ip in ("127.0.0.1", "::1"):
-            # nginx (LAN) posílá X-Real-IP; Funnel jde přímo sem a skutečnou adresu PŘIPOJÍ na konec X-Forwarded-For –
-            # první položky si může klient vymyslet (obcházení blokování hesla), proto jen poslední
-            ip = (self.headers.get("X-Real-IP") or (self.headers.get("X-Forwarded-For") or "").split(",")[-1].strip() or ip)
+            # Funnel jde přímo sem a skutečnou adresu PŘIPOJÍ na konec X-Forwarded-For – první položky i X-Real-IP si může
+            # klient vymyslet (obcházení blokování hesla), proto má přednost poslední položka. nginx (LAN) X-Forwarded-For
+            # maže a posílá X-Real-IP.
+            ip = (",".join(self.headers.get_all("X-Forwarded-For") or []).split(",")[-1].strip() or self.headers.get("X-Real-IP") or ip)
         return ip
+
+    def body_len(self):
+        try:
+            return max(0, int(self.headers.get("Content-Length") or 0))
+        except ValueError:
+            return 0
+
+    def parse_request(self):
+        """Požadavek s tělem: po odpovědi spojení vždy zavřít. Nepřečtený zbytek těla by se jinak vyložil jako další požadavek
+        a Funnel používá jedno spojení pro víc návštěvníků – cizí odpověď by dostal někdo jiný."""
+        self._body_read = False
+        if not super().parse_request():
+            return False
+        if self.headers.get("Transfer-Encoding") or (self.headers.get("Content-Length") or "0").strip() != "0":
+            self.close_connection = True
+        return True
+
+    def end_headers(self):
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        super().end_headers()
+
+    def drain(self, limit):
+        """Přečíst a zahodit tělo do daného limitu (zavření s nepřečtenými daty by odesílateli zahodilo i odpověď)."""
+        left = self.body_len()
+        if 0 < left <= limit:
+            try:
+                while left > 0:
+                    b = self.rfile.read(min(CHUNK, left))
+                    if not b:
+                        break
+                    left -= len(b)
+            except OSError:
+                pass
 
     def route(self):
         u = urlsplit(self.path)
         parts = [unquote(p) for p in u.path.split("/") if p]
         if parts and parts[0] == "s":
             parts = parts[1:]
-        return parts, parse_qs(u.query)
+        return parts, parse_qs(u.query, errors="surrogateescape")
 
     def authed(self, link):
         if not link.get("pw"):
             return True
         c = self.headers.get("Cookie") or ""
         want = cookie_val(link)
-        return any(hmac.compare_digest(v.strip().split("=", 1)[-1], want) for v in c.split(";") if v.strip().startswith("hb_" + link["id"][:12] + "="))
+        return any(hmac.compare_digest(v.strip().split("=", 1)[-1].encode(errors="replace"), want.encode()) for v in c.split(";") if v.strip().startswith("hb_" + link["id"][:12] + "="))
 
     def do_HEAD(self):
         self.do_GET()
 
     def do_GET(self):
         L = lang_of(self)
+        self.drain(65536)
         try:
             parts, q = self.route()
             if parts == ["_logo.svg"]:
@@ -391,16 +441,15 @@ class H(BaseHTTPRequestHandler):
             if not parts or not ID_RE.match(parts[0]):
                 return bad_page(self, L)
             link = links().get(parts[0])
-            if not valid(link):
+            rel, sub = (q.get("p") or [""])[0], parts[1] if len(parts) > 1 else ""
+            if not valid(link, resume=sub == "dl" and self.resuming(parts[0], rel)):
                 return bad_page(self, L, 410 if link else 404)
             if not self.authed(link):
                 return self.pw_form(link, L)
             if paused(link):
                 return paused_page(self, L)
-            sub = parts[1] if len(parts) > 1 else ""
             if link["kind"] == "up":
                 return self.up_page(link, L) if not sub else bad_page(self, L)
-            rel = (q.get("p") or [""])[0]
             if sub == "dl":
                 return self.download(link, rel)
             if sub == "zip":
@@ -411,6 +460,11 @@ class H(BaseHTTPRequestHandler):
 
     def do_POST(self):
         L = lang_of(self)
+        body = b""
+        if self.body_len() <= 4096:
+            body = self.rfile.read(self.body_len())
+        else:
+            self.drain(65536)
         parts, q = self.route()
         if len(parts) != 2 or parts[1] != "heslo" or not ID_RE.match(parts[0]):
             return bad_page(self, L)
@@ -425,8 +479,7 @@ class H(BaseHTTPRequestHandler):
                     del _fails[k]
             if any(_fails.get(k, (0, 0))[0] >= m for k, m in keys.items()):
                 return page(self, L, f"<div class='c'><h1>{T[L]['busy']}</h1></div>", 429)
-        ln = min(int(self.headers.get("Content-Length") or 0), 4096)
-        form = parse_qs(self.rfile.read(ln).decode(errors="replace"))
+        form = parse_qs(body.decode(errors="replace"))
         pw = (form.get("pw") or [""])[0]
         if not pw_ok(link["pw"], pw):
             with _fail_lock:
@@ -467,9 +520,22 @@ class H(BaseHTTPRequestHandler):
             return self.jerr(411, "chybí velikost")
         if link.get("max_file") and size > link["max_file"]:
             return self.jerr(413, "soubor je moc velký")
-        used = counters(link["id"]).get("up_bytes", 0)
-        if link.get("max_total") and used + size > link["max_total"]:
+        lid = link["id"]
+        with _flow_lock:
+            full = link.get("max_total") and counters(lid).get("up_bytes", 0) + _inflight.get(lid, 0) + size > link["max_total"]
+            if not full:
+                _inflight[lid] = _inflight.get(lid, 0) + size
+        if full:
             return self.jerr(413, "schránka je plná")
+        try:
+            return self.receive(link, name, size)
+        finally:
+            with _flow_lock:
+                _inflight[lid] -= size
+                if _inflight[lid] <= 0:
+                    del _inflight[lid]
+
+    def receive(self, link, name, size):
         d = resolve(link, "")
         if not d or not os.path.isdir(d):
             return self.jerr(410, "složka neexistuje")
@@ -490,8 +556,10 @@ class H(BaseHTTPRequestHandler):
                 b = self.rfile.read(min(CHUNK, left))
                 if not b:
                     raise ConnectionError("přerušeno")
-                os.write(fd, b)
                 left -= len(b)
+                b = memoryview(b)
+                while b:                              # zápis může uložit jen část (dochází místo) – zbytek dopsat, nebo skončit chybou
+                    b = b[os.write(fd, b):]
             os.fsync(fd)
             os.close(fd)
             fd = None
@@ -530,20 +598,8 @@ class H(BaseHTTPRequestHandler):
     def jerr(self, code, msg):
         """Chyba nahrání. Nepřečtené tělo do 256 MB se dočte a zahodí – jinak by nginx místo naší odpovědi
         („schránka je plná“) vrátil 502; větší se nečte a spojení se zavře (stránka schránky limity hlídá předem)."""
-        if self.command == "PUT" and not getattr(self, "_body_read", False):
-            try:
-                left = int(self.headers.get("Content-Length") or 0)
-            except ValueError:
-                left = 0
-            if 0 < left <= DRAIN_MAX:
-                try:
-                    while left > 0:
-                        b = self.rfile.read(min(CHUNK, left))
-                        if not b:
-                            break
-                        left -= len(b)
-                except OSError:
-                    pass
+        if self.command == "PUT" and not self._body_read:
+            self.drain(DRAIN_MAX)
         self.close_connection = True
         return self.jsend(code, {"error": msg})
 
@@ -572,39 +628,61 @@ class H(BaseHTTPRequestHandler):
         if not p or not os.path.exists(p):
             return bad_page(self, L)
         base = f"/s/{link['id']}"
-        title = html.escape(link.get("name") or os.path.basename(link["abs"]))
+        title = html.escape(show(link.get("name") or os.path.basename(link["abs"])))
         if os.path.isfile(p):
             st = os.stat(p)
             return page(self, L, f"<div class='c'><h1>{title}</h1><p class='m'>{fmt_bytes(st.st_size)}</p>{exp_line(link, L)}"
-                                 f"<p><a class='b' href='{base}/dl?p={quote(rel)}'>⬇ {t['dl']}</a></p></div>")
+                                 f"<p><a class='b' href='{base}/dl?p={url(rel)}'>⬇ {t['dl']}</a></p></div>")
         items = []
         for e in sorted(os.scandir(p), key=lambda e: (not e.is_dir(follow_symlinks=False), e.name.lower())):
             if not safe_name(e.name) or e.is_symlink():
                 continue
             r = (rel.strip("/") + "/" + e.name).strip("/")
             if e.is_dir(follow_symlinks=False):
-                items.append(f"<tr><td>📁 <a href='{base}?p={quote(r)}'>{html.escape(e.name)}</a></td><td class='n'></td>"
-                             f"<td class='n'><a class='b s' href='{base}/zip?p={quote(r)}'>ZIP</a></td></tr>")
+                items.append(f"<tr><td>📁 <a href='{base}?p={url(r)}'>{html.escape(show(e.name))}</a></td><td class='n'></td>"
+                             f"<td class='n'><a class='b s' href='{base}/zip?p={url(r)}'>ZIP</a></td></tr>")
             elif e.is_file(follow_symlinks=False):
-                items.append(f"<tr><td>📄 {html.escape(e.name)}</td><td class='n'>{fmt_bytes(e.stat().st_size)}</td>"
-                             f"<td class='n'><a class='b s' href='{base}/dl?p={quote(r)}'>⬇</a></td></tr>")
+                items.append(f"<tr><td>📄 {html.escape(show(e.name))}</td><td class='n'>{fmt_bytes(e.stat().st_size)}</td>"
+                             f"<td class='n'><a class='b s' href='{base}/dl?p={url(r)}'>⬇</a></td></tr>")
             if len(items) >= 2000:
                 break
         up = ""
         if rel.strip("/"):
             par = "/".join(rel.strip("/").split("/")[:-1])
-            up = f"<p><a href='{base}?p={quote(par)}'>↑ {t['up']}</a> · <span class='m'>{html.escape(rel.strip('/'))}</span></p>"
+            up = f"<p><a href='{base}?p={url(par)}'>↑ {t['up']}</a> · <span class='m'>{html.escape(show(rel.strip('/')))}</span></p>"
         page(self, L, f"<div class='c'><h1>📁 {title}</h1>{exp_line(link, L)}"
-                      f"<p><a class='b' href='{base}/zip?p={quote(rel)}'>⬇ {t['zip']}</a></p>{up}"
+                      f"<p><a class='b' href='{base}/zip?p={url(rel)}'>⬇ {t['zip']}</a></p>{up}"
                       f"{'<table>' + ''.join(items) + '</table>' if items else '<p class=m>' + t['empty'] + '</p>'}</div>")
+
+    def range(self):
+        return re.match(r"^bytes=(\d+)-(\d*)$", self.headers.get("Range") or "")
+
+    def resuming(self, lid, rel):
+        """Pokračování stahování, které z téže adresy už bylo započítané (přerušené spojení)."""
+        r = self.range()
+        return bool(r and int(r.group(1)) > 0 and time.time() - _started.get((lid, self.client_ip(), rel), 0) < RESUME_WIN)
 
     def download(self, link, rel):
         p = resolve(link, rel)
-        if not p or not os.path.isfile(p):
+        try:
+            f = open(p, "rb") if p and os.path.isfile(p) else None
+        except OSError:                             # soubor bez práva ke čtení
+            f = None
+        if not f:
             return bad_page(self, lang_of(self))
-        st = os.stat(p)
+        with f:
+            self.send_file(link, rel, p, f)
+
+    def send_file(self, link, rel, p, f):
+        st = os.fstat(f.fileno())
         size, start, end = st.st_size, 0, st.st_size - 1
-        rng = re.match(r"^bytes=(\d+)-(\d*)$", self.headers.get("Range") or "")
+        etag = f'"{st.st_mtime_ns:x}-{size:x}"'     # bez něj prohlížeč přerušené stahování začne znovu
+        rng = self.range()
+        if rng and (self.headers.get("If-Range") or etag) != etag:
+            rng = None                              # soubor se mezitím změnil → celý znovu
+        cont = bool(rng) and self.resuming(link["id"], rel)     # pokračování přerušeného stahování se znovu nepočítá
+        if not cont and not valid(link):            # celý soubor po vyčerpání počtu ne
+            return bad_page(self, lang_of(self), 410)
         if rng:
             start = int(rng.group(1))
             end = min(int(rng.group(2)) if rng.group(2) else size - 1, size - 1)
@@ -616,8 +694,9 @@ class H(BaseHTTPRequestHandler):
                 return
         self.send_response(206 if rng else 200)
         self.send_header("Content-Type", "application/octet-stream")
-        self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(os.path.basename(p))}")
+        self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{url(os.path.basename(p))}")
         self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("ETag", etag)
         self.send_header("Accept-Ranges", "bytes")
         if rng:
             self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
@@ -625,17 +704,21 @@ class H(BaseHTTPRequestHandler):
         self.end_headers()
         if self.command == "HEAD":
             return
-        if start == 0:                              # pokračování přerušeného stahování se znovu nepočítá
+        if not cont:
+            now = time.time()
+            with _flow_lock:
+                for k in [k for k, v in _started.items() if now - v > RESUME_WIN]:
+                    del _started[k]
+                _started[(link["id"], self.client_ip(), rel)] = now
             bump(link["id"], dl=1)
-        with open(p, "rb") as f:
-            f.seek(start)
-            left = end - start + 1
-            while left > 0:
-                b = f.read(min(CHUNK, left))
-                if not b:
-                    break
-                self.wfile.write(b)
-                left -= len(b)
+        f.seek(start)
+        left = end - start + 1
+        while left > 0:
+            b = f.read(min(CHUNK, left))
+            if not b:
+                break
+            self.wfile.write(b)
+            left -= len(b)
 
     def zipdl(self, link, rel):
         p = resolve(link, rel)
@@ -644,7 +727,7 @@ class H(BaseHTTPRequestHandler):
         name = (os.path.basename(p) or "holbox") + ".zip"
         self.send_response(200)
         self.send_header("Content-Type", "application/zip")
-        self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{quote(name)}")
+        self.send_header("Content-Disposition", f"attachment; filename*=UTF-8''{url(name)}")
         self.send_header("Transfer-Encoding", "chunked")
         sec_headers(self)
         self.end_headers()
@@ -659,13 +742,13 @@ class H(BaseHTTPRequestHandler):
                 dirnames[:] = sorted(d for d in dirnames if safe_name(d) and not os.path.islink(os.path.join(dirpath, d)))
                 rd = os.path.relpath(dirpath, base)
                 if not filenames and not dirnames:
-                    zf.writestr(rd + "/", b"")
+                    zf.writestr(show(rd) + "/", b"")
                 for fn in sorted(f for f in filenames if safe_name(f)):
                     fp = os.path.join(dirpath, fn)
                     try:
                         if not _st.S_ISREG(os.lstat(fp).st_mode):
                             continue
-                        zi = zipfile.ZipInfo.from_file(fp, os.path.join(rd, fn))
+                        zi = zipfile.ZipInfo.from_file(fp, show(os.path.join(rd, fn)), strict_timestamps=False)   # i soubory s datem před rokem 1980
                         zi.compress_type = zipfile.ZIP_STORED
                         with open(fp, "rb") as src, zf.open(zi, "w", force_zip64=True) as dst:
                             while True:

@@ -55,7 +55,7 @@ function spOpenFm(full) {
 async function spDelete(full, size, back) {
   const i = full.lastIndexOf("/"), dir = full.slice(0, i), name = full.slice(i + 1);
   let trash = false;
-  try { trash = !!(await api("/api/files?path=" + encodeURIComponent(dir))).trash; } catch (e) { return toast(e.message, true); }
+  try { trash = !!(await api("/api/files?path=" + uenc(dir))).trash; } catch (e) { return toast(e.message, true); }
   const box = modal(`<h2>${ic("trash")} ${tr("Smazat soubor", "Delete file")}</h2>
     <p data-noi18n><b>${esc(name)}</b> · ${bytes(size)}<br><span class="muted">${esc(dir)}</span></p>
     ${trash ? `<div class="notice info">${ic("trash", "sm")} ${tr("Půjde do <b>koše</b> – na stránce Koš ho vrátíš, dokud se koš nevysype.", "It goes to the <b>recycle bin</b> – you can bring it back on the Recycle bin page until it is emptied.")}</div>`
@@ -88,7 +88,7 @@ async function spaceExplore(ds, label, path = "", tab) {
   const box = $("#modal").classList.contains("hidden") || !$("#modalBox .sp-tabs") ? modal(`${title}<div class="empty">${tr("Načítám…", "Loading…")}</div>`, true) : $("#modalBox");
   const mid = box.dataset.mid;
   let r;
-  try { r = await api(`/api/space/view?ds=${encodeURIComponent(ds)}&path=${encodeURIComponent(T === "map" ? path : "")}`); }
+  try { r = await api(`/api/space/view?ds=${encodeURIComponent(ds)}&path=${uenc(T === "map" ? path : "")}`); }
   catch (e) { if (box.dataset.mid === mid) { box.innerHTML = `${title}<div class="err">${esc(e.message)}</div><div class="modal-actions"><button class="btn" data-x>${tr("Zavřít", "Close")}</button></div>`; box.querySelector("[data-x]").onclick = closeModal; } return; }
   if (box.dataset.mid !== mid) return;
   if (!path || T !== "map") { SPX.free = r.free; SPX.fm = r.fm; }

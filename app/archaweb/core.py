@@ -156,7 +156,7 @@ def sh(args, input=None, timeout=120):
     args = [str(x) for x in args]
     if IS_ROOT or local_ok(args):
         p = subprocess.Popen(args, stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
-                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
         try:
             out, err = p.communicate(input, timeout=timeout)
         except subprocess.TimeoutExpired:            # zamrzlý v jádře (odpojený disk) nejde ukončit – nečekat na něj

@@ -94,7 +94,7 @@ def _state_lock():
 def _write_state(s):
     # vlastní dočasný soubor pro každý proces / vlákno – služba, vlákno Syncthingu a obnova zapisují souběžně
     tmp = f"{STATE}.{os.getpid()}-{threading.get_ident()}.tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", errors="backslashreplace") as f:
         json.dump(s, f, ensure_ascii=False)
     os.chmod(tmp, 0o644)
     os.replace(tmp, STATE)
@@ -115,9 +115,9 @@ def update_state(fn):
 
 
 def event(level, title, text):
-    with open(H.EVENTS_IN, "a") as f:
-        f.write(json.dumps({"src": "hlidac", "level": level, "title": title, "text": text, "t": now(), "force": True},
-                           ensure_ascii=False) + "\n")
+    with open(H.EVENTS_IN, "a", errors="backslashreplace") as f:
+        f.write(re.sub("[\udc80-\udcff]", lambda m: bytes([ord(m[0]) - 0xdc00]).decode("cp1250", "replace"), json.dumps({"src": "hlidac", "level": level, "title": title, "text": text, "t": now(), "force": True},
+                           ensure_ascii=False)) + "\n")
 
 
 def watched_shares():
@@ -776,7 +776,7 @@ class Inotify:
     def add_tree(self, top):
         for dp, dns, _ in os.walk(top):
             dns[:] = [x for x in dns if not x.startswith(".")]     # .zfs, .recycle, .stversions, .stfolder
-            w = self.libc.inotify_add_watch(self.fd, dp.encode(), IN_MASK)
+            w = self.libc.inotify_add_watch(self.fd, os.fsencode(dp), IN_MASK)
             if w >= 0:
                 self.wd[w] = dp
             if len(self.wd) > 400000:

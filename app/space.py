@@ -53,7 +53,7 @@ def fname(ds):
 
 def save(path, data):
     tmp = path + ".tmp"
-    with open(tmp, "w") as f:
+    with open(tmp, "w", errors="backslashreplace") as f:       # názvy v jiném kódování
         json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
     os.chmod(tmp, 0o640)
     os.replace(tmp, path)

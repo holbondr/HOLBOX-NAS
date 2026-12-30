@@ -113,7 +113,7 @@ def sh(argv, input=None, timeout=300):
     """Spustí příkaz. Po vypršení limitu ho zabije – a když nejde ukončit (zamrzlý v jádře na odpojeném disku),
     nechá ho být a vrátí chybu; subprocess.run by na něj čekal navždy a zablokoval by pomocníka i web."""
     p = subprocess.Popen(argv, stdin=subprocess.PIPE if input is not None else subprocess.DEVNULL,
-                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
     try:
         out, err = p.communicate(input, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -4754,7 +4754,7 @@ def fo_names(items):
     out = []
     for n in items:
         n = str(n)
-        need(n and n not in (".", "..") and "/" not in n and "\0" not in n and len(n.encode()) <= 255, "neplatné jméno")
+        need(n and n not in (".", "..") and "/" not in n and "\0" not in n and len(os.fsencode(n)) <= 255, "neplatné jméno")
         need(n not in FO_SKIP and not n.startswith("_holbox_hlidac"), f"„{n}“ se tady neupravuje")
         out.append(n)
     need(len(set(out)) == len(out), "položka je vybraná dvakrát")
@@ -4820,7 +4820,7 @@ def op_fileops_start(q):
                and unit_busy("archa-fileops-" + f[:-5])]
     need(len(running) < 4, "běží už 4 úlohy – počkej, až některá doběhne")
     jid = secrets.token_hex(6)
-    with open(os.path.join(d, jid + ".spec.json"), "w") as f:
+    with open(os.path.join(d, jid + ".spec.json"), "w", errors="backslashreplace") as f:
         json.dump(spec, f, ensure_ascii=False)
     os.chmod(os.path.join(d, jid + ".spec.json"), 0o644)
     r = sh(["systemd-run", f"--unit=archa-fileops-{jid}", "--collect", "--quiet", "-p", f"User={SMB_USER}",
@@ -4897,7 +4897,7 @@ def op_fileops_quick(q):
     need(act in ("rename", "mkdir"), "neznámá akce")
     root, rel, absd, _ds, _mp = fo_resolve(q.get("path"), write=True)
     new = str(q.get("new") if act == "rename" else q.get("name") or "").strip()
-    need(new and new not in (".", "..") and "/" not in new and "\0" not in new and len(new.encode()) <= 255
+    need(new and new not in (".", "..") and "/" not in new and "\0" not in new and len(os.fsencode(new)) <= 255
          and not new.startswith("_holbox_hlidac") and new not in FO_SKIP and not new.startswith(".holbox-"), "neplatné jméno")
     arg = {"op": act, "root": root, "rel": rel}
     if act == "rename":
@@ -4940,7 +4940,7 @@ def links_save(d):
     os.chmod(LINKS_DIR, 0o750)
     tmp = LINKS_CONF + ".tmp"
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o640)
-    with os.fdopen(fd, "w") as f:
+    with os.fdopen(fd, "w", errors="backslashreplace") as f:
         json.dump(d, f, ensure_ascii=False)
     os.chown(tmp, 0, gid)
     os.chmod(tmp, 0o640)

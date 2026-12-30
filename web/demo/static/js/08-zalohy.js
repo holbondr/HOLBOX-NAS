@@ -220,10 +220,10 @@ async function pairBrowseDialog(name, job) {
   if (firstOk < 0) { $("#pvOpen").disabled = true; $("#pvMsg").textContent = LANG === "en" ? "Encrypted backups can only be opened on the Holbox they came from." : "Šifrované zálohy jde otevřít jen na Holboxu, odkud přišly."; }
   let vid = "", label = "", cur = null;
   const childOf = path => cur && v.folders.find(f => f.ds === cur.ds + "/" + path);
-  const dl = path => `/api/pair/in/download?id=${vid}&path=${encodeURIComponent(path)}&label=${encodeURIComponent(label)}`;
+  const dl = path => `/api/pair/in/download?id=${vid}&path=${uenc(path)}&label=${encodeURIComponent(label)}`;
   const show = async path => {
     $("#pvErr").textContent = "";
-    let r; try { r = await api(`/api/pair/in/browse?id=${vid}&path=${encodeURIComponent(path)}`); } catch (e) { $("#pvErr").textContent = e.message; return; }
+    let r; try { r = await api(`/api/pair/in/browse?id=${vid}&path=${uenc(path)}`); } catch (e) { $("#pvErr").textContent = e.message; return; }
     const parts = r.path ? r.path.split("/") : [];
     const crumbs = [`<a href="#" data-pv="">${esc(lbl(cur))}</a>`].concat(parts.map((x, i) => `<a href="#" data-pv="${esc(parts.slice(0, i + 1).join("/"))}">${esc(x)}</a>`)).join(" / ");
     const join = n => (r.path ? r.path + "/" : "") + n;
@@ -991,10 +991,10 @@ async function cloudBrowseDialog(job) {
   $("#cvSnap").innerHTML = snaps.map((x, i) => `<option value="${esc(x.id)}">${dt(Date.parse(x.time) / 1000)}${x.size ? " · " + bytes(x.size) : ""}${i === 0 ? tr(" (nejnovější)", " (latest)") : ""}</option>`).join("");
   $("#cvOpen").disabled = false;
   let vid = "";
-  const dl = path => `/api/pair/in/download?id=${vid}&path=${encodeURIComponent(path)}&label=${encodeURIComponent(job.name.replace(/[^A-Za-z0-9_-]+/g, "_"))}`;
+  const dl = path => `/api/pair/in/download?id=${vid}&path=${uenc(path)}&label=${encodeURIComponent(job.name.replace(/[^A-Za-z0-9_-]+/g, "_"))}`;
   const show = async path => {
     $("#cvErr").textContent = "";
-    let r; try { r = await api(`/api/pair/in/browse?id=${vid}&path=${encodeURIComponent(path)}`); } catch (e) { $("#cvErr").textContent = e.message; return; }
+    let r; try { r = await api(`/api/pair/in/browse?id=${vid}&path=${uenc(path)}`); } catch (e) { $("#cvErr").textContent = e.message; return; }
     const parts = r.path ? r.path.split("/") : [], join = n => (r.path ? r.path + "/" : "") + n;
     const crumbs = [`<a href="#" data-cv="">${esc(DL(job.source))}</a>`].concat(parts.map((x, i) => `<a href="#" data-cv="${esc(parts.slice(0, i + 1).join("/"))}">${esc(x)}</a>`)).join(" / ");
     $("#cvList").innerHTML = `<div class="row pv-head"><span class="pv-crumbs" data-noi18n>${crumbs}</span><span class="spacer"></span><a class="btn sm" href="${dl(r.path)}" download>${tr("Stáhnout tuto složku (ZIP)", "Download this folder (ZIP)")}</a></div>

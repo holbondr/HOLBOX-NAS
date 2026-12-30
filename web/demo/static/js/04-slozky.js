@@ -7,7 +7,7 @@ const FS = { path: "", view: "list", sort: "name", dir: 1, filter: "", hidden: f
 try { Object.assign(FS, JSON.parse(localStorage.getItem("mininas-fs") || "{}"), { filter: "", sel: new Set() }); } catch { }
 const fsSave = () => { try { localStorage.setItem("mininas-fs", JSON.stringify({ path: FS.path, view: FS.view, sort: FS.sort, dir: FS.dir, hidden: FS.hidden, mode: FS.mode })); } catch { } };
 const KIND_ICON = { pool: "⛁", dir: "📁", image: "🖼", heic: "📷", photo: "📷", pdf: "📕", video: "🎬", audio: "🎵", text: "📄", archive: "🗜", office: "📊", file: "📄" };
-const fsUrl = (what, path, extra = "") => `/api/files/${what}?path=${encodeURIComponent(path)}${extra}`;
+const fsUrl = (what, path, extra = "") => `/api/files/${what}?path=${uenc(path)}${extra}`;
 const join = (a, b) => a ? a + "/" + b : b;
 // přepínač Procházet / Správce souborů (dva panely, 13-spravce.js)
 const fsModeSeg = () => `<div class="row seg fs-mode"><button class="btn ${FS.mode !== "fm" ? "primary" : ""}" data-fsmode="browse">${ic("list", "sm")} ${tr("Procházet", "Browse")}</button><button class="btn ${FS.mode === "fm" ? "primary" : ""}" data-fsmode="fm">${ic("copy", "sm")} ${tr("Správce souborů", "File manager")}</button></div>`;
@@ -15,7 +15,7 @@ const fsModeBind = () => $$("[data-fsmode]").forEach(b => b.onclick = () => { if
 pages.files = async quiet => {
   if (FS.mode === "fm") return fmPage(quiet);
   let r;
-  try { r = await api("/api/files?path=" + encodeURIComponent(FS.path)); }
+  try { r = await api("/api/files?path=" + uenc(FS.path)); }
   catch (e) { if (FS.path && !e.stale) { FS.path = ""; fsSave(); return pages.files(); } throw e; }
   if (FS.selPath !== r.path) { FS.sel = new Set(); FS.selPath = r.path; }
   FS.path = r.path; fsSave();
@@ -70,7 +70,7 @@ pages.files = async quiet => {
   const selUpdate = () => {
     const n = FS.sel.size, b = $("#fsSelZip");
     b.classList.toggle("hidden", !n); $("#fsSelN").textContent = n;
-    b.href = fsUrl("zip", r.path) + [...FS.sel].map(x => "&item=" + encodeURIComponent(x)).join("");
+    b.href = fsUrl("zip", r.path) + [...FS.sel].map(x => "&item=" + uenc(x)).join("");
     $$(".fs-cb").forEach(c => { c.checked = FS.sel.has(c.dataset.n); c.closest(".fs-row, .fs-tile").classList.toggle("sel", c.checked); });
     const all = $("#fsAll"); if (all) { all.checked = n > 0 && n === items.length; all.indeterminate = n > 0 && n < items.length; }
   };

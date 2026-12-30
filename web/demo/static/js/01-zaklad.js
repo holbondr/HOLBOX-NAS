@@ -5,6 +5,9 @@
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// cesta do adresy: název v jiném kódování (server posílá bajt jako \udc80–\udcff) by encodeURIComponent shodil i s celým výpisem
+const uenc = s => String(s ?? "").replace(/[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]|[^\ud800-\udfff]+/g, c =>
+  c.length > 1 || c < "\ud800" || c > "\udfff" ? encodeURIComponent(c) : c >= "\udc80" && c <= "\udcff" ? "%" + (c.charCodeAt(0) - 0xdc00).toString(16).toUpperCase() : "%EF%BF%BD");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const main = () => $("#main");
 // Ikony (vlastní, čárové 24×24 ve stylu ikon horní lišty) – menu a odznaky; <i data-ic="…"> se nahradí při startu

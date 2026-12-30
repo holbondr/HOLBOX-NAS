@@ -30,7 +30,7 @@ class Cancel(Exception):
 
 
 def bad_name(n):
-    return (not n or n in (".", "..") or "/" in n or "\0" in n or len(n.encode()) > 255
+    return (not n or n in (".", "..") or "/" in n or "\0" in n or len(os.fsencode(n)) > 255
             or n in SKIP or n.startswith(CANARY))
 
 
@@ -109,7 +109,7 @@ class Job:
         if len(self.samples) > 1 and self.samples[-1][0] > self.samples[0][0]:
             self.st["speed"] = int((self.samples[-1][1] - self.samples[0][1]) / (self.samples[-1][0] - self.samples[0][0]))
         p = os.path.join(DIR, self.id + ".json")
-        with open(p + ".tmp", "w") as f:
+        with open(p + ".tmp", "w", errors="backslashreplace") as f:     # název v jiném kódování → \\udcXX (platný JSON)
             json.dump(self.st, f, ensure_ascii=False)
         os.chmod(p + ".tmp", 0o644)
         os.replace(p + ".tmp", p)

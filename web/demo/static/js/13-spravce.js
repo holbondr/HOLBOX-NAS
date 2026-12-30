@@ -40,7 +40,7 @@ async function fmPage(quiet) {
 }
 async function fmLoad(i, quiet) {
   const P = FM.panes[i];
-  try { FM.data[i] = await api("/api/files?path=" + encodeURIComponent(P.path)); }
+  try { FM.data[i] = await api("/api/files?path=" + uenc(P.path)); }
   catch (e) {
     if (P.path && !e.stale) { P.path = ""; return fmLoad(i, quiet); }
     FM.data[i] = { path: P.path, items: [], error: e.message };
